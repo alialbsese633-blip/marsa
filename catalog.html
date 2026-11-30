@@ -30,15 +30,15 @@
    عرض تقديمي بملء الشاشة: يحمله الموظف على الآيباد ويعرض الفرع على الشركات،
    وأقسام العرض أزرار ظاهرة دائماً في أسفل الشاشة. نسخة العميل (?c=1) تُفتح بلا تسجيل دخول.
    الهوية بألوان فاتحة مريحة للعين: فيروزي الشعار (#00717F / #18A4B8) على أبيض ورمادي فاتح،
-   وذهب اللبان للخطوط واللمسات، وخط Reem Kufi القريب من حروف الشعار.
+   وسماوي الشعار للخطوط واللمسات، وخط Reem Kufi القريب من حروف الشعار.
    ===================================================================== */
 :root{color-scheme:light;
   --surface:#FFFFFF;--tint:#E8F1F1;--line:#DCE7E7;
-  --deep:#0B4F57;--lagoon:#00717F;--sky:#18A4B8;
+  --deep:#0B3E4A;--lagoon:#00748E;--sky:#00BEEA;
   --ink:#10292C;--ink-2:#46605F;--mute:#7A8F92;
-  --gold:#B08D57;--gold-ink:#86652F;--gold-soft:#F5EEE2;--gold-hi:#E9D3A1;
-  --teal-g:linear-gradient(135deg,#18A4B8 0%,#00717F 72%);
-  --foil:linear-gradient(115deg,#94723F 0%,#E8D29F 22%,#B08D57 40%,#F5E6C2 58%,#A27F47 78%,#DCC28A 100%);
+  --gold:#00BEEA;--gold-ink:#00748E;--gold-soft:#E5F7FC;--gold-hi:#8FE3F8;
+  --teal-g:linear-gradient(135deg,#00BEEA 0%,#00748E 72%);
+  --foil:linear-gradient(115deg,#00748E 0%,#00BEEA 35%,#8FE3F8 52%,#00BEEA 68%,#00748E 100%);
   --shadow:0 1px 2px rgba(11,79,87,.06),0 18px 40px -26px rgba(11,79,87,.38);
   --display:"Reem Kufi","IBM Plex Sans Arabic",Tahoma,sans-serif;
   --font:"IBM Plex Sans Arabic","Inter",-apple-system,"Segoe UI",Tahoma,sans-serif;
@@ -54,7 +54,7 @@ button{font:inherit;color:inherit}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html[dir=ltr] .flip{transform:scaleX(-1)}
 .foil-t{color:var(--deep)}
-.mk{display:inline-block;background:var(--teal-g);-webkit-mask:url(icons/logo-mark-white.png) center/contain no-repeat;mask:url(icons/logo-mark-white.png) center/contain no-repeat}
+.mk{display:inline-block;background:var(--teal-g);-webkit-mask:url(catalog/ns-mark-dark.svg) center/contain no-repeat;mask:url(catalog/ns-mark-dark.svg) center/contain no-repeat}
 [hidden]{display:none!important}
 html.pub .staff{display:none!important}
 
@@ -65,7 +65,7 @@ html.pub .staff{display:none!important}
 .gbtn:hover{border-color:#B9CFD0;box-shadow:0 8px 18px -12px rgba(11,79,87,.45)}
 .gbtn svg.i{width:18px;height:18px;color:var(--lagoon)}
 .s-hero{text-align:center;padding:14px 20px 0}
-.s-logo{display:block;margin:0 auto;width:124px;height:124px;background:url(icons/logo-full.png) center/contain no-repeat}
+.s-logo{display:block;margin:0 auto;width:124px;height:124px;background:url(catalog/ns-stack-light.svg) center/contain no-repeat}
 .s-hero h1{margin:6px 0 0;font:600 clamp(30px,5vw,44px)/1.25 var(--display);color:var(--deep)}
 .s-hero h1::after{content:"";display:block;width:64px;height:2px;margin:12px auto 0;background:var(--foil)}
 .s-hero p{margin:12px auto 0;max-width:52ch;color:var(--ink-2);font-size:15px}
@@ -73,7 +73,7 @@ html.pub .staff{display:none!important}
 .dk-w{display:flex;flex-direction:column;min-width:0}
 .dk{position:relative;display:block;width:100%;aspect-ratio:16/10;padding:0;border:0;border-radius:16px;overflow:hidden;cursor:pointer;container-type:size;background:var(--tint);
   box-shadow:var(--shadow),0 0 0 1px rgba(11,79,87,.08);transition:transform .45s var(--ease),box-shadow .45s}
-.dk.ready:hover{transform:translateY(-5px);box-shadow:0 2px 4px rgba(11,79,87,.08),0 30px 60px -28px rgba(11,79,87,.5),0 0 0 1px rgba(176,141,87,.55)}
+.dk.ready:hover{transform:translateY(-5px);box-shadow:0 2px 4px rgba(11,79,87,.08),0 30px 60px -28px rgba(11,79,87,.5),0 0 0 1px rgba(0,190,234,.55)}
 .dk.wait{cursor:default}
 .dk-cap{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:13.5px}
 .dk-cap .go{display:inline-flex;align-items:center;gap:6px;color:var(--lagoon);font-weight:600}
@@ -89,11 +89,11 @@ html.pub .staff{display:none!important}
 .cvs{position:absolute;inset:0;overflow:hidden;color:var(--ink);background:#fff}
 .cvs .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
 .cvs .bgp{position:absolute;inset:0;background:radial-gradient(120% 120% at 75% 10%,#FFFFFF 0%,#EEF5F5 55%,#E1ECEC 100%)}
-.cvs .bgp::after{content:"";position:absolute;inset-inline-end:8%;top:50%;width:24%;aspect-ratio:1/1.05;transform:translateY(-50%);opacity:.14;background:var(--teal-g);-webkit-mask:url(icons/logo-mark-white.png) center/contain no-repeat;mask:url(icons/logo-mark-white.png) center/contain no-repeat}
+.cvs .bgp::after{content:"";position:absolute;inset-inline-end:8%;top:50%;width:24%;aspect-ratio:1/1.05;transform:translateY(-50%);opacity:.14;background:var(--teal-g);-webkit-mask:url(catalog/ns-mark-dark.svg) center/contain no-repeat;mask:url(catalog/ns-mark-dark.svg) center/contain no-repeat}
 .cvs::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to left,rgba(255,255,255,.97) 0%,rgba(255,255,255,.9) 33%,rgba(255,255,255,.28) 62%,rgba(255,255,255,0) 80%)}
 html[dir=ltr] .cvs::before{background:linear-gradient(to right,rgba(255,255,255,.97) 0%,rgba(255,255,255,.9) 33%,rgba(255,255,255,.28) 62%,rgba(255,255,255,0) 80%)}
-.cvs .fr{position:absolute;z-index:2;inset:1.2em;border:1px solid rgba(176,141,87,.7);pointer-events:none}
-.cvs .fr::after{content:"";position:absolute;inset:.4em;border:1px solid rgba(176,141,87,.3)}
+.cvs .fr{position:absolute;z-index:2;inset:1.2em;border:1px solid rgba(0,190,234,.7);pointer-events:none}
+.cvs .fr::after{content:"";position:absolute;inset:.4em;border:1px solid rgba(0,190,234,.3)}
 .cv-in{position:absolute;z-index:3;top:0;bottom:0;inset-inline-start:0;width:54%;display:flex;flex-direction:column;justify-content:center;padding-inline:4.4em 1em;text-align:start}
 .cv-in .mk{width:3.1em;height:3.2em}
 .cv-in .brand{margin-top:.6em;font:500 1.2em/1.3 var(--display);color:var(--lagoon)}
@@ -102,6 +102,9 @@ html[dir=ltr] .cvs::before{background:linear-gradient(to right,rgba(255,255,255,
 .cv-in .en{margin-top:.35em;font:500 .85em var(--latin);letter-spacing:.2em;color:var(--gold-ink)}
 .cv-in .kick{margin-top:1.7em;display:flex;align-items:center;gap:.8em;font-size:.98em;color:var(--ink-2)}
 .cv-in .kick::before{content:"";width:2.6em;height:1px;background:var(--gold)}
+
+.qrd .qin.pick{padding-top:34px}.qrd .pick .lg{margin-top:0;width:150px;height:146px}
+.qrd .pick .col{display:flex;flex-direction:column;gap:10px;margin-top:20px}
 
 /* ---------- العرض ---------- */
 .reader{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;
@@ -159,6 +162,7 @@ html[dir=ltr] .cvs::before{background:linear-gradient(to right,rgba(255,255,255,
 .ph{position:relative;display:block;padding:0;border:0;border-radius:.6em;overflow:hidden;background:var(--tint);cursor:zoom-in;min-height:0}
 .ph img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
 @media (hover:hover){.ph:hover img{transform:scale(1.04)}}
+.ph.team img{object-fit:contain}.ph.team:hover img{transform:none}
 .cap{position:absolute;z-index:2;bottom:.85em;inset-inline-start:0;display:flex;align-items:center;gap:.55em;max-width:90%;padding:.45em 1.4em .45em .85em;color:#fff;text-align:start;
   background:linear-gradient(var(--gold),var(--gold)) top/100% 2px no-repeat,linear-gradient(90deg,rgba(7,46,52,.95),rgba(0,113,127,.9));clip-path:polygon(0 0,100% 0,calc(100% - .9em) 100%,0 100%)}
 html[dir=rtl] .cap{padding:.45em .85em .45em 1.4em;clip-path:polygon(0 0,100% 0,100% 100%,.9em 100%);background:linear-gradient(var(--gold),var(--gold)) top/100% 2px no-repeat,linear-gradient(270deg,rgba(7,46,52,.95),rgba(0,113,127,.9))}
@@ -208,7 +212,7 @@ html[dir=ltr] .cmp .ni{clip-path:inset(0 0 0 var(--p))}
 .btn-g.solid{background:var(--lagoon);color:#fff;border-color:var(--lagoon)}
 .btn-g.solid svg.i{color:#fff}
 .btn-g[aria-busy=true]{opacity:.6;pointer-events:none}
-.rchip{display:none;margin-top:1em;padding:.7em 1em;border-radius:.8em;background:var(--gold-soft);border:1px solid rgba(176,141,87,.35);color:#6E5126;font-size:.92em;line-height:1.5}
+.rchip{display:none;margin-top:1em;padding:.7em 1em;border-radius:.8em;background:var(--gold-soft);border:1px solid rgba(0,190,234,.35);color:#00566A;font-size:.92em;line-height:1.5}
 .rchip.on{display:block}
 .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2em;margin-top:2em}
 .ucard,.pcard{position:relative;padding:1.6em;border-radius:1em;background:#fff;border:1px solid var(--line);overflow:hidden;box-shadow:0 1px 2px rgba(11,79,87,.05),0 16px 34px -26px rgba(11,79,87,.45)}
@@ -240,11 +244,11 @@ html[dir=ltr] .cmp .ni{clip-path:inset(0 0 0 var(--p))}
 .qrc svg{display:block;width:100%;height:100%}
 .qrc b{display:block;margin-top:1em;font:600 1.25em var(--display);color:var(--deep)}
 .qrc small{display:block;margin-top:.2em;font-size:.85em;color:var(--ink-2)}
-.wmk{position:absolute;inset-inline-end:-3em;bottom:-3em;width:24em;height:25em;opacity:.06;background:var(--lagoon);-webkit-mask:url(icons/logo-mark-white.png) center/contain no-repeat;mask:url(icons/logo-mark-white.png) center/contain no-repeat;pointer-events:none}
+.wmk{position:absolute;inset-inline-end:-3em;bottom:-3em;width:24em;height:25em;opacity:.06;background:var(--lagoon);-webkit-mask:url(catalog/ns-mark-dark.svg) center/contain no-repeat;mask:url(catalog/ns-mark-dark.svg) center/contain no-repeat;pointer-events:none}
 .endw{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3em}
 html.pub .endw{grid-template-columns:1fr}
 .endx{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.endx .logo{width:11em;height:11em;background:url(icons/logo-full.png) center/contain no-repeat}
+.endx .logo{width:11em;height:11em;background:url(catalog/ns-stack-light.svg) center/contain no-repeat}
 .endx h2{margin:.9em 0 0;font:600 2.2em/1.3 var(--display);color:var(--deep)}
 .bchips{display:flex;flex-wrap:wrap;justify-content:center;gap:.6em;max-width:44em;margin:1.4em 0 0;list-style:none;padding:0}
 .bchips li{padding:.45em 1.05em;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 1em var(--display);color:var(--ink-2)}
@@ -265,6 +269,7 @@ html.pub .endw{grid-template-columns:1fr}
   .mos.n4,.mos.n2{grid-template-rows:1fr 1fr}.mos.n4>.ph:first-child,.mos.n2>.ph:first-child{grid-column:auto}
   .mos.n2{grid-template-columns:1fr}
   .mos.n3{grid-template-rows:2fr 1fr}
+  .mapw.none{align-content:start;padding-top:22cqh}
   .panel{top:auto;inset-inline:1.2em;bottom:1.2em;width:auto;min-width:0;max-height:52%;overflow:auto}
   .cards3{grid-template-columns:1fr;gap:.8em;margin-top:1.4em}
   .ucard,.pcard{display:flex;align-items:center;gap:1em;padding:1em 1.2em}
@@ -293,7 +298,7 @@ html.pub .endw{grid-template-columns:1fr}
 .lpin .mk{position:absolute;left:50%;top:50%;width:22px;height:23px;margin:-11.5px 0 0 -11px;background:#0A363C}
 .lpin i{position:absolute;left:50%;top:56px;width:46px;height:18px;margin:-9px 0 0 -23px;border-radius:50%;border:2px solid var(--gold-hi);animation:pulse 2.2s ease-out infinite}
 @keyframes pulse{0%{transform:scale(.25);opacity:1}100%{transform:scale(1.5);opacity:0}}
-.ltag{position:absolute;left:50%;top:66px;transform:translateX(-50%);white-space:nowrap;padding:3px 12px 4px;border-radius:10px;text-align:center;background:rgba(255,255,255,.96);border:1px solid rgba(176,141,87,.7);color:var(--deep);font:600 13px/1.3 var(--display);box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.ltag{position:absolute;left:50%;top:66px;transform:translateX(-50%);white-space:nowrap;padding:3px 12px 4px;border-radius:10px;text-align:center;background:rgba(255,255,255,.96);border:1px solid rgba(0,190,234,.7);color:var(--deep);font:600 13px/1.3 var(--display);box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .ltag small{display:block;font:500 11px/1.3 var(--display);color:var(--gold-ink)}
 .npin{position:relative;width:28px;height:28px}
 html[dir=rtl] .npin .tx{direction:rtl}
@@ -329,7 +334,7 @@ dialog{color:inherit}
 .qrd[open]{animation:fade .3s ease both}
 .qrd .dtop{position:static;justify-content:flex-end;padding:12px 12px 0}
 .qrd .qin{padding:0 28px 26px}
-.qrd .lg{display:block;width:70px;height:70px;margin:-18px auto 0;background:url(icons/logo-full.png) center/contain no-repeat}
+.qrd .lg{display:block;width:70px;height:70px;margin:-18px auto 0;background:url(catalog/ns-stack-light.svg) center/contain no-repeat}
 .qrd h3{margin:8px 0 4px;font:600 22px/1.35 var(--display);color:var(--deep)}
 .qrd p{margin:0;color:var(--ink-2);font-size:14.5px}
 .qrd .qrbig{display:block;width:min(330px,70vw,50vh);aspect-ratio:1;margin:18px auto 12px;padding:14px;border:2px solid var(--gold);border-radius:18px;background:#fff}
@@ -415,6 +420,7 @@ html.inframe .ipad-only,html.pub .ipad-only{display:none!important}
 </dialog>
 <dialog class="qrd" id="qrd" aria-labelledby="qrdT"><div class="dtop"><button class="rb" id="qrdX" type="button"></button></div><div class="qin"><span class="lg" role="img" aria-label="Nassayem Salalah"></span><h3 id="qrdT"></h3><p id="qrdS"></p><span class="qrbig" id="qrdQ"></span><span class="url" id="qrdU"></span><div class="row"><button class="btn-g solid" id="qrdC" type="button"></button><button class="btn-g" id="qrdSh" type="button"></button></div></div></dialog>
 <dialog class="sheet" id="asgd"><div class="dtop"><span class="ttl" id="asgT"></span><button class="rb" id="asgX" type="button"></button></div><div id="asgB"></div></dialog>
+<dialog class="qrd" id="pick" aria-labelledby="pickT"><div class="qin pick"><span class="lg" role="img" aria-label="Nassayem Salalah"></span><h3 id="pickT"></h3><p id="pickS"></p><div class="col"><button class="btn-g solid" type="button" id="pickV"></button><a class="btn-g" id="pickP" download></a></div></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="vendor/qrcode.min.js"></script>
 <script src="vendor/leaflet.js"></script>
@@ -471,7 +477,59 @@ var BRANCHES=[
     contact:{team:{ar:'قسم خدمة عملاء الفرع',en:'Branch customer service'},person:null,phone:'+968 9897 7430',wa:'+968 9897 7430',email:'saadahnisto@gmail.com'},
     review:{std:true,files:true}
   },
-  {id:'tijari',ar:'الحي التجاري',en:'Al Tijari District'},
+  {id:'tijari',ar:'الحي التجاري',en:'Al Tijari District',
+    hero:{day:'facade-day',night:'facade-night'},cover:'facade-night',pdf:'catalog/tijari/nassayem-tijari.pdf',
+    photos:[
+      ['living-1','living','صالة الجلوس','Living room'],
+      ['reception-1','reception','مدخل الاستقبال','Reception entrance'],
+      ['bedroom-1','bedroom','غرفة النوم','Bedroom'],
+      ['kitchen-1','kitchen','المطبخ','Kitchen'],
+      ['bedroom-2','bedroom','غرفة نوم مع جلسة','Bedroom with seating'],
+      ['reception-2','reception','المجلس','Majlis lounge'],
+      ['reception-3','reception','مكتب الاستقبال','Reception desk'],
+      ['living-2','living','صالة وطاولة طعام','Living & dining'],
+      ['bedroom-3','bedroom','غرفة بسريرين','Twin room'],
+      ['living-3','living','صالة الجلوس','Living room'],
+      ['bedroom-4','bedroom','غرفة النوم','Bedroom'],
+      ['reception-4','reception','الاستقبال','Reception'],
+      ['living-4','living','جلسة مع تلفزيون','Sitting area with TV'],
+      ['bedroom-5','bedroom','غرفة النوم','Bedroom'],
+      ['bedroom-6','bedroom','غرفة نوم مع جلسة','Bedroom with seating'],
+      ['bedroom-7','bedroom','غرفة النوم','Bedroom'],
+      ['kitchen-2','kitchen','المطبخ','Kitchen'],
+      ['bathroom-1','bathroom','الحمام','Bathroom'],
+      ['bathroom-2','bathroom','المغسلة والحمام','Washbasin & bathroom'],
+      ['bathroom-3','bathroom','الحمام','Bathroom'],
+      ['welcome','facility','ضيافة الغرفة','In-room refreshments'],
+      ['view-roundabout','view','إطلالة ليلية على الدوار','Night view over the roundabout'],
+      ['view-balcony','view','إطلالة الشرفة ليلاً','Balcony view at night'],
+      ['view-night','view','إطلالة ليلية','Night view'],
+      ['view-day','view','الإطلالة نحو الشارع الرئيسي','View to the main road'],
+      ['team','team','فريقنا في خدمتكم','Our team at your service'],
+      ['facade-day','facade-day','الواجهة نهاراً','Facade by day'],
+      ['facade-night','facade-night','الواجهة ليلاً','Facade at night']
+    ],
+    map:'https://maps.app.goo.gl/ZZL3kCL9Q7PyRc5HA',
+    near:[
+      {ic:'gov',ar:'مسجد السلطان قابوس',en:'Sultan Qaboos Mosque'},
+      {ic:'pot',ar:'مطعم دومينوز',en:"Domino's Pizza"},
+      {ic:'pot',ar:'مطعم كنتاكي',en:'KFC'},
+      {ic:'pot',ar:'مطعم ريدان',en:'Raydan Restaurant'},
+      {ic:'cash',ar:'بنك ظفار',en:'BankDhofar'},
+      {ic:'cash',ar:'بنك مسقط',en:'Bank Muscat'}
+    ],
+    units:[
+      {ic:'apartment',ar:'شقة غرفتين وصالة',en:'Two-bedroom apartment',monthly:null,daily:10,count:null},
+      {ic:'studio',ar:'استوديو (غرفة وصالة)',en:'Studio (room & sitting area)',monthly:null,daily:7,count:null},
+      {ic:'room',ar:'غرفة سنجل',en:'Single room',monthly:null,daily:6,count:null}
+    ],
+    amen:['ac','tv','fridge','washer','heater','kitchen'],
+    utilities:null,
+    terms:{contract:null,invoice:null,deposit:null,vat:null},
+    discount:null,
+    contact:{team:{ar:'استقبال فرع الحي التجاري',en:'Al Tijari District reception'},person:null,phone:'+968 9899 4036',wa:'+968 9899 4036',email:'nssayemsalalah@gmail.com',web:'https://nassayem.com/'},
+    review:{}
+  },
   {id:'awqad-north',ar:'عوقد الشمالية',en:'North Awqad'},
   {id:'wadi',ar:'الوادي',en:'Al Wadi'},
   {id:'moataza',ar:'المعتزة',en:'Al Moataza'},
@@ -483,6 +541,7 @@ var BRANCHES=[
 var AMEN={
   wifi:['wifi','إنترنت عالي السرعة','High-speed internet'],ac:['snow','تكييف','Air conditioning'],kitchen:['pot','مطبخ مجهز','Equipped kitchen'],
   parking:['park','مواقف سيارات','Parking'],elevator:['lift','مصعد','Elevator'],reception:['bell','استقبال 24 ساعة','24-hour reception'],
+  tv:['tv','تلفزيون','Television'],fridge:['fridge','ثلاجة','Refrigerator'],heater:['bolt','سخان مياه كهربائي','Electric water heater'],
   washer:['wash','غسالة ملابس','Washing machine'],cleaning:['spark','تنظيف دوري','Regular cleaning'],security:['shield','أمن وكاميرات مراقبة','Security and CCTV']
 };
 var I={
@@ -537,13 +596,13 @@ var I={
     co:'Nassayem Salalah Furnished Apartments',co2:'Al Alamiah Al Saidah United L.L.C.',
     shareHead:'Nassayem Salalah Furnished Apartments',branch:'',unitsPrices:'Units and prices',location:'Location',contactL:'Contact',amenL:'Amenities'}
 };
-Object.assign(I.ar,{lead:'اختر الفرع ليبدأ عرضه بملء الشاشة، وتنقّل بين أقسامه من الأزرار في الأسفل.',open:'ابدأ العرض',
+Object.assign(I.ar,{webB:'الموقع الإلكتروني',pdfB:'تحميل PDF',pickT:'كيف تحب تشاهد الكتالوج؟',pickV:'تصفّح الكتالوج',lead:'اختر الفرع ليبدأ عرضه بملء الشاشة، وتنقّل بين أقسامه من الأزرار في الأسفل.',open:'ابدأ العرض',
   hint:'تنقّل بين الأقسام من الأزرار في الأسفل، أو اسحب الشاشة يميناً ويساراً',
   tCover:'البداية',tAbout:'نبذة',tFacade:'الواجهة',tGallery:'المعرض',tMap:'الموقع',tUnits:'الوحدات',tPrices:'الأسعار',tContact:'التواصل',tEnd:'فروعنا',
   aboutK:'نبذة عن الفرع',facadeSub:'اسحب الخط لترى المبنى نهاراً وليلاً',galleryT:'المعرض',unitsK:'الوحدات والمزايا',pricesK:'الأسعار والشروط',contactK:'تواصل معنا',
   slide:'شريحة',endT:'فروع نسائم صلالة',leadPub:'تصفّح فروع نسائم صلالة للشقق المفروشة: الصور والموقع والوحدات والأسعار، وتواصل معنا مباشرة.',pubTitle:'كتالوج نسائم صلالة',
   qrBtn:'رمز الكتالوج للعميل',cqT:'كتالوج الفرع على جوالك',cqS:'امسح الرمز بكاميرا الجوال لتصفّح كتالوج الفرع في أي وقت',copyLink:'نسخ الرابط',linkCopied:'نُسخ رابط الكتالوج',catLink:'كتالوج الفرع',unitsS:function(n){return n===1?'نوع واحد من الوحدات':n===2?'نوعان من الوحدات':n+' أنواع من الوحدات'}});
-Object.assign(I.en,{lead:'Pick a branch to start its full-screen presentation, and move between sections with the buttons at the bottom.',open:'Start presentation',
+Object.assign(I.en,{webB:'Website',pdfB:'Download PDF',pickT:'How would you like to view the catalog?',pickV:'Browse the catalog',lead:'Pick a branch to start its full-screen presentation, and move between sections with the buttons at the bottom.',open:'Start presentation',
   hint:'Move between sections with the buttons below, or swipe left and right',
   tCover:'Start',tAbout:'Overview',tFacade:'Facade',tGallery:'Gallery',tMap:'Location',tUnits:'Units',tPrices:'Prices',tContact:'Contact',tEnd:'Branches',
   aboutK:'About the branch',facadeSub:'Drag the line to see the building by day and at night',galleryT:'Gallery',unitsK:'Units and amenities',pricesK:'Rates and terms',contactK:'Contact us',
@@ -572,6 +631,7 @@ var P={
   pot:'<path d="M4 10h16v5.5a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 15.5z"/><path d="M2 10h2M20 10h2M9.5 3.5c-.8.9-.8 1.9 0 3M14.5 3.5c-.8.9-.8 1.9 0 3"/>',
   park:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M10 17V7.5h3a3 3 0 0 1 0 6h-3"/>',
   lift:'<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M12 2.5v19M6.8 10l1.7-2 1.7 2M13.8 8l1.7 2 1.7-2"/>',
+  tv:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',fridge:'<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',
   bell:'<path d="M3 18h18M5 18a7 7 0 0 1 14 0M12 11V8.5M10 8.5h4"/>',
   wash:'<rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="13.5" r="4.5"/><path d="M7.5 6h1M11 6h1"/>',
   spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
@@ -679,7 +739,7 @@ function paintShelf(){
 /* ---------------- الشرائح ---------------- */
 function A(d){return ' data-a style="--d:'+d+'"'}
 function cap(p){return '<span class="cap"><span class="mk"></span><span><b>'+esc(LANG==='ar'?p[2]:p[3])+'</b><small>'+esc(LANG==='ar'?p[3]:p[2])+'</small></span></span>'}
-function photo(b,i,d){var p=b.photos[i];return '<button class="ph" type="button" data-ph="'+i+'"'+(d!=null?A(d):'')+' aria-label="'+esc(LANG==='ar'?p[2]:p[3])+'"><img src="'+img(b,p[0])+'" alt="" draggable="false">'+cap(p)+'</button>'}
+function photo(b,i,d){var p=b.photos[i];return '<button class="ph'+(p[1]==='team'?' team':'')+'" type="button" data-ph="'+i+'"'+(d!=null?A(d):'')+' aria-label="'+esc(LANG==='ar'?p[2]:p[3])+'"><img src="'+img(b,p[0])+'" alt="" draggable="false">'+cap(p)+'</button>'}
 function head(k,title,sub){return '<div class="kk"'+A(0)+'>'+k+'</div><h2 class="st"'+A(1)+'>'+title+'</h2>'+(sub?'<div class="se"'+A(1)+'>'+sub+'</div>':'')}
 
 function buildSlides(b){
@@ -691,7 +751,7 @@ function buildSlides(b){
   if(U.length)facts.push([U.length,'',l.unitsN]);
   if(fp)facts.push([fp,l.cur,U.some(function(u){return u.monthly})?l.fromM:l.fromD]);
   if(rec)facts.push([24,l.hours,l.reception]);
-  if(N[0])facts.push([N[0].min,l.minU,l.driveTo+t(N[0])]);
+  if(N[0]&&N[0].min)facts.push([N[0].min,l.minU,l.driveTo+t(N[0])]);
   var sum=(U.length?l.sumUnits(U.length,U.map(t).join(LANG==='ar'?'، ':', ')):'')+(b.utilities===true?(rec?l.sumUtil:l.sumUtil.replace(/[،,]$/,'.')):'')+(rec?l.sumRec:'');
   add('about','<div class="sx two"><div>'+head(l.aboutK,esc(t(b)),esc(alt(b)))+'<p class="lead"'+A(2)+'>'+esc(sum)+'</p>'+
     '<div class="facts">'+facts.slice(0,4).map(function(f,i){return '<div class="fact"'+A(3+i)+'><div class="n">'+f[0]+(f[1]?'<small>'+esc(f[1])+'</small>':'')+'</div><div class="l">'+esc(f[2])+'</div></div>'}).join('')+'</div></div>'+
@@ -707,7 +767,7 @@ function buildSlides(b){
     add('gallery','<div class="mos n'+Math.min(c.length,5)+'">'+c.map(function(i,j){return photo(b,i,j)}).join('')+'</div><span class="gcount"'+A(0)+'>'+(k+1)+' / '+chunks.length+'</span>');
   });
 
-  var nl='<ul class="nl">'+N.map(function(x,i){return '<li'+A(3+i)+'><span class="d">'+ic(x.ic||'pin')+'</span><span><b>'+esc(t(x))+'</b><small>'+esc(alt(x))+'</small></span><span class="tm"><strong>'+x.min+'</strong> '+l.minU+'<span>'+l.drive+'</span></span></li>'}).join('')+'</ul>';
+  var nl='<ul class="nl">'+N.map(function(x,i){return '<li'+A(3+i)+'><span class="d">'+ic(x.ic||'pin')+'</span><span><b>'+esc(t(x))+'</b><small>'+esc(alt(x))+'</small></span>'+(x.min?'<span class="tm"><strong>'+x.min+'</strong> '+l.minU+'<span>'+l.drive+'</span></span>':'')+'</li>'}).join('')+'</ul>';
   add('map',(b.geo?'<div class="mapw" data-mapw></div>':'<div class="mapw none"><a class="btn-g solid" href="'+esc(b.map||'#')+'" target="_blank" rel="noopener">'+ic('pin')+l.mapOpen+'</a></div>')+
     '<div class="panel">'+head(l.mapT,l.nearT,'')+nl+'<div class="rchip" data-rchip></div>'+
     '<div class="btns">'+(b.geo?'<button class="btn-g solid" type="button" data-route'+A(5)+'>'+ic('nav')+l.myRoute+'</button>':'')+
@@ -722,7 +782,7 @@ function buildSlides(b){
   if(T.contract)rows.push(['doc',l.contract,t(T.contract)]);if(T.invoice)rows.push(['doc',l.invoice,t(T.invoice)]);
   if(T.deposit)rows.push(['cash',l.deposit,t(T.deposit)]);if(T.vat)rows.push(['cash',l.vat,t(T.vat)]);if(b.discount)rows.push(['tag',l.discount,t(b.discount)]);
   var allM=U.length&&U.every(function(u){return u.monthly&&!u.daily});
-  add('prices','<div class="sx">'+head(l.pricesK,allM?l.monthlyNote:l.pricesT,'')+'<div class="cards3">'+U.map(function(u,i){
+  if(U.some(function(u){return u.monthly||u.daily}))add('prices','<div class="sx">'+head(l.pricesK,allM?l.monthlyNote:l.pricesT,'')+'<div class="cards3">'+U.map(function(u,i){
       var v=u.monthly||u.daily;return '<div class="pcard"'+A(2+i)+'><span class="pn"><b>'+esc(t(u))+'</b><small>'+esc(alt(u))+'</small></span><span class="pp"><span class="pv"><strong>'+v+'</strong><span>'+l.cur+'</span></span><span class="per">'+(u.monthly?l.perMonth:l.perDay)+(u.monthly&&u.daily?' | '+u.daily+' '+l.cur+' '+l.perDay:'')+'</span></span></div>'}).join('')+'</div>'+
     (rows.length?'<ul class="terms2">'+rows.map(function(r,i){return '<li'+A(5+i)+'>'+ic(r[0])+'<b>'+esc(r[1])+'</b>'+esc(r[2])+'</li>'}).join('')+'</ul>':'')+'</div>');
 
@@ -731,6 +791,8 @@ function buildSlides(b){
     '<div class="cbtns"'+A(4)+'>'+(C.phone?'<a class="btn-g solid" href="'+telHref(C.phone)+'">'+ic('phone')+l.call+'</a>':'')+
       (C.wa?'<a class="btn-g" href="'+waHref(C.wa)+'" target="_blank" rel="noopener">'+ic('wa')+l.wa+'</a>':'')+
       (C.email?'<a class="btn-g" href="mailto:'+esc(C.email)+'">'+ic('mail')+l.mail+'</a>':'')+
+      (C.web?'<a class="btn-g" href="'+esc(C.web)+'" target="_blank" rel="noopener">'+ic('ext')+l.webB+'</a>':'')+
+      (b.pdf?'<a class="btn-g" href="'+esc(b.pdf)+'" download>'+ic('doc')+l.pdfB+'</a>':'')+
       '<button class="btn-g" type="button" data-share>'+ic('share')+l.share+'</button></div></div>'+
     (C.wa?'<div class="qrc"'+A(3)+'><span class="qrbox">'+qrSvg(waHref(C.wa))+'</span><b>'+l.qrT+'</b><small>'+l.qrS+'</small></div>':'<div></div>')+'</div>');
 
@@ -847,7 +909,7 @@ function readerChrome(){
 }
 function openReader(b,fromEl){
   R.b=b;R.open=true;var rd=$('#reader');rd.hidden=false;document.body.classList.add('reading');
-  chrome();readerChrome();build('cover');wake(true);
+  chrome();readerChrome();build('cover');wake(true);if(PUB&&b.pdf)pickOpen(b);
   if(fromEl&&!RM){
     var a=fromEl.getBoundingClientRect(),dk=$('#deck'),c=dk.getBoundingClientRect();
     var sx=a.width/c.width,sy=a.height/c.height,dx=(a.left+a.width/2)-(c.left+c.width/2),dy=(a.top+a.height/2)-(c.top+c.height/2);
@@ -858,7 +920,7 @@ function openReader(b,fromEl){
 }
 function closeReader(){
   if(!R.open)return;R.open=false;wake(false);
-  ['#lb','#asgd','#qrd'].forEach(function(s){var d=$(s);if(d.open)d.close()});
+  ['#lb','#asgd','#qrd','#pick'].forEach(function(s){var d=$(s);if(d.open)d.close()});
   var rd=$('#reader');
   function done(){if(R.open)return;rd.hidden=true;killMap(R.map);R.map=null;$('#deck').innerHTML='';document.body.classList.remove('reading');chrome()}
   if(RM)done();else rd.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-in'}).onfinish=done;
@@ -961,7 +1023,7 @@ function copyText(s,ok){
 }
 function shareText(b){
   var l=L(),U=b.units||[],C=b.contact||{},T=b.terms||{},out=[l.shareHead,l.branch+t(b),''];
-  if(U.length){out.push(l.unitsPrices+':');U.forEach(function(u){out.push('- '+t(u)+': '+[u.monthly?moneyTxt(u.monthly)+' '+l.perMonth:'',u.daily?moneyTxt(u.daily)+' '+l.perDay:''].filter(Boolean).join(LANG==='ar'?'، ':', '))})}
+  if(U.length){out.push((fromPrice(b)?l.unitsPrices:l.tUnits)+':');U.forEach(function(u){out.push('- '+t(u)+(u.monthly||u.daily?': ':'')+[u.monthly?moneyTxt(u.monthly)+' '+l.perMonth:'',u.daily?moneyTxt(u.daily)+' '+l.perDay:''].filter(Boolean).join(LANG==='ar'?'، ':', '))})}
   if(typeof b.utilities==='boolean')out.push(l.util+': '+(b.utilities?l.utilY:l.utilN));
   if(T.contract)out.push(t(T.contract));
   if((b.amen||[]).length)out.push(l.amenL+': '+b.amen.map(function(k){return AMEN[k]?AMEN[k][LANG==='ar'?1:2]:k}).join(LANG==='ar'?'، ':', '));
@@ -1015,6 +1077,14 @@ $('#qrdX').onclick=function(){$('#qrd').close()};
 $('#qrd').addEventListener('click',function(e){if(e.target===this)this.close()});
 $('#qrdC').onclick=function(){if(R.b)copyText(pubUrl(R.b),L().linkCopied)};
 $('#qrdSh').onclick=function(){if(R.b)share(R.b)};
+
+/* نسخة العميل: يختار بين التصفّح وتحميل PDF */
+function pickOpen(b){var l=L();
+  $('#pickT').textContent=l.pickT;$('#pickS').textContent=l.brand+' | '+t(b);
+  $('#pickV').innerHTML=ic('play')+l.pickV;$('#pickP').innerHTML=ic('doc')+l.pdfB;$('#pickP').href=b.pdf;
+  $('#pick').showModal();
+}
+$('#pickV').onclick=function(){$('#pick').close()};
 
 /* ---------------- الأحداث ---------------- */
 function chrome(){
