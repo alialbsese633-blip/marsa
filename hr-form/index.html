@@ -229,7 +229,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
   <div id="step2" class="st2" hidden>
     <b id="st2T">٢. الآن أرسل صورة الإقامة أو الجواز</b>
     <p id="st2P">في نفس محادثة علي البسيسي: اضغط 📎 أو + ← اختر الصورة من المعرض أو صوّرها ← أرسل.</p>
-    <a class="btn wa" id="waPhoto" href="whatsapp://send?phone=96891424145"><span id="waPhotoT">فتح المحادثة لإرسال الصورة</span></a>
+    <a class="btn wa" id="waPhoto" href="#"><span id="waPhotoT">فتح المحادثة لإرسال الصورة</span></a>
     <button class="btn pri" id="donePhoto" type="button"><span id="donePhotoT">✓ أرسلت الصورة – إنهاء</span></button>
   </div>
   <p class="hint" hidden style="text-align:center"><span id="altT">لم يفتح الواتساب؟ جرّب:</span> <a id="wa2" href="#" target="_blank" rel="noopener">رابط واتساب البديل</a> · <a id="wa3" href="#" target="_blank" rel="noopener">واتساب ويب</a></p>
@@ -486,6 +486,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     sent1 = false;
     photoDone = false;
     warned = false;
+    prepImg();
     go2(4);
     confetti2();
   }, toast2 = function(t2) {
@@ -594,9 +595,9 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     okNewT: ["\u0631\u062C\u0648\u0639 \u0644\u0644\u0628\u062F\u0627\u064A\u0629", "Back to start", "\u09B6\u09C1\u09B0\u09C1\u09A4\u09C7 \u09AB\u09BF\u09B0\u09C7 \u09AF\u09BE\u09A8"],
     errT: ["\u062A\u0639\u0630\u0631 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u2013 \u062A\u0623\u0643\u062F \u0645\u0646 \u0627\u0644\u0625\u0646\u062A\u0631\u0646\u062A \u0648\u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u062B\u0627\u0646\u064A\u0629", "Could not send \u2013 check your internet and try again", "\u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF \u2013 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09A6\u09C7\u0996\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8"],
     retryT: ["\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629", "Try again", "\u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8"],
-    st2T: ["\u0662. \u0627\u0644\u0622\u0646 \u0623\u0631\u0633\u0644 \u0635\u0648\u0631\u0629 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 \u0623\u0648 \u0627\u0644\u062C\u0648\u0627\u0632", "2. Now send a photo of your resident card or passport", "\u09E8. \u098F\u0996\u09A8 \u09B0\u09C7\u09B8\u09BF\u09A1\u09C7\u09A8\u09CD\u099F \u0995\u09BE\u09B0\u09CD\u09A1 \u09AC\u09BE \u09AA\u09BE\u09B8\u09AA\u09CB\u09B0\u09CD\u099F\u09C7\u09B0 \u099B\u09AC\u09BF \u09AA\u09BE\u09A0\u09BE\u09A8"],
-    st2P: ["\u0641\u064A \u0646\u0641\u0633 \u0645\u062D\u0627\u062F\u062B\u0629 \u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A: \u0627\u0636\u063A\u0637 \u{1F4CE} \u0623\u0648 + \u2190 \u0627\u062E\u062A\u0631 \u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0646 \u0627\u0644\u0645\u0639\u0631\u0636 \u0623\u0648 \u0635\u0648\u0651\u0631\u0647\u0627 \u2190 \u0623\u0631\u0633\u0644.", "In the same chat with Ali: tap \u{1F4CE} or + \u2192 choose the photo from your gallery or take one \u2192 send.", "\u0986\u09B2\u09C0\u09B0 \u098F\u0995\u0987 \u099A\u09CD\u09AF\u09BE\u099F\u09C7: \u{1F4CE} \u09AC\u09BE + \u099A\u09BE\u09AA\u09C1\u09A8 \u2192 \u0997\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09BF \u09A5\u09C7\u0995\u09C7 \u099B\u09AC\u09BF \u09AC\u09C7\u099B\u09C7 \u09A8\u09BF\u09A8 \u09AC\u09BE \u09A4\u09C1\u09B2\u09C1\u09A8 \u2192 \u09AA\u09BE\u09A0\u09BE\u09A8\u0964"],
-    waPhotoT: ["\u0641\u062A\u062D \u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0629 \u0644\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0635\u0648\u0631\u0629", "Open the chat to send the photo", "\u099B\u09AC\u09BF \u09AA\u09BE\u09A0\u09BE\u09A4\u09C7 \u099A\u09CD\u09AF\u09BE\u099F \u0996\u09C1\u09B2\u09C1\u09A8"],
+    st2T: ["\u0662. \u0627\u0644\u0622\u0646 \u0623\u0631\u0633\u0644 \u0635\u0648\u0631\u0629 \u0628\u064A\u0627\u0646\u0627\u062A\u0643 \u0645\u0639 \u0627\u0644\u0625\u0642\u0627\u0645\u0629", "2. Now send the image of your details with your ID", "\u09E8. \u098F\u0996\u09A8 \u0986\u0987\u09A1\u09BF\u09B8\u09B9 \u0986\u09AA\u09A8\u09BE\u09B0 \u09A4\u09A5\u09CD\u09AF\u09C7\u09B0 \u099B\u09AC\u09BF \u09AA\u09BE\u09A0\u09BE\u09A8"],
+    st2P: ["\u0627\u0636\u063A\u0637 \u0627\u0644\u0632\u0631 \u2190 \u0627\u062E\u062A\u0631 \u0648\u0627\u062A\u0633\u0627\u0628 \u2190 \u0627\u062E\u062A\u0631 \u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A (\u0628\u064A\u0638\u0647\u0631 \u0623\u0648\u0644 \u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0627\u062A) \u2190 \u0623\u0631\u0633\u0644.", "Tap the button \u2192 choose WhatsApp \u2192 choose Ali Al Busaisi (he is now at the top of your chats) \u2192 send.", "\u09AC\u09BE\u099F\u09A8\u09C7 \u099A\u09BE\u09AA\u09C1\u09A8 \u2192 WhatsApp \u09AC\u09C7\u099B\u09C7 \u09A8\u09BF\u09A8 \u2192 \u0986\u09B2\u09C0 \u0986\u09B2 \u09AC\u09C1\u09B8\u09BE\u0987\u09B8\u09BF \u09AC\u09C7\u099B\u09C7 \u09A8\u09BF\u09A8 (\u099A\u09CD\u09AF\u09BE\u099F\u09C7\u09B0 \u0989\u09AA\u09B0\u09C7 \u09A5\u09BE\u0995\u09AC\u09C7) \u2192 \u09AA\u09BE\u09A0\u09BE\u09A8\u0964"],
+    waPhotoT: ["\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u0639\u0644\u0649 \u0648\u0627\u062A\u0633\u0627\u0628", "Send the image on WhatsApp", "WhatsApp-\u098F \u099B\u09AC\u09BF \u09AA\u09BE\u09A0\u09BE\u09A8"],
     donePhotoT: ["\u2713 \u0623\u0631\u0633\u0644\u062A \u0627\u0644\u0635\u0648\u0631\u0629 \u2013 \u0625\u0646\u0647\u0627\u0621", "\u2713 I sent the photo \u2013 finish", "\u2713 \u099B\u09AC\u09BF \u09AA\u09BE\u09A0\u09BF\u09AF\u09BC\u09C7\u099B\u09BF \u2013 \u09B6\u09C7\u09B7"],
     needPhoto: ["\u0644\u0645 \u062A\u0631\u0633\u0644 \u0635\u0648\u0631\u0629 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 \u0623\u0648 \u0627\u0644\u062C\u0648\u0627\u0632 \u0628\u0639\u062F \u2013 \u0623\u0631\u0633\u0644\u0647\u0627 \u0623\u0648\u0644\u0627\u064B", "You have not sent the ID photo yet \u2013 please send it first", "\u0986\u09AA\u09A8\u09BF \u098F\u0996\u09A8\u09CB \u0986\u0987\u09A1\u09BF\u09B0 \u099B\u09AC\u09BF \u09AA\u09BE\u09A0\u09BE\u09A8\u09A8\u09BF \u2013 \u0986\u0997\u09C7 \u09AA\u09BE\u09A0\u09BE\u09A8"],
     waChatT: ["\u0662. \u0627\u0641\u062A\u062D \u0648\u0627\u062A\u0633\u0627\u0628 \u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A", "2. Open Ali Al Busaisi's WhatsApp", "\u09E8. \u0986\u09B2\u09C0 \u0986\u09B2 \u09AC\u09C1\u09B8\u09BE\u0987\u09B8\u09BF\u09B0 WhatsApp \u0996\u09C1\u09B2\u09C1\u09A8"],
@@ -832,6 +833,21 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
       $("step2").hidden = false;
       $("step2").scrollIntoView({ behavior: "smooth", block: "center" });
     }, 400);
+  });
+  $("waPhoto").addEventListener("click", async (e) => {
+    e.preventDefault();
+    if (!readyFile) await prepImg();
+    try {
+      if (readyFile && navigator.canShare && navigator.canShare({ files: [readyFile] })) {
+        await navigator.share({ files: [readyFile] });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+    $("shot").src = readyURL;
+    $("waChat").href = "whatsapp://send?phone=" + HR;
+    $("modal").classList.add("on");
   });
   $("donePhoto").addEventListener("click", () => {
     photoDone = true;
