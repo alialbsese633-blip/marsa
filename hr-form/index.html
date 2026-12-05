@@ -210,7 +210,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
   </div>
   <p class="hint" style="text-align:center">لم يفتح الواتساب؟ جرّب: <a id="wa2" href="#" target="_blank" rel="noopener">رابط واتساب البديل</a> · <a id="wa3" href="#" target="_blank" rel="noopener">واتساب ويب</a></p>
   <p class="hint" style="text-align:center">واتساب الموارد البشرية: <span dir="ltr">+968 9142 4145</span><br>إذا لم يفتح الزر، انسخ البيانات وأرسلها على هذا الرقم.</p>
-  <div class="nav"><button class="btn sec" data-go="1" style="flex:1">تعديل البيانات</button><button class="btn sec" id="other" style="flex:1">موظف آخر</button></div>
+  <div class="nav"><button class="btn sec" data-go="1" style="flex:1">تعديل البيانات</button><button class="btn sec" id="other" style="flex:1">إنهاء ومسح البيانات</button></div>
 </section>
 </div>
 <p class="hint" style="text-align:center">شركة العالمية السعيدة المتحدة – نسائم صلالة · سجل تجاري 1428061</p>
@@ -284,6 +284,25 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     document.querySelectorAll("#steps div").forEach((d, i) => d.classList.toggle("on", i <= s));
     $("card").hidden = !cur || s === 0 || s === 4;
     scrollTo({ top: 0, behavior: "smooth" });
+  }, wipe2 = function() {
+    FIELDS.forEach((f) => {
+      $(f).value = "";
+    });
+    ["ar", "no"].forEach((f) => $(f).value = "");
+    docURL = "";
+    try {
+      $("doc").value = "";
+    } catch (e) {
+    }
+    $("docPrev").hidden = true;
+    $("docPrev").removeAttribute("src");
+    $("docTxt").textContent = "\u{1F4F7} \u0627\u0636\u063A\u0637 \u0644\u0625\u0631\u0641\u0627\u0642 \u0635\u0648\u0631\u0629 \xB7 Tap to attach a photo";
+    $("sum").innerHTML = "";
+    $("shot").removeAttribute("src");
+    ["wa", "wa2", "wa3"].forEach((i) => $(i).href = "#");
+    cur = null;
+    q.value = "";
+    go2(0);
   }, txt2 = function(v, f) {
     if (f === "gen" || f === "soc" || f === "ctype" || f === "hasC") {
       const o = [...$(f).options].find((o2) => o2.value === v);
@@ -396,7 +415,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
       else c.remove();
     })();
   };
-  var render = render2, openL = openL2, pick = pick2, guessSec = guessSec2, updCard = updCard2, valid = valid2, go = go2, txt = txt2, data = data2, rows = rows2, msg = msg2, cfShow = cfShow2, onDoc = onDoc2, fail = fail2, finish = finish2, toast = toast2, confetti = confetti2;
+  var render = render2, openL = openL2, pick = pick2, guessSec = guessSec2, updCard = updCard2, valid = valid2, go = go2, wipe = wipe2, txt = txt2, data = data2, rows = rows2, msg = msg2, cfShow = cfShow2, onDoc = onDoc2, fail = fail2, finish = finish2, toast = toast2, confetti = confetti2;
   try {
     document.getElementById("nojs").style.display = "none";
   } catch (e) {
@@ -427,18 +446,16 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
   let cur = null, step = 0, act = -1;
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const norm = (s) => String(s).toLowerCase().replace(/[أإآ]/g, "\u0627").replace(/ة/g, "\u0647").replace(/ى/g, "\u064A").replace(/\s+/g, " ").trim();
-  const store = { get(k) {
-    try {
-      return JSON.parse(localStorage.getItem(k));
-    } catch (e) {
-      return null;
-    }
-  }, set(k, v) {
-    try {
-      localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {
-    }
+  const store = { get() {
+    return null;
+  }, set() {
   } };
+  try {
+    Object.keys(localStorage).forEach((k) => {
+      if (k.indexOf("ns-emp-") === 0) localStorage.removeItem(k);
+    });
+  } catch (e) {
+  }
   const combo = $("combo"), q = $("q"), list = $("list");
   q.addEventListener("focus", () => openL2(true));
   q.addEventListener("input", () => {
@@ -478,10 +495,17 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
   }));
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go2(+b.dataset.go)));
   $("other").addEventListener("click", () => {
-    cur = null;
-    q.value = "";
-    go2(0);
+    wipe2();
+    toast2("\u062A\u0645 \u0645\u0633\u062D \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0646 \u0627\u0644\u062C\u0647\u0627\u0632 \u2713");
   });
+  ["wa", "wa2", "wa3"].forEach((i) => $(i).addEventListener("click", () => {
+    setTimeout(() => {
+      if (step === 4) {
+        wipe2();
+        toast2("\u062A\u0645 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u0648\u0645\u0633\u062D \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0646 \u0627\u0644\u062C\u0647\u0627\u0632 \u2713");
+      }
+    }, 4e3);
+  }));
   const hasC = () => $("hasC").value === "yes";
   $("hasC").addEventListener("change", cfShow2);
   let docURL = "";
