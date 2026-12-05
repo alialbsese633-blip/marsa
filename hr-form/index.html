@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>بيانات موظفي نسائم صلالة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm, clear, bilingual HR welcome for workers on phones
    IDEA: a staff ID card being filled in, then issued
@@ -16,7 +16,7 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1a1a;--card:#112626;--ink:#e6f4f3;--mut:#8fb0ae;--line:#1f3d3c}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0b1a1a;--card:#112626;--ink:#e6f4f3;--mut:#8fb0ae;--line:#1f3d3c}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,"Noto Sans Bengali","Segoe UI",Tahoma,sans-serif;overflow-x:clip;min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -36,11 +36,20 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wave{position:absolute;bottom:-1px;left:0;width:200%;height:60px;animation:wave 12s linear infinite}
 @keyframes wave{to{transform:translateX(50%)}}
 </style>
+<style>
+.langs{position:relative;z-index:3;display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.16);margin-bottom:14px;backdrop-filter:blur(4px)}
+.langs button{border:0;background:transparent;color:#fff;font-weight:700;font-size:15px;min-width:84px;height:40px;border-radius:999px;cursor:pointer;transition:background .25s,color .25s}
+.langs button.on{background:#fff;color:var(--td)}
+.langs button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}[dir=ltr] .fab{left:auto;right:18px}
+[dir=ltr] .combo input{padding:0 56px 0 16px}[dir=ltr] .arrow{left:auto;right:6px}[dir=ltr] .sum b{text-align:right}
+</style>
 <header class="hero">
+  <div class="langs" role="group" aria-label="Language"><button type="button" data-lang="ar">عربي</button><button type="button" data-lang="en">English</button><button type="button" data-lang="bn">বাংলা</button></div><br>
   <img class="logo" id="logo" alt="نسائم صلالة" src="">
   <h1>تحديث بيانات الموظفين</h1>
-  <p>اختر اسمك، راجع بياناتك وأكمل الناقص، ثم أرسلها لقسم الموارد البشرية.</p>
-  <p class="en">Choose your name, check and complete your details, then send them to HR.</p>
+  <p id="heroP">اختر اسمك، راجع بياناتك وأكمل الناقص، ثم أرسلها لقسم الموارد البشرية.</p>
+  <p class="en" id="heroEn">Choose your name, check and complete your details, then send them to HR.</p>
   <svg class="wave" viewBox="0 0 1200 60" preserveAspectRatio="none"><path fill="var(--bg)" d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0Z"/></svg>
 </header>
 
@@ -163,7 +172,7 @@ h2 small{display:block;font-size:14px;color:var(--mut);font-weight:500}
     <div class="f"><label>رقم الحساب <em>Account No.</em></label><input id="acc" dir="ltr" inputmode="numeric"></div>
     <div class="f full"><label>ملاحظات <em>Notes</em></label><textarea id="note" placeholder="أي تصحيح أو معلومة تريد إضافتها"></textarea></div>
   </div>
-  <p class="hint">بيانات البنك اختيارية، وتُرسل مباشرة لموظف الموارد البشرية فقط.</p>
+  <p class="hint" id="bankHint">بيانات البنك اختيارية، وتُرسل مباشرة لموظف الموارد البشرية فقط.</p>
   <div class="nav"><button class="btn sec" data-go="2">رجوع</button><button class="btn pri" id="finish">إنهاء وعرض النتيجة ✓</button></div>
 </section>
 
@@ -202,29 +211,84 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
   </div>
   <div class="sum" id="sum"></div>
   <div class="acts">
-    <a class="btn wa" id="wa" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>إرسال لموظف الموارد البشرية – علي البسيسي</a>
+    <a class="btn wa" id="wa" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span id="waT">إرسال لموظف الموارد البشرية – علي البسيسي</span></a>
     <button class="btn sec" id="copy">نسخ البيانات مع الهوية / Copy</button>
     <button class="btn sec" id="img">صورة البيانات / Image</button>
     <button class="btn sec" id="share" style="grid-column:1/-1">مشاركة الصورة مع المرفق على واتساب</button>
     <button class="btn sec" id="row" style="grid-column:1/-1;font-size:14px;height:44px">نسخ كسطر Excel (لقسم الموارد البشرية)</button>
   </div>
-  <p class="hint" style="text-align:center">لم يفتح الواتساب؟ جرّب: <a id="wa2" href="#" target="_blank" rel="noopener">رابط واتساب البديل</a> · <a id="wa3" href="#" target="_blank" rel="noopener">واتساب ويب</a></p>
-  <p class="hint" style="text-align:center">واتساب الموارد البشرية: <span dir="ltr">+968 9142 4145</span><br>إذا لم يفتح الزر، انسخ البيانات وأرسلها على هذا الرقم.</p>
+  <p class="hint" style="text-align:center"><span id="altT">لم يفتح الواتساب؟ جرّب:</span> <a id="wa2" href="#" target="_blank" rel="noopener">رابط واتساب البديل</a> · <a id="wa3" href="#" target="_blank" rel="noopener">واتساب ويب</a></p>
+  <p class="hint" style="text-align:center"><span id="hrT">واتساب الموارد البشرية:</span> <span dir="ltr">+968 9142 4145</span><br><span id="hrT2">إذا لم يفتح الزر، انسخ البيانات وأرسلها على هذا الرقم</span>.</p>
   <div class="nav"><button class="btn sec" data-go="1" style="flex:1">تعديل البيانات</button><button class="btn sec" id="other" style="flex:1">إنهاء ومسح البيانات</button></div>
 </section>
 </div>
-<p class="hint" style="text-align:center">شركة العالمية السعيدة المتحدة – نسائم صلالة · سجل تجاري 1428061</p>
+<p class="hint" id="footT" style="text-align:center">شركة العالمية السعيدة المتحدة – نسائم صلالة · سجل تجاري 1428061</p>
 </main>
-<div class="modal" id="modal"><div><img id="shot" alt="صورة البيانات"><p class="hint">اضغط مطولاً على الصورة لحفظها أو مشاركتها<br>Long-press the image to save or share</p><button class="btn pri" id="closeM" style="width:100%">إغلاق</button></div></div>
+<div class="modal" id="modal"><div><img id="shot" alt="صورة البيانات"><p class="hint" id="lpT">اضغط مطولاً على الصورة لحفظها أو مشاركتها</p><button class="btn pri" id="closeM" style="width:100%">إغلاق</button></div></div>
 <a class="fab" id="fab" href="whatsapp://send?phone=96891424145" aria-label="واتساب الموارد البشرية – علي البسيسي" title="واتساب علي البسيسي – الموارد البشرية"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg></a>
 <div class="toast" id="toast"></div>
 
 <script>{
-  let render2 = function() {
-    const t = norm(q.value);
-    const r = EMP.filter((e) => !t || norm(e.ar + " " + e.en + " " + e.no).includes(t));
+  let setLab2 = function(id, key) {
+    const f = $(id).closest(".f");
+    if (!f) return;
+    const lab = f.querySelector("label");
+    const em = lab.querySelector("em");
+    if (em) em.remove();
+    let tn = [...lab.childNodes].find((n) => n.nodeType === 3);
+    if (!tn) {
+      tn = document.createTextNode("");
+      lab.prepend(tn);
+    }
+    tn.textContent = t(key) + " ";
+  }, applyLang2 = function() {
+    const l = L();
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll(".langs button").forEach((b) => b.classList.toggle("on", b.dataset.lang === LANG));
+    document.querySelector(".hero h1").textContent = t("h1");
+    $("heroP").textContent = t("heroP");
+    $("heroEn").style.display = "none";
+    $("nojs").innerHTML = t("nojs");
+    document.querySelectorAll("#steps div").forEach((d, i) => d.textContent = t("s" + i));
+    const hs = [["v0", "v0", "v0s"], ["v1", "v1", ""], ["v2", "v2", ""], ["v3", "v3", "v3s"], ["v4", "v4", "v4s"]];
+    hs.forEach(([v, a, b]) => {
+      const h2 = document.querySelector("#" + v + " h2");
+      const sm = h2.querySelector("small");
+      [...h2.childNodes].filter((n) => n.nodeType === 3).forEach((n) => n.remove());
+      h2.prepend(document.createTextNode(t(a)));
+      if (sm) {
+        sm.textContent = b ? t(b) : "";
+        sm.style.display = b ? "" : "none";
+      }
+    });
+    q.placeholder = t("qPh");
+    ["ar", "en", "nat", "dob", "gen", "soc", "kids", "idn", "ph", "deg", "doc", "adr", "no", "join", "pos", "sec", "ctype", "hasC", "cno", "cexp", "mgr", "bank", "acc", "note"].forEach((k) => setLab2(k, k));
+    document.querySelector("#idn").parentNode.querySelector(".sub").textContent = t("idnSub");
+    $("adr").placeholder = t("adrPh");
+    $("note").placeholder = t("notePh");
+    if (!docURL) $("docTxt").textContent = t("docTxt");
+    else $("docTxt").textContent = t("docOk");
+    document.querySelectorAll("select option").forEach((o) => {
+      const m = OPT[o.value];
+      if (m) o.textContent = m[l];
+    });
+    document.querySelectorAll(".tag").forEach((x) => x.textContent = t("fromC"));
+    $("bankHint").textContent = t("bankHint");
+    document.querySelectorAll("[data-go]").forEach((b) => {
+      if (b.closest("#v4")) b.textContent = t("edit");
+      else b.textContent = b.classList.contains("pri") ? t("next") : t("back");
+    });
+    $("next2").textContent = t("next");
+    $("finish").textContent = t("finish");
+    ["waT", "copy", "img", "share", "row", "altT", "wa2", "wa3", "hrT", "hrT2", "other", "lpT", "closeM", "footT"].forEach((k) => $(k).textContent = t(k));
+    if (typeof render2 === "function" && combo.classList.contains("open")) render2();
+    if (cur && step === 4) $("finish").click && 0;
+  }, render2 = function() {
+    const t2 = norm(q.value);
+    const r = EMP.filter((e) => !t2 || norm(e.ar + " " + e.en + " " + e.no).includes(t2));
     act = -1;
-    list.innerHTML = r.length ? r.map((e) => '<li role="option" data-no="'.concat(e.no, '"><span class="no">').concat(e.no, "<\/span><div><b>").concat(esc(e.ar), "<\/b><span>").concat(esc(e.en || e.pos), "<\/span><\/div><\/li>")).join("") : '<div class="empty">\u0644\u0627 \u064A\u0648\u062C\u062F \u0627\u0633\u0645 \u0645\u0637\u0627\u0628\u0642 \u2013 \u062A\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629<\/div>';
+    list.innerHTML = r.length ? r.map((e) => '<li role="option" data-no="'.concat(e.no, '"><span class="no">').concat(e.no, "<\/span><div><b>").concat(esc(LANG === "ar" ? e.ar : e.en || e.ar), "<\/b><span>").concat(esc(LANG === "ar" ? e.en || e.pos : e.ar), "<\/span><\/div><\/li>")).join("") : '<div class="empty">' + t2("noName") + "<\/div>";
   }, openL2 = function(o) {
     combo.classList.toggle("open", o);
     q.setAttribute("aria-expanded", o);
@@ -244,7 +308,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
       el.closest(".f").classList.remove("bad");
       const lab = el.closest(".f").querySelector("label");
       (_c = lab.querySelector(".tag")) == null ? void 0 : _c.remove();
-      if (FROM_C.includes(f) && cur[f] && !saved[f]) lab.insertAdjacentHTML("beforeend", '<span class="tag">\u0645\u0646 \u0627\u0644\u0639\u0642\u062F<\/span>');
+      if (FROM_C.includes(f) && cur[f] && !saved[f]) lab.insertAdjacentHTML("beforeend", '<span class="tag">' + t("fromC") + "<\/span>");
     });
     if ($("soc").value && ![...$("soc").options].some((o) => o.value === $("soc").value)) $("soc").value = "";
     $("card").hidden = false;
@@ -252,11 +316,11 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     cfShow2();
     go2(1);
   }, guessSec2 = function(p) {
-    var _a;
     const m = [["Marketing", "\u0627\u0644\u062A\u0633\u0648\u064A\u0642"], ["Reception", "\u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A"], ["General", "\u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A"], ["\u0645\u063A\u0633\u0644\u0647", "\u0627\u0644\u062E\u062F\u0645\u0627\u062A"], ["Maintenance", "\u0627\u0644\u062E\u062F\u0645\u0627\u062A"], ["Supervisor", "\u0627\u0644\u0625\u0634\u0631\u0627\u0641"], ["Accountant", "\u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A"], ["Executive", "\u0627\u0644\u0625\u062F\u0627\u0631\u0629"], ["IT", "\u0627\u0644\u0625\u062F\u0627\u0631\u0629"]];
     const h = m.find((x) => p.includes(x[0]));
     if (!h) return "";
-    return ((_a = [...$("sec").options].find((o) => o.text.startsWith(h[1]))) == null ? void 0 : _a.value) || "";
+    const o = [...$("sec").options].find((o2) => o2.value.indexOf(h[1]) === 0);
+    return o ? o.value : "";
   }, updCard2 = function() {
     if (!cur) return;
     $("cNo").textContent = cur.no;
@@ -272,7 +336,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     bad.forEach((el) => el.closest(".f").classList.add("bad"));
     if (bad.length) {
       bad[0].focus();
-      toast2("\u0623\u0643\u0645\u0644 \u0627\u0644\u062D\u0642\u0648\u0644 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 *");
+      toast2(t("req"));
       return false;
     }
     return true;
@@ -297,26 +361,27 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     }
     $("docPrev").hidden = true;
     $("docPrev").removeAttribute("src");
-    $("docTxt").textContent = "\u{1F4F7} \u0627\u0636\u063A\u0637 \u0644\u0625\u0631\u0641\u0627\u0642 \u0635\u0648\u0631\u0629 \xB7 Tap to attach a photo";
+    $("docTxt").textContent = t("docTxt");
     $("sum").innerHTML = "";
     $("shot").removeAttribute("src");
     ["wa", "wa2", "wa3"].forEach((i) => $(i).href = "#");
     cur = null;
     q.value = "";
     go2(0);
-  }, txt2 = function(v, f) {
-    if (f === "gen" || f === "soc" || f === "ctype" || f === "hasC") {
-      const o = [...$(f).options].find((o2) => o2.value === v);
-      return o ? o.text : v;
-    }
+  }, txt2 = function(v, f, li) {
+    if (li == null) li = 0;
+    if (OPT[v]) return OPT[v][li];
     return v;
   }, data2 = function() {
     const d = { no: cur.no, ar: cur.ar };
     FIELDS.forEach((f) => d[f] = $(f).value.trim());
     d.mgr = $("mgr").value;
     return d;
-  }, rows2 = function(d) {
-    return Object.keys(LBL).filter((k) => d[k] !== "" && d[k] != null).map((k) => [LBL[k], String(txt2(d[k], k))]);
+  }, rows2 = function(d, li) {
+    return Object.keys(LBL).filter((k) => d[k] !== "" && d[k] != null).map((k) => [li == null ? LBL[k] : T[k] ? T[k][li] : LBL[k], String(txt2(d[k], k, li == null ? 0 : li))]);
+  }, refreshSum2 = function() {
+    if (!cur) return;
+    $("sum").innerHTML = rows2(data2(), L()).map(([l, v]) => "<div><span>".concat(esc(l), "<\/span><b>").concat(esc(v), "<\/b><\/div>")).join("");
   }, msg2 = function(d) {
     return "*\u062A\u062D\u062F\u064A\u062B \u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0648\u0638\u0641 \u2013 \u0646\u0633\u0627\u0626\u0645 \u0635\u0644\u0627\u0644\u0629*\n" + rows2(d).map(([l, v]) => "\u25AA\uFE0F ".concat(l, ": ").concat(v)).join("\n") + (docURL ? "\n\n\u{1F4CE} \u0633\u0623\u0631\u0633\u0644 \u0635\u0648\u0631\u0629 \u0627\u0644\u0625\u0642\u0627\u0645\u0629/\u0627\u0644\u062C\u0648\u0627\u0632 \u0641\u064A \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u062A\u0627\u0644\u064A\u0629" : "");
   }, cfShow2 = function() {
@@ -326,7 +391,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     const inp = $("doc");
     const f = inp.files && inp.files[0];
     if (!f) return;
-    $("docTxt").textContent = "\u2026 \u062C\u0627\u0631\u064A \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0635\u0648\u0631\u0629";
+    $("docTxt").textContent = t("docLoad");
     const done = (src, last) => {
       const im = new Image();
       im.onload = () => {
@@ -342,8 +407,8 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
         }
         $("docPrev").src = docURL;
         $("docPrev").hidden = false;
-        $("docTxt").textContent = "\u2713 \u062A\u0645 \u0625\u0631\u0641\u0627\u0642 \u0627\u0644\u0635\u0648\u0631\u0629 \xB7 \u0627\u0636\u063A\u0637 \u0644\u0644\u062A\u063A\u064A\u064A\u0631";
-        toast2("\u062A\u0645 \u0625\u0631\u0641\u0627\u0642 \u0627\u0644\u0635\u0648\u0631\u0629 \u2713");
+        $("docTxt").textContent = t("docOk");
+        toast2(t("attached"));
       };
       im.onerror = () => {
         if (!last && tryRead) tryRead();
@@ -364,8 +429,8 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
       viaReader();
     }
   }, fail2 = function() {
-    $("docTxt").textContent = "\u062A\u0639\u0630\u0631 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0635\u0648\u0631\u0629 \u2013 \u0635\u0648\u0651\u0631\u0647\u0627 \u0645\u0631\u0629 \u062B\u0627\u0646\u064A\u0629 \u0623\u0648 \u0627\u062E\u062A\u0631 \u0635\u0648\u0631\u0629 JPG";
-    toast2("\u062A\u0639\u0630\u0631 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0635\u0648\u0631\u0629");
+    $("docTxt").textContent = t("docBad");
+    toast2(t("docBad"));
   }, finish2 = function() {
     if (!hasC()) {
       $("cno").value = "";
@@ -374,16 +439,16 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
       $("acc").value = "";
     }
     const d = data2();
-    $("sum").innerHTML = rows2(d).map(([l, v]) => "<div><span>".concat(esc(l), "<\/span><b>").concat(esc(v), "<\/b><\/div>")).join("");
-    const t = encodeURIComponent(msg2(d));
-    $("wa").href = "whatsapp://send?phone=" + HR + "&text=" + t;
-    $("wa2").href = "https://api.whatsapp.com/send?phone=" + HR + "&text=" + t;
-    $("wa3").href = "https://web.whatsapp.com/send?phone=" + HR + "&text=" + t;
+    refreshSum2();
+    const t2 = encodeURIComponent(msg2(d));
+    $("wa").href = "whatsapp://send?phone=" + HR + "&text=" + t2;
+    $("wa2").href = "https://api.whatsapp.com/send?phone=" + HR + "&text=" + t2;
+    $("wa3").href = "https://web.whatsapp.com/send?phone=" + HR + "&text=" + t2;
     go2(4);
     confetti2();
-  }, toast2 = function(t) {
+  }, toast2 = function(t2) {
     const e = $("toast");
-    e.textContent = t;
+    e.textContent = t2;
     e.classList.add("on");
     clearTimeout(tt);
     tt = setTimeout(() => e.classList.remove("on"), 2200);
@@ -416,7 +481,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
       else c.remove();
     })();
   };
-  var render = render2, openL = openL2, pick = pick2, guessSec = guessSec2, updCard = updCard2, valid = valid2, go = go2, wipe = wipe2, txt = txt2, data = data2, rows = rows2, msg = msg2, cfShow = cfShow2, onDoc = onDoc2, fail = fail2, finish = finish2, toast = toast2, confetti = confetti2;
+  var setLab = setLab2, applyLang = applyLang2, render = render2, openL = openL2, pick = pick2, guessSec = guessSec2, updCard = updCard2, valid = valid2, go = go2, wipe = wipe2, txt = txt2, data = data2, rows = rows2, refreshSum = refreshSum2, msg = msg2, cfShow = cfShow2, onDoc = onDoc2, fail = fail2, finish = finish2, toast = toast2, confetti = confetti2;
   try {
     document.getElementById("nojs").style.display = "none";
   } catch (e) {
@@ -425,6 +490,129 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
   const EMP = [{ "ar": "\u0645\u062D\u0645\u062F \u0631\u0627\u0645\u0632 \u062C\u0644\u0634\u0627\u0646", "pos": "Reception Al -Rawas", "join": "2022-06-08", "period": "Basic", "nat": "Indian", "soc": "married", "en": "Muhammad Rumaiz Gulshan", "dob": "", "cno": "4240804", "cexp": "2028-06-23", "qual": "", "fromContract": true, "no": 1 }, { "ar": "\u0648\u0636\u0627\u062D \u0639\u0628\u062F \u0627\u0644\u0631\u0642\u064A\u0628", "pos": "Executive Director", "join": "2022-07-01", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Wadhah Abdulraqeb Ali Saleh", "dob": "", "cno": "3091741", "cexp": "2026-11-26", "qual": "", "fromContract": true, "no": 2 }, { "ar": "\u0645\u062D\u0645\u062F \u064A\u0648\u0633\u0641 \u0633\u0631\u0648\u0631", "pos": "Accountant", "join": "2022-07-01", "period": "Basic", "nat": "Jordanian", "soc": "married", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 3 }, { "ar": "\u0645\u062D\u0645\u062F \u062D\u0627\u0645\u062F", "pos": "Reception Al -Moataza", "join": "2022-07-23", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Mohammed Hamed Hefdhallah Mohammed Albazboz", "dob": "", "cno": "4516030", "cexp": "2028-10-20", "qual": "", "fromContract": true, "no": 4 }, { "ar": "\u0639\u0628\u062F\u0627\u0644\u0633\u0644\u0627\u0645 \u062D\u0627\u0645\u062F", "pos": "Supervisor", "join": "2022-07-23", "period": "Basic", "nat": "Yemeni", "soc": "", "en": "Abdulsalam Hamed Hefdhallah Mohammed", "dob": "", "cno": "4515873", "cexp": "2028-10-20", "qual": "", "fromContract": true, "no": 5 }, { "ar": "\u0645\u062D\u0645\u062F \u0645\u062D\u064A \u0627\u0644\u062F\u064A\u0646", "pos": "Maintenance", "join": "2022-08-01", "period": "Basic", "nat": "Bangladesh", "soc": "married", "en": "Mohammed Mohi Uddin", "dob": "", "cno": "4240726", "cexp": "2028-06-23", "qual": "", "fromContract": true, "no": 6 }, { "ar": "\u0645\u062D\u0645\u062F \u0627\u0631\u064A\u0641\u0648\u0631 \u0631\u062D\u0645\u0627\u0646", "pos": "Reception Al -Rawas", "join": "2023-05-07", "period": "Basic", "nat": "Bangladesh", "soc": "married", "en": "Mohammad Arifur Rahaman", "dob": "", "cno": "3091715", "cexp": "2027-01-27", "qual": "", "fromContract": true, "no": 7 }, { "ar": "\u0645\u062D\u0645\u062F \u0645\u0639\u0635\u0648\u0645 \u0639\u0627\u0644\u0645", "pos": "Reception Al Haselah", "join": "2023-05-15", "period": "Basic", "nat": "Bangladesh", "soc": "married", "en": "Mohammad Masum Alam", "dob": "", "cno": "3091685", "cexp": "2027-01-27", "qual": "", "fromContract": true, "no": 8 }, { "ar": "\u0645\u062D\u0645\u062F \u0645\u064A\u0631", "pos": "Reception Al -Rawas", "join": "2023-10-01", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "Mohammed Mir", "dob": "", "cno": "3465910", "cexp": "2027-03-01", "qual": "", "fromContract": true, "no": 9 }, { "ar": "\u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u062D\u0633\u064A\u0646 \u0627\u0644\u064A\u0627\u0641\u0639\u064A", "pos": "Reception Saadah 25", "join": "2024-06-01", "period": "Basic", "nat": "Omani", "soc": "single", "en": "Abdullah Hussain Abdullah Abadi Al Yafai", "dob": "", "cno": "Z202448905", "cexp": "", "qual": "General Education Diploma", "fromContract": true, "no": 10 }, { "ar": "\u0628\u0627\u0633\u0644 \u0641\u0636\u0644 \u062D\u0633\u0646", "pos": "Reception Saadah 25", "join": "2024-07-09", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Basel Fadhl Hasan", "dob": "", "cno": "3742959", "cexp": "2027-11-18", "qual": "", "fromContract": true, "no": 11 }, { "ar": "\u0645\u062D\u0645\u062F \u0633\u062F\u064A\u0643\u0648\u0631 \u0631\u062D\u0645\u0627\u0646", "pos": "Reception Saadah 25", "join": "2024-07-09", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "Mohammed Sadakur Rahaman", "dob": "", "cno": "3998126", "cexp": "2028-02-22", "qual": "", "fromContract": true, "no": 12 }, { "ar": "\u0646\u0636\u0627\u0644 \u0627\u0644\u0642\u062F\u064A\u0631\u064A", "pos": "IT", "join": "2024-07-09", "period": "Basic", "nat": "Tunisian", "soc": "single", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 13 }, { "ar": "\u0639\u0627\u0631\u0641 \u0628\u0627\u0644\u0644\u0647 \u0639\u0628\u062F \u0627\u0644\u0647\u0627\u062F\u064A", "pos": "\u0645\u063A\u0633\u0644\u0647 - \u0627\u0644\u0625\u062F\u0627\u0631\u0629", "join": "2024-07-12", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 14 }, { "ar": "\u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A", "pos": "Accountant", "join": "2024-11-01", "period": "Basic", "nat": "Yemeni", "soc": "single", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 15 }, { "ar": "\u0639\u0628\u062F\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0628\u062F\u0627\u0644\u0631\u0642\u064A\u0628", "pos": "Marketing & Supervisor", "join": "2024-12-14", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Abdul Salam Abdulraqeb Ali Saleh Ali", "dob": "", "cno": "3033625", "cexp": "2026-12-11", "qual": "", "fromContract": true, "no": 16 }, { "ar": "\u0627\u0646\u0635\u0627\u0631 \u0627\u0644\u062F\u064A\u0646 \u0627\u0645\u062F\u0627\u062F", "pos": "Reception Al Haselah", "join": "2025-05-24", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "Ansar Uddin Amdad", "dob": "", "cno": "3998217", "cexp": "2028-02-22", "qual": "Vocational diploma - Primary", "fromContract": true, "no": 17 }, { "ar": "\u0639\u0628\u062F\u0627\u0644\u0642\u0627\u062F\u0631 \u0633\u0645\u0646\u0629", "pos": "Reception Awqad", "join": "2025-06-01", "period": "Basic", "nat": "Yemeni", "soc": "single", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 18 }, { "ar": "\u0645\u062D\u0645\u062F \u0628\u0646 \u062D\u0633\u064A\u0646 \u0628\u0646 \u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u0639\u0628\u0627\u062F\u064A \u0627\u0644\u064A\u0627\u0641\u0639\u064A", "pos": "General", "join": "2025-10-01", "period": "Basic", "nat": "Omani", "soc": "single", "en": "Mohmmed Hussain Abdullah Abadi Al Yafai", "dob": "", "cno": "Z202592852", "cexp": "", "qual": "General Education Diploma", "fromContract": true, "no": 19 }, { "ar": "\u0646\u0648\u0631 \u062D\u0633\u064A\u0646", "pos": "Reception Al Haselah", "join": "2026-01-23", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 20 }, { "ar": "\u0623\u0644\u0637\u0627\u0641 \u062D\u0633\u064A\u0646 \u0628\u0627\u062F\u0634\u0627 \u0645\u064A\u0627\u0647", "pos": "Reception Al -Rawas", "join": "2026-01-24", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 21 }, { "ar": "\u0634\u064A\u062E \u062C\u0627\u0647\u064A\u0631 \u0645\u064A\u0627\u0629", "pos": "Reception Al Haselah", "join": "2026-01-27", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 22 }, { "ar": "\u0641\u0624\u0627\u062F \u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u064A\u062D\u064A \u0627\u062D\u0645\u062F \u0627\u0644\u0634\u0627\u062C\u0639", "pos": "Reception Nisto", "join": "2026-02-09", "period": "Basic", "nat": "Yemeni", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 23 }, { "ar": "\u0645\u062D\u0645\u062F \u062A\u0648\u0633\u064A\u0641 \u062D\u0633\u064A\u0646", "pos": "Reception Al Haselah", "join": "2026-05-01", "period": "Basic", "nat": "Bangladesh", "soc": "married", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 24 }, { "ar": "\u0645\u062D\u0645\u062F \u0639\u0644\u064A \u0642\u0627\u0633\u0645 \u0647\u0627\u062F\u064A", "pos": "Reception Al -Rawas", "join": "2026-05-05", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Mohammed Ali Qasim Hadi", "dob": "", "cno": "4113534", "cexp": "2028-05-03", "qual": "", "fromContract": true, "no": 25 }, { "ar": "\u0639\u0644\u0627\u0621 \u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u0645\u062D\u0645\u062F \u062D\u0633\u064A\u0646", "pos": "Maintenance", "join": "2026-05-09", "period": "maintenance contract", "nat": "Yemeni", "soc": "married", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 26 }, { "ar": "\u0633\u064A\u062C\u064A\u062F \u0627\u062D\u0645\u062F \u062E\u0627\u0646 \u0627\u0633\u0643\u0631", "pos": "Reception Wadi", "join": "2026-06-01", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 27 }, { "ar": "\u0645\u0646\u0635\u0641 \u062E\u0627\u0646 \u0639\u0638\u064A\u0645 \u062E\u0627\u0646", "pos": "\u0645\u063A\u0633\u0644\u0647 - \u0627\u0644\u0625\u062F\u0627\u0631\u0629", "join": "2026-06-14", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 28 }, { "ar": "\u0645\u062D\u0645\u062F \u0628\u062F\u0631\u0648\u0644 \u0627\u0633\u0644\u0627\u0645", "pos": "Reception Al -Moataza", "join": "2026-06-19", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 29 }, { "ar": "\u0645\u062D\u0645\u062F \u0633\u064A\u0641\u0648\u0644 \u0627\u0633\u0644\u0627\u0645", "pos": "Reception Al Haselah", "join": "2026-07-01", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 30 }, { "ar": "\u062E\u0627\u0644\u062F \u0628\u0646 \u0645\u062D\u0641\u0648\u0638 \u0628\u0646 \u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u0627\u0644\u0628\u0648\u0635\u064A", "pos": "Reception Al Haselah", "join": "2026-07-05", "period": "temporary", "nat": "Omani", "soc": "", "en": "Khalid Mahfoodh Abdullah Al Busi", "dob": "", "cno": "Z2026175161", "cexp": "2027-09-01", "qual": "Reads and writes", "fromContract": true, "no": 31 }, { "ar": "\u0645\u062F \u0646\u064A\u0632\u0627\u0645 \u0648\u062F\u064A\u0646", "pos": "Reception Awqad", "join": "2026-11-03", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 32 }, { "ar": "\u062A\u0641\u0627\u0632\u0644 \u062D\u0633\u064A\u0646", "pos": "Reception Al Haselah", "join": "2026-11-08", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 33 }, { "ar": "\u062D\u0644\u0627\u0644 \u0648\u062F\u064A\u0646", "pos": "Reception Al Haselah", "join": "2026-11-16", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 34 }];
   const HR = "96891424145";
   const $ = (id) => document.getElementById(id);
+  const T = {
+    h1: ["\u062A\u062D\u062F\u064A\u062B \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0648\u0638\u0641\u064A\u0646", "Update your staff details", "\u0995\u09B0\u09CD\u09AE\u099A\u09BE\u09B0\u09C0 \u09A4\u09A5\u09CD\u09AF \u09B9\u09BE\u09B2\u09A8\u09BE\u0997\u09BE\u09A6"],
+    heroP: ["\u0627\u062E\u062A\u0631 \u0627\u0633\u0645\u0643\u060C \u0631\u0627\u062C\u0639 \u0628\u064A\u0627\u0646\u0627\u062A\u0643 \u0648\u0623\u0643\u0645\u0644 \u0627\u0644\u0646\u0627\u0642\u0635\u060C \u062B\u0645 \u0623\u0631\u0633\u0644\u0647\u0627 \u0644\u0642\u0633\u0645 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629.", "Choose your name, check and complete your details, then send them to HR.", "\u0986\u09AA\u09A8\u09BE\u09B0 \u09A8\u09BE\u09AE \u09AC\u09C7\u099B\u09C7 \u09A8\u09BF\u09A8, \u09A4\u09A5\u09CD\u09AF \u09AF\u09BE\u099A\u09BE\u0987 \u0993 \u09AA\u09C2\u09B0\u09A3 \u0995\u09B0\u09C1\u09A8, \u09A4\u09BE\u09B0\u09AA\u09B0 HR-\u098F \u09AA\u09BE\u09A0\u09BE\u09A8\u0964"],
+    nojs: ["<b>\u0627\u0644\u0635\u0641\u062D\u0629 \u0644\u0645 \u062A\u0639\u0645\u0644\u061F<\/b> \u0627\u0641\u062A\u062D \u0627\u0644\u0631\u0627\u0628\u0637 \u0641\u064A \u0627\u0644\u0645\u062A\u0635\u0641\u062D (Safari \u0623\u0648 Chrome \u0623\u0648 \u0645\u062A\u0635\u0641\u062D \u0647\u0648\u0627\u0648\u064A).", "<b>Page not working?<\/b> Open the link in your browser (Safari / Chrome / Huawei Browser).", "<b>\u09AA\u09C7\u099C \u0995\u09BE\u099C \u0995\u09B0\u099B\u09C7 \u09A8\u09BE?<\/b> \u09B2\u09BF\u0982\u0995\u099F\u09BF \u09AC\u09CD\u09B0\u09BE\u0989\u099C\u09BE\u09B0\u09C7 \u0996\u09C1\u09B2\u09C1\u09A8 (Safari / Chrome / Huawei Browser)\u0964"],
+    s0: ["\u0627\u0644\u0627\u0633\u0645", "Name", "\u09A8\u09BE\u09AE"],
+    s1: ["\u0627\u0644\u0634\u062E\u0635\u064A\u0629", "Personal", "\u09AC\u09CD\u09AF\u0995\u09CD\u09A4\u09BF\u0997\u09A4"],
+    s2: ["\u0627\u0644\u0639\u0645\u0644", "Job", "\u0995\u09BE\u099C"],
+    s3: ["\u0627\u0644\u0628\u0646\u0643", "Bank", "\u09AC\u09CD\u09AF\u09BE\u0982\u0995"],
+    s4: ["\u0627\u0644\u0646\u062A\u064A\u062C\u0629", "Result", "\u09AB\u09B2\u09BE\u09AB\u09B2"],
+    v0: ["\u0645\u0646 \u0623\u0646\u062A\u061F", "Who are you?", "\u0986\u09AA\u09A8\u09BF \u0995\u09C7?"],
+    v0s: ["\u0627\u0628\u062D\u062B \u0628\u0627\u0633\u0645\u0643 \u0623\u0648 \u0627\u0636\u063A\u0637 \u0627\u0644\u0633\u0647\u0645 \u0644\u0639\u0631\u0636 \u0643\u0644 \u0627\u0644\u0623\u0633\u0645\u0627\u0621", "Search your name or tap the arrow to see all names", "\u0986\u09AA\u09A8\u09BE\u09B0 \u09A8\u09BE\u09AE \u0996\u09C1\u0981\u099C\u09C1\u09A8 \u0985\u09A5\u09AC\u09BE \u09A4\u09C0\u09B0 \u099A\u09BF\u09B9\u09CD\u09A8\u09C7 \u099A\u09BE\u09AA \u09A6\u09BF\u09AF\u09BC\u09C7 \u09B8\u09AC \u09A8\u09BE\u09AE \u09A6\u09C7\u0996\u09C1\u09A8"],
+    qPh: ["\u0627\u0643\u062A\u0628 \u0627\u0633\u0645\u0643\u2026", "Type your name\u2026", "\u0986\u09AA\u09A8\u09BE\u09B0 \u09A8\u09BE\u09AE \u09B2\u09BF\u0996\u09C1\u09A8\u2026"],
+    noName: ["\u0644\u0627 \u064A\u0648\u062C\u062F \u0627\u0633\u0645 \u0645\u0637\u0627\u0628\u0642 \u2013 \u062A\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629", "No matching name \u2013 please contact HR", "\u0995\u09CB\u09A8\u09CB \u09A8\u09BE\u09AE \u09AE\u09C7\u09B2\u09C7\u09A8\u09BF \u2013 HR-\u098F\u09B0 \u09B8\u09BE\u09A5\u09C7 \u09AF\u09CB\u0997\u09BE\u09AF\u09CB\u0997 \u0995\u09B0\u09C1\u09A8"],
+    v1: ["\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0634\u062E\u0635\u064A\u0629", "Personal details", "\u09AC\u09CD\u09AF\u0995\u09CD\u09A4\u09BF\u0997\u09A4 \u09A4\u09A5\u09CD\u09AF"],
+    v2: ["\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0639\u0645\u0644 \u0648\u0627\u0644\u0639\u0642\u062F", "Job & contract", "\u0995\u09BE\u099C \u0993 \u099A\u09C1\u0995\u09CD\u09A4\u09BF"],
+    v3: ["\u0627\u0644\u0628\u0646\u0643 \u0648\u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0627\u062A", "Bank & notes", "\u09AC\u09CD\u09AF\u09BE\u0982\u0995 \u0993 \u09AE\u09A8\u09CD\u09A4\u09AC\u09CD\u09AF"],
+    v3s: ["\u0627\u062E\u062A\u064A\u0627\u0631\u064A", "Optional", "\u0990\u099A\u09CD\u099B\u09BF\u0995"],
+    v4: ["\u0634\u0643\u0631\u0627\u064B\u060C \u0628\u064A\u0627\u0646\u0627\u062A\u0643 \u062C\u0627\u0647\u0632\u0629", "Thank you! Your details are ready", "\u09A7\u09A8\u09CD\u09AF\u09AC\u09BE\u09A6! \u0986\u09AA\u09A8\u09BE\u09B0 \u09A4\u09A5\u09CD\u09AF \u09AA\u09CD\u09B0\u09B8\u09CD\u09A4\u09C1\u09A4"],
+    v4s: ["\u0623\u0631\u0633\u0644\u0647\u0627 \u0644\u0645\u0648\u0638\u0641 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629", "Send them to HR", "HR-\u098F \u09AA\u09BE\u09A0\u09BF\u09AF\u09BC\u09C7 \u09A6\u09BF\u09A8"],
+    ar: ["\u0627\u0644\u0627\u0633\u0645 \u0628\u0627\u0644\u0639\u0631\u0628\u064A", "Name (Arabic)", "\u09A8\u09BE\u09AE (\u0986\u09B0\u09AC\u09BF)"],
+    en: ["\u0627\u0644\u0627\u0633\u0645 \u0628\u0627\u0644\u0625\u0646\u062C\u0644\u064A\u0632\u064A", "Name (English)", "\u09A8\u09BE\u09AE (\u0987\u0982\u09B0\u09C7\u099C\u09BF)"],
+    nat: ["\u0627\u0644\u062C\u0646\u0633\u064A\u0629", "Nationality", "\u099C\u09BE\u09A4\u09C0\u09AF\u09BC\u09A4\u09BE"],
+    dob: ["\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F", "Date of birth", "\u099C\u09A8\u09CD\u09AE \u09A4\u09BE\u09B0\u09BF\u0996"],
+    gen: ["\u0627\u0644\u062C\u0646\u0633", "Gender", "\u09B2\u09BF\u0999\u09CD\u0997"],
+    soc: ["\u0627\u0644\u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u062C\u062A\u0645\u0627\u0639\u064A\u0629", "Marital status", "\u09AC\u09C8\u09AC\u09BE\u09B9\u09BF\u0995 \u0985\u09AC\u09B8\u09CD\u09A5\u09BE"],
+    kids: ["\u0639\u062F\u062F \u0627\u0644\u0623\u0628\u0646\u0627\u0621", "Number of children", "\u09B8\u09A8\u09CD\u09A4\u09BE\u09A8\u09C7\u09B0 \u09B8\u0982\u0996\u09CD\u09AF\u09BE"],
+    idn: ["\u0631\u0642\u0645 \u0627\u0644\u0625\u0642\u0627\u0645\u0629", "Resident card No.", "\u09B0\u09C7\u09B8\u09BF\u09A1\u09C7\u09A8\u09CD\u099F \u0995\u09BE\u09B0\u09CD\u09A1 \u09A8\u09AE\u09CD\u09AC\u09B0"],
+    idnSub: ["\u0625\u0630\u0627 \u0644\u0645 \u062A\u0648\u062C\u062F \u0625\u0642\u0627\u0645\u0629: \u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u062C\u0648\u0627\u0632 \u0627\u0644\u0633\u0641\u0631", "No resident card? Write your passport No.", "\u09B0\u09C7\u09B8\u09BF\u09A1\u09C7\u09A8\u09CD\u099F \u0995\u09BE\u09B0\u09CD\u09A1 \u09A8\u09BE \u09A5\u09BE\u0995\u09B2\u09C7 \u09AA\u09BE\u09B8\u09AA\u09CB\u09B0\u09CD\u099F \u09A8\u09AE\u09CD\u09AC\u09B0 \u09B2\u09BF\u0996\u09C1\u09A8"],
+    ph: ["\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641", "Phone number", "\u09AB\u09CB\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0"],
+    deg: ["\u0627\u0644\u0645\u0624\u0647\u0644 \u0627\u0644\u062F\u0631\u0627\u0633\u064A", "Education", "\u09B6\u09BF\u0995\u09CD\u09B7\u09BE\u0997\u09A4 \u09AF\u09CB\u0997\u09CD\u09AF\u09A4\u09BE"],
+    doc: ["\u0635\u0648\u0631\u0629 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 \u0623\u0648 \u062C\u0648\u0627\u0632 \u0627\u0644\u0633\u0641\u0631", "Photo of resident card or passport", "\u09B0\u09C7\u09B8\u09BF\u09A1\u09C7\u09A8\u09CD\u099F \u0995\u09BE\u09B0\u09CD\u09A1 \u09AC\u09BE \u09AA\u09BE\u09B8\u09AA\u09CB\u09B0\u09CD\u099F\u09C7\u09B0 \u099B\u09AC\u09BF"],
+    docTxt: ["\u{1F4F7} \u0627\u0636\u063A\u0637 \u0644\u0625\u0631\u0641\u0627\u0642 \u0635\u0648\u0631\u0629", "\u{1F4F7} Tap to attach a photo", "\u{1F4F7} \u099B\u09AC\u09BF \u09AF\u09C1\u0995\u09CD\u09A4 \u0995\u09B0\u09A4\u09C7 \u099A\u09BE\u09AA \u09A6\u09BF\u09A8"],
+    docOk: ["\u2713 \u062A\u0645 \u0625\u0631\u0641\u0627\u0642 \u0627\u0644\u0635\u0648\u0631\u0629 \xB7 \u0627\u0636\u063A\u0637 \u0644\u0644\u062A\u063A\u064A\u064A\u0631", "\u2713 Photo attached \xB7 tap to change", "\u2713 \u099B\u09AC\u09BF \u09AF\u09C1\u0995\u09CD\u09A4 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \xB7 \u09AA\u09B0\u09BF\u09AC\u09B0\u09CD\u09A4\u09A8 \u0995\u09B0\u09A4\u09C7 \u099A\u09BE\u09AA \u09A6\u09BF\u09A8"],
+    docLoad: ["\u2026 \u062C\u0627\u0631\u064A \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0635\u0648\u0631\u0629", "\u2026 Loading photo", "\u2026 \u099B\u09AC\u09BF \u09B2\u09CB\u09A1 \u09B9\u099A\u09CD\u099B\u09C7"],
+    docBad: ["\u062A\u0639\u0630\u0631 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0635\u0648\u0631\u0629 \u2013 \u0635\u0648\u0651\u0631\u0647\u0627 \u0645\u0631\u0629 \u062B\u0627\u0646\u064A\u0629 \u0623\u0648 \u0627\u062E\u062A\u0631 \u0635\u0648\u0631\u0629 JPG", "Could not read the photo \u2013 take it again or choose a JPG", "\u099B\u09AC\u09BF \u09AA\u09A1\u09BC\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF \u2013 \u0986\u09AC\u09BE\u09B0 \u09A4\u09C1\u09B2\u09C1\u09A8 \u0985\u09A5\u09AC\u09BE JPG \u099B\u09AC\u09BF \u09AC\u09C7\u099B\u09C7 \u09A8\u09BF\u09A8"],
+    adr: ["\u0627\u0644\u0639\u0646\u0648\u0627\u0646 / \u0627\u0644\u0633\u0643\u0646", "Address", "\u09A0\u09BF\u0995\u09BE\u09A8\u09BE"],
+    adrPh: ["\u0645\u062B\u0627\u0644: \u0635\u0644\u0627\u0644\u0629 \u2013 \u0639\u0648\u0642\u062F \u0627\u0644\u0634\u0645\u0627\u0644\u064A\u0629", "e.g. Salalah \u2013 North Awqad", "\u09AF\u09C7\u09AE\u09A8: \u09B8\u09BE\u09B2\u09BE\u09B2\u09BE\u09B9 \u2013 \u0989\u09A4\u09CD\u09A4\u09B0 \u0986\u0993\u0995\u09BE\u09A6"],
+    no: ["\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0648\u0638\u064A\u0641\u064A", "Employee No.", "\u0995\u09B0\u09CD\u09AE\u099A\u09BE\u09B0\u09C0 \u09A8\u09AE\u09CD\u09AC\u09B0"],
+    join: ["\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0644\u062A\u062D\u0627\u0642", "Joining date", "\u09AF\u09CB\u0997\u09A6\u09BE\u09A8\u09C7\u09B0 \u09A4\u09BE\u09B0\u09BF\u0996"],
+    pos: ["\u0627\u0644\u0648\u0638\u064A\u0641\u0629", "Position", "\u09AA\u09A6\u09AC\u09BF"],
+    sec: ["\u0627\u0644\u0642\u0633\u0645", "Department", "\u09AC\u09BF\u09AD\u09BE\u0997"],
+    ctype: ["\u0646\u0648\u0639 \u0627\u0644\u062F\u0648\u0627\u0645", "Work type", "\u0995\u09BE\u099C\u09C7\u09B0 \u09A7\u09B0\u09A8"],
+    hasC: ["\u0647\u0644 \u0644\u062F\u064A\u0643 \u0639\u0642\u062F \u0639\u0645\u0644\u061F", "Do you have an employment contract?", "\u0986\u09AA\u09A8\u09BE\u09B0 \u0995\u09BF \u0995\u09B0\u09CD\u09AE\u09B8\u0982\u09B8\u09CD\u09A5\u09BE\u09A8 \u099A\u09C1\u0995\u09CD\u09A4\u09BF \u0986\u099B\u09C7?"],
+    cno: ["\u0631\u0642\u0645 \u0639\u0642\u062F \u0627\u0644\u0639\u0645\u0644", "Contract No.", "\u099A\u09C1\u0995\u09CD\u09A4\u09BF \u09A8\u09AE\u09CD\u09AC\u09B0"],
+    cexp: ["\u062A\u0627\u0631\u064A\u062E \u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u0639\u0642\u062F", "Contract expiry date", "\u099A\u09C1\u0995\u09CD\u09A4\u09BF \u09B6\u09C7\u09B7\u09C7\u09B0 \u09A4\u09BE\u09B0\u09BF\u0996"],
+    mgr: ["\u0627\u0644\u0645\u062F\u064A\u0631 \u0627\u0644\u0645\u0628\u0627\u0634\u0631", "Direct manager", "\u09B8\u09B0\u09BE\u09B8\u09B0\u09BF \u09AC\u09CD\u09AF\u09AC\u09B8\u09CD\u09A5\u09BE\u09AA\u0995"],
+    bank: ["\u0627\u0633\u0645 \u0627\u0644\u0628\u0646\u0643", "Bank name", "\u09AC\u09CD\u09AF\u09BE\u0982\u0995\u09C7\u09B0 \u09A8\u09BE\u09AE"],
+    acc: ["\u0631\u0642\u0645 \u0627\u0644\u062D\u0633\u0627\u0628", "Account No.", "\u0985\u09CD\u09AF\u09BE\u0995\u09BE\u0989\u09A8\u09CD\u099F \u09A8\u09AE\u09CD\u09AC\u09B0"],
+    note: ["\u0645\u0644\u0627\u062D\u0638\u0627\u062A", "Notes", "\u09AE\u09A8\u09CD\u09A4\u09AC\u09CD\u09AF"],
+    notePh: ["\u0623\u064A \u062A\u0635\u062D\u064A\u062D \u0623\u0648 \u0645\u0639\u0644\u0648\u0645\u0629 \u062A\u0631\u064A\u062F \u0625\u0636\u0627\u0641\u062A\u0647\u0627", "Any correction or extra information", "\u0995\u09CB\u09A8\u09CB \u09B8\u0982\u09B6\u09CB\u09A7\u09A8 \u09AC\u09BE \u0985\u09A4\u09BF\u09B0\u09BF\u0995\u09CD\u09A4 \u09A4\u09A5\u09CD\u09AF"],
+    bankHint: ["\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0628\u0646\u0643 \u0627\u062E\u062A\u064A\u0627\u0631\u064A\u0629\u060C \u0648\u062A\u064F\u0631\u0633\u0644 \u0645\u0628\u0627\u0634\u0631\u0629 \u0644\u0645\u0648\u0638\u0641 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629 \u0641\u0642\u0637.", "Bank details are optional and go only to the HR officer.", "\u09AC\u09CD\u09AF\u09BE\u0982\u0995\u09C7\u09B0 \u09A4\u09A5\u09CD\u09AF \u0990\u099A\u09CD\u099B\u09BF\u0995 \u098F\u09AC\u0982 \u09B6\u09C1\u09A7\u09C1 HR \u0995\u09B0\u09CD\u09AE\u0995\u09B0\u09CD\u09A4\u09BE\u09B0 \u0995\u09BE\u099B\u09C7 \u09AF\u09BE\u09AC\u09C7\u0964"],
+    back: ["\u0631\u062C\u0648\u0639", "Back", "\u09AA\u09C7\u099B\u09A8\u09C7"],
+    next: ["\u0627\u0644\u062A\u0627\u0644\u064A \u2190", "Next \u2192", "\u09AA\u09B0\u09AC\u09B0\u09CD\u09A4\u09C0 \u2192"],
+    finish: ["\u0625\u0646\u0647\u0627\u0621 \u0648\u0639\u0631\u0636 \u0627\u0644\u0646\u062A\u064A\u062C\u0629 \u2713", "Finish and see result \u2713", "\u09B6\u09C7\u09B7 \u0995\u09B0\u09C1\u09A8 \u0993 \u09AB\u09B2\u09BE\u09AB\u09B2 \u09A6\u09C7\u0996\u09C1\u09A8 \u2713"],
+    waT: ["\u0625\u0631\u0633\u0627\u0644 \u0644\u0645\u0648\u0638\u0641 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629 \u2013 \u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A", "Send to HR \u2013 Ali Al Busaisi", "HR-\u098F \u09AA\u09BE\u09A0\u09BE\u09A8 \u2013 \u0986\u09B2\u09C0 \u0986\u09B2 \u09AC\u09C1\u09B8\u09BE\u0987\u09B8\u09BF"],
+    copy: ["\u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0639 \u0627\u0644\u0647\u0648\u064A\u0629", "Copy details with ID", "\u0986\u0987\u09A1\u09BF\u09B8\u09B9 \u09A4\u09A5\u09CD\u09AF \u0995\u09AA\u09BF \u0995\u09B0\u09C1\u09A8"],
+    img: ["\u0635\u0648\u0631\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A", "Details as image", "\u09A4\u09A5\u09CD\u09AF\u09C7\u09B0 \u099B\u09AC\u09BF"],
+    share: ["\u0645\u0634\u0627\u0631\u0643\u0629 \u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0639 \u0627\u0644\u0645\u0631\u0641\u0642 \u0639\u0644\u0649 \u0648\u0627\u062A\u0633\u0627\u0628", "Share the image on WhatsApp", "\u099B\u09AC\u09BF\u099F\u09BF WhatsApp-\u098F \u09B6\u09C7\u09AF\u09BC\u09BE\u09B0 \u0995\u09B0\u09C1\u09A8"],
+    row: ["\u0646\u0633\u062E \u0643\u0633\u0637\u0631 Excel (\u0644\u0642\u0633\u0645 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629)", "Copy as Excel row (for HR)", "Excel \u09B8\u09BE\u09B0\u09BF \u09B9\u09BF\u09B8\u09C7\u09AC\u09C7 \u0995\u09AA\u09BF (HR-\u098F\u09B0 \u099C\u09A8\u09CD\u09AF)"],
+    altT: ["\u0644\u0645 \u064A\u0641\u062A\u062D \u0627\u0644\u0648\u0627\u062A\u0633\u0627\u0628\u061F \u062C\u0631\u0651\u0628:", "WhatsApp did not open? Try:", "WhatsApp \u0996\u09CB\u09B2\u09C7\u09A8\u09BF? \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8:"],
+    wa2: ["\u0631\u0627\u0628\u0637 \u0648\u0627\u062A\u0633\u0627\u0628 \u0627\u0644\u0628\u062F\u064A\u0644", "Alternative WhatsApp link", "\u09AC\u09BF\u0995\u09B2\u09CD\u09AA WhatsApp \u09B2\u09BF\u0982\u0995"],
+    wa3: ["\u0648\u0627\u062A\u0633\u0627\u0628 \u0648\u064A\u0628", "WhatsApp Web", "WhatsApp Web"],
+    hrT: ["\u0648\u0627\u062A\u0633\u0627\u0628 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629:", "HR WhatsApp:", "HR WhatsApp:"],
+    hrT2: ["\u0625\u0630\u0627 \u0644\u0645 \u064A\u0641\u062A\u062D \u0627\u0644\u0632\u0631\u060C \u0627\u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0648\u0623\u0631\u0633\u0644\u0647\u0627 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0631\u0642\u0645", "If the button does not open, copy your details and send them to this number", "\u09AC\u09BE\u099F\u09A8 \u09A8\u09BE \u0996\u09C1\u09B2\u09B2\u09C7 \u09A4\u09A5\u09CD\u09AF \u0995\u09AA\u09BF \u0995\u09B0\u09C7 \u098F\u0987 \u09A8\u09AE\u09CD\u09AC\u09B0\u09C7 \u09AA\u09BE\u09A0\u09BE\u09A8"],
+    edit: ["\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A", "Edit details", "\u09A4\u09A5\u09CD\u09AF \u09B8\u09AE\u09CD\u09AA\u09BE\u09A6\u09A8\u09BE"],
+    other: ["\u0625\u0646\u0647\u0627\u0621 \u0648\u0645\u0633\u062D \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A", "Finish and clear data", "\u09B6\u09C7\u09B7 \u0995\u09B0\u09C1\u09A8 \u0993 \u09A4\u09A5\u09CD\u09AF \u09AE\u09C1\u099B\u09C1\u09A8"],
+    lpT: ["\u0627\u0636\u063A\u0637 \u0645\u0637\u0648\u0644\u0627\u064B \u0639\u0644\u0649 \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u062D\u0641\u0638\u0647\u0627 \u0623\u0648 \u0645\u0634\u0627\u0631\u0643\u062A\u0647\u0627", "Long-press the image to save or share it", "\u099B\u09AC\u09BF\u099F\u09BF \u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u09AC\u09BE \u09B6\u09C7\u09AF\u09BC\u09BE\u09B0 \u0995\u09B0\u09A4\u09C7 \u099A\u09C7\u09AA\u09C7 \u09A7\u09B0\u09C7 \u09B0\u09BE\u0996\u09C1\u09A8"],
+    closeM: ["\u0625\u063A\u0644\u0627\u0642", "Close", "\u09AC\u09A8\u09CD\u09A7 \u0995\u09B0\u09C1\u09A8"],
+    footT: ["\u0634\u0631\u0643\u0629 \u0627\u0644\u0639\u0627\u0644\u0645\u064A\u0629 \u0627\u0644\u0633\u0639\u064A\u062F\u0629 \u0627\u0644\u0645\u062A\u062D\u062F\u0629 \u2013 \u0646\u0633\u0627\u0626\u0645 \u0635\u0644\u0627\u0644\u0629 \xB7 \u0633\u062C\u0644 \u062A\u062C\u0627\u0631\u064A 1428061", "Al Alamiah Al Saidah United \u2013 Nassayem Salalah \xB7 CR 1428061", "\u0986\u09B2 \u0986\u09B2\u09BE\u09AE\u09BF\u09AF\u09BC\u09BE\u09B9 \u0986\u09B2 \u09B8\u09BE\u0987\u09A6\u09BE\u09B9 \u0987\u0989\u09A8\u09BE\u0987\u099F\u09C7\u09A1 \u2013 \u09A8\u09BE\u09B8\u09BE\u09AF\u09BC\u09C7\u09AE \u09B8\u09BE\u09B2\u09BE\u09B2\u09BE\u09B9 \xB7 \u09B8\u09BF\u0986\u09B0 1428061"],
+    fromC: ["\u0645\u0646 \u0627\u0644\u0639\u0642\u062F", "From contract", "\u099A\u09C1\u0995\u09CD\u09A4\u09BF \u09A5\u09C7\u0995\u09C7"],
+    req: ["\u0623\u0643\u0645\u0644 \u0627\u0644\u062D\u0642\u0648\u0644 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 *", "Please fill the required fields *", "\u09AA\u09CD\u09B0\u09AF\u09BC\u09CB\u099C\u09A8\u09C0\u09AF\u09BC \u0998\u09B0\u0997\u09C1\u09B2\u09CB \u09AA\u09C2\u09B0\u09A3 \u0995\u09B0\u09C1\u09A8 *"],
+    sent: ["\u062A\u0645 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u0648\u0645\u0633\u062D \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0646 \u0627\u0644\u062C\u0647\u0627\u0632 \u2713", "Sent \u2013 your data was cleared from this phone \u2713", "\u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2013 \u09A4\u09A5\u09CD\u09AF \u098F\u0987 \u09AB\u09CB\u09A8 \u09A5\u09C7\u0995\u09C7 \u09AE\u09C1\u099B\u09C7 \u09AB\u09C7\u09B2\u09BE \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2713"],
+    wiped: ["\u062A\u0645 \u0645\u0633\u062D \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0646 \u0627\u0644\u062C\u0647\u0627\u0632 \u2713", "Data cleared from this phone \u2713", "\u09A4\u09A5\u09CD\u09AF \u098F\u0987 \u09AB\u09CB\u09A8 \u09A5\u09C7\u0995\u09C7 \u09AE\u09C1\u099B\u09C7 \u09AB\u09C7\u09B2\u09BE \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2713"],
+    copied: ["\u062A\u0645 \u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u2713", "Details copied \u2713", "\u09A4\u09A5\u09CD\u09AF \u0995\u09AA\u09BF \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2713"],
+    copiedImg: ["\u062A\u0645 \u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0639 \u0635\u0648\u0631\u0629 \u0627\u0644\u0647\u0648\u064A\u0629 \u2713 \u0627\u0644\u0635\u0642\u0647\u0627 \u0641\u064A \u0627\u0644\u0648\u0627\u062A\u0633\u0627\u0628", "Details and ID photo copied \u2713 paste them in WhatsApp", "\u09A4\u09A5\u09CD\u09AF \u0993 \u0986\u0987\u09A1\u09BF\u09B0 \u099B\u09AC\u09BF \u0995\u09AA\u09BF \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2713 WhatsApp-\u098F \u09AA\u09C7\u09B8\u09CD\u099F \u0995\u09B0\u09C1\u09A8"],
+    attached: ["\u062A\u0645 \u0625\u0631\u0641\u0627\u0642 \u0627\u0644\u0635\u0648\u0631\u0629 \u2713", "Photo attached \u2713", "\u099B\u09AC\u09BF \u09AF\u09C1\u0995\u09CD\u09A4 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2713"],
+    saveImg: ["\u0627\u062D\u0641\u0638 \u0627\u0644\u0635\u0648\u0631\u0629 (\u0641\u064A\u0647\u0627 \u0627\u0644\u0647\u0648\u064A\u0629) \u0648\u0623\u0631\u0633\u0644\u0647\u0627 \u0645\u0639 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A", "Save the image (it includes your ID) and send it", "\u099B\u09AC\u09BF\u099F\u09BF (\u0986\u0987\u09A1\u09BF\u09B8\u09B9) \u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u0995\u09B0\u09C7 \u09AA\u09BE\u09A0\u09BE\u09A8"]
+  };
+  const OPT = {
+    "Male": ["\u0630\u0643\u0631", "Male", "\u09AA\u09C1\u09B0\u09C1\u09B7"],
+    "Female": ["\u0623\u0646\u062B\u0649", "Female", "\u09AE\u09B9\u09BF\u09B2\u09BE"],
+    "single": ["\u0623\u0639\u0632\u0628", "Single", "\u0985\u09AC\u09BF\u09AC\u09BE\u09B9\u09BF\u09A4"],
+    "married": ["\u0645\u062A\u0632\u0648\u062C", "Married", "\u09AC\u09BF\u09AC\u09BE\u09B9\u09BF\u09A4"],
+    "divorced": ["\u0645\u0637\u0644\u0642", "Divorced", "\u09A4\u09BE\u09B2\u09BE\u0995\u09AA\u09CD\u09B0\u09BE\u09AA\u09CD\u09A4"],
+    "widowed": ["\u0623\u0631\u0645\u0644", "Widowed", "\u09AC\u09BF\u09A7\u09AC\u09BE/\u09AC\u09BF\u09AA\u09A4\u09CD\u09A8\u09C0\u0995"],
+    "full-time": ["\u062F\u0648\u0627\u0645 \u0643\u0627\u0645\u0644", "Full-time", "\u09AA\u09C2\u09B0\u09CD\u09A3\u0995\u09BE\u09B2\u09C0\u09A8"],
+    "part-time": ["\u062F\u0648\u0627\u0645 \u062C\u0632\u0626\u064A", "Part-time", "\u0996\u09A3\u09CD\u09A1\u0995\u09BE\u09B2\u09C0\u09A8"],
+    "yes": ["\u0646\u0639\u0645\u060C \u0644\u062F\u064A \u0639\u0642\u062F \u0639\u0645\u0644", "Yes, I have a contract", "\u09B9\u09CD\u09AF\u09BE\u0981, \u0986\u09AE\u09BE\u09B0 \u099A\u09C1\u0995\u09CD\u09A4\u09BF \u0986\u099B\u09C7"],
+    "no": ["\u0644\u0627 \u064A\u0648\u062C\u062F \u0639\u0642\u062F", "No contract", "\u0995\u09CB\u09A8\u09CB \u099A\u09C1\u0995\u09CD\u09A4\u09BF \u09A8\u09C7\u0987"],
+    "\u0628\u062F\u0648\u0646 / None": ["\u0628\u062F\u0648\u0646", "None", "\u09A8\u09C7\u0987"],
+    "\u0627\u0628\u062A\u062F\u0627\u0626\u064A-\u0625\u0639\u062F\u0627\u062F\u064A / Primary": ["\u0627\u0628\u062A\u062F\u0627\u0626\u064A \u2013 \u0625\u0639\u062F\u0627\u062F\u064A", "Primary", "\u09AA\u09CD\u09B0\u09BE\u09A5\u09AE\u09BF\u0995"],
+    "\u062B\u0627\u0646\u0648\u064A / Secondary": ["\u062B\u0627\u0646\u0648\u064A", "Secondary", "\u09AE\u09BE\u09A7\u09CD\u09AF\u09AE\u09BF\u0995"],
+    "\u062F\u0628\u0644\u0648\u0645 / Diploma": ["\u062F\u0628\u0644\u0648\u0645", "Diploma", "\u09A1\u09BF\u09AA\u09CD\u09B2\u09CB\u09AE\u09BE"],
+    "\u0628\u0643\u0627\u0644\u0648\u0631\u064A\u0648\u0633 / Bachelor": ["\u0628\u0643\u0627\u0644\u0648\u0631\u064A\u0648\u0633", "Bachelor", "\u09B8\u09CD\u09A8\u09BE\u09A4\u0995"],
+    "\u0645\u0627\u062C\u0633\u062A\u064A\u0631 / Master": ["\u0645\u0627\u062C\u0633\u062A\u064A\u0631", "Master", "\u09B8\u09CD\u09A8\u09BE\u09A4\u0995\u09CB\u09A4\u09CD\u09A4\u09B0"],
+    "\u062F\u0643\u062A\u0648\u0631\u0627\u0647 / Doctorate": ["\u062F\u0643\u062A\u0648\u0631\u0627\u0647", "Doctorate", "\u09A1\u0995\u09CD\u099F\u09B0\u09C7\u099F"],
+    "\u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A / Sales": ["\u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A", "Sales", "\u09AC\u09BF\u0995\u09CD\u09B0\u09AF\u09BC"],
+    "\u0627\u0644\u062E\u062F\u0645\u0627\u062A (\u0635\u064A\u0627\u0646\u0629 \u2013 \u0646\u0638\u0627\u0641\u0629) / Services": ["\u0627\u0644\u062E\u062F\u0645\u0627\u062A (\u0635\u064A\u0627\u0646\u0629 \u2013 \u0646\u0638\u0627\u0641\u0629)", "Services (maintenance \u2013 cleaning)", "\u09B8\u09C7\u09AC\u09BE (\u09B0\u0995\u09CD\u09B7\u09A3\u09BE\u09AC\u09C7\u0995\u09CD\u09B7\u09A3 \u2013 \u09AA\u09B0\u09BF\u099A\u09CD\u099B\u09A8\u09CD\u09A8\u09A4\u09BE)"],
+    "\u0627\u0644\u0625\u0634\u0631\u0627\u0641 / Supervision": ["\u0627\u0644\u0625\u0634\u0631\u0627\u0641", "Supervision", "\u09A4\u09A4\u09CD\u09A4\u09CD\u09AC\u09BE\u09AC\u09A7\u09BE\u09A8"],
+    "\u0627\u0644\u062A\u0633\u0648\u064A\u0642 / Marketing": ["\u0627\u0644\u062A\u0633\u0648\u064A\u0642", "Marketing", "\u09AE\u09BE\u09B0\u09CD\u0995\u09C7\u099F\u09BF\u0982"],
+    "\u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A / Accounts": ["\u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A", "Accounts", "\u09B9\u09BF\u09B8\u09BE\u09AC"],
+    "\u0627\u0644\u0625\u062F\u0627\u0631\u0629 / Administration": ["\u0627\u0644\u0625\u062F\u0627\u0631\u0629", "Administration", "\u09AA\u09CD\u09B0\u09B6\u09BE\u09B8\u09A8"],
+    "\u0623\u062E\u0631\u0649 / Other": ["\u0623\u062E\u0631\u0649", "Other", "\u0985\u09A8\u09CD\u09AF\u09BE\u09A8\u09CD\u09AF"]
+  };
+  let LANG = "ar";
+  try {
+    LANG = localStorage.getItem("ns-lang") || "ar";
+  } catch (e) {
+  }
+  const L = () => ({ ar: 0, en: 1, bn: 2 })[LANG] || 0;
+  const t = (k) => T[k] ? T[k][L()] : k;
+  document.querySelectorAll("select option").forEach((o) => {
+    if (!o.hasAttribute("value")) o.value = o.textContent;
+  });
+  document.querySelectorAll(".langs button").forEach((b) => b.addEventListener("click", () => {
+    LANG = b.dataset.lang;
+    try {
+      localStorage.setItem("ns-lang", LANG);
+    } catch (e) {
+    }
+    applyLang2();
+    if (step === 4) refreshSum2();
+  }));
   const loadImg = (src) => new Promise((r) => {
     const i = new Image();
     i.onload = () => r(i);
@@ -504,13 +692,13 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go2(+b.dataset.go)));
   $("other").addEventListener("click", () => {
     wipe2();
-    toast2("\u062A\u0645 \u0645\u0633\u062D \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0646 \u0627\u0644\u062C\u0647\u0627\u0632 \u2713");
+    toast2(t("wiped"));
   });
   ["wa", "wa2", "wa3"].forEach((i) => $(i).addEventListener("click", () => {
     setTimeout(() => {
       if (step === 4) {
         wipe2();
-        toast2("\u062A\u0645 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u0648\u0645\u0633\u062D \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0646 \u0627\u0644\u062C\u0647\u0627\u0632 \u2713");
+        toast2(t("sent"));
       }
     }, 4e3);
   }));
@@ -528,13 +716,13 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
   $("finish").addEventListener("click", () => {
     if (valid2(3)) finish2();
   });
-  async function copy(t, ok) {
+  async function copy(t2, ok) {
     try {
-      await navigator.clipboard.writeText(t);
+      await navigator.clipboard.writeText(t2);
       toast2(ok);
     } catch (e) {
       const a = document.createElement("textarea");
-      a.value = t;
+      a.value = t2;
       document.body.appendChild(a);
       a.select();
       try {
@@ -547,28 +735,28 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     }
   }
   $("copy").addEventListener("click", async () => {
-    const t = msg2(data2());
+    const tx = msg2(data2());
     if (!docURL) {
-      copy(t, "\u062A\u0645 \u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u2713");
+      copy(tx, t("copied"));
       return;
     }
     try {
       if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) throw 0;
       const imgP = makeImg().then((c2) => new Promise((r) => c2.toBlob(r, "image/png")));
       try {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": imgP, "text/plain": new Blob([t], { type: "text/plain" }) })]);
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": imgP, "text/plain": new Blob([tx], { type: "text/plain" }) })]);
       } catch (e) {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": imgP })]);
       }
-      toast2("\u062A\u0645 \u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0639 \u0635\u0648\u0631\u0629 \u0627\u0644\u0647\u0648\u064A\u0629 \u2713 \u0627\u0644\u0635\u0642\u0647\u0627 \u0641\u064A \u0627\u0644\u0648\u0627\u062A\u0633\u0627\u0628");
+      toast2(t("copiedImg"));
       return;
     } catch (e) {
     }
-    await copy(t, "\u062A\u0645 \u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u2713");
+    await copy(tx, t("copied"));
     const c = await makeImg();
     $("shot").src = c.toDataURL("image/png");
     $("modal").classList.add("on");
-    setTimeout(() => toast2("\u0627\u062D\u0641\u0638 \u0627\u0644\u0635\u0648\u0631\u0629 (\u0641\u064A\u0647\u0627 \u0627\u0644\u0647\u0648\u064A\u0629) \u0648\u0623\u0631\u0633\u0644\u0647\u0627 \u0645\u0639 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A"), 2300);
+    setTimeout(() => toast2(t("saveImg")), 2300);
   });
   $("row").addEventListener("click", () => {
     const d = data2();
@@ -679,10 +867,11 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     }
     $("shot").src = c.toDataURL("image/png");
     $("modal").classList.add("on");
-    toast2("\u0627\u062D\u0641\u0638 \u0627\u0644\u0635\u0648\u0631\u0629 \u062B\u0645 \u0623\u0631\u0633\u0644\u0647\u0627 \u0639\u0644\u0649 \u0648\u0627\u062A\u0633\u0627\u0628");
+    toast2(t("saveImg"));
   });
   $("closeM").addEventListener("click", () => $("modal").classList.remove("on"));
   let tt;
+  applyLang2();
   render2();
 }
 </script>
