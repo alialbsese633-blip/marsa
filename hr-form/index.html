@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بيانات موظفي نسائم صلالة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, clear, bilingual HR welcome for workers on phones
+   IDEA: a staff ID card being filled in, then issued
+   PICTURE: the live ID card that grows as the worker types
+   COLOUR+TYPE: Nassayem teal #2a9d9b / deep #155e5c / sand accent #f2b544; Tajawal
+   LAYOUT: one calm column, stepper, card preview, result card */
+:root{color-scheme:light;--bg:#f3faf9;--card:#fff;--ink:#10302f;--mut:#5b7877;--line:#d6e9e7;--t:#2a9d9b;--td:#155e5c;--acc:#f2b544;--err:#d9534f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1a1a;--card:#112626;--ink:#e6f4f3;--mut:#8fb0ae;--line:#1f3d3c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1a1a;--card:#112626;--ink:#e6f4f3;--mut:#8fb0ae;--line:#1f3d3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--td),var(--t));color:#fff;padding:28px max(5vw,16px) 80px;text-align:center}
+.hero::before,.hero::after{content:"";position:absolute;width:520px;height:520px;border-radius:42%;background:rgba(255,255,255,.07);top:-330px;left:-120px;animation:spin 18s linear infinite}
+.hero::after{left:auto;right:-160px;top:-360px;background:rgba(242,181,68,.10);animation-duration:26s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.logo{width:92px;height:92px;border-radius:24px;background:#fff;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:float 5s ease-in-out infinite;position:relative;z-index:1}
+@keyframes float{50%{transform:translateY(-6px)}}
+.hero h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:14px 0 6px;position:relative;z-index:1;text-wrap:balance}
+.hero p{margin:0 auto;max-width:560px;opacity:.92;position:relative;z-index:1}
+.hero .en{font-size:14px;opacity:.8}
+.wave{position:absolute;bottom:-1px;left:0;width:200%;height:60px;animation:wave 12s linear infinite}
+@keyframes wave{to{transform:translateX(50%)}}
+</style>
+<header class="hero">
+  <img class="logo" id="logo" alt="نسائم صلالة" src="">
+  <h1>تحديث بيانات الموظفين</h1>
+  <p>اختر اسمك، راجع بياناتك وأكمل الناقص، ثم أرسلها لقسم الموارد البشرية.</p>
+  <p class="en">Choose your name, check and complete your details, then send them to HR.</p>
+  <svg class="wave" viewBox="0 0 1200 60" preserveAspectRatio="none"><path fill="var(--bg)" d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0Z"/></svg>
+</header>
+
+<style>
+main{max-width:760px;margin:-44px auto 40px;padding:0 14px;position:relative;z-index:2}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 50px rgba(21,94,92,.12);padding:clamp(18px,4vw,30px)}
+.steps{display:flex;gap:6px;margin-bottom:22px}
+.steps div{flex:1;text-align:center;font-size:13px;color:var(--mut);position:relative}
+.steps div::before{content:"";display:block;height:6px;border-radius:9px;background:var(--line);margin-bottom:6px;transition:background .4s}
+.steps div.on{color:var(--td);font-weight:700}.steps div.on::before{background:linear-gradient(90deg,var(--acc),var(--t))}
+:root[data-theme=dark] .steps div.on{color:var(--t)}
+.view{display:none;animation:in .45s cubic-bezier(.2,.8,.2,1)}
+.view.show{display:block}
+@keyframes in{from{opacity:0;transform:translateY(16px) scale(.98)}}
+h2{font-size:22px;margin:0 0 4px;line-height:1.3}
+h2 small{display:block;font-size:14px;color:var(--mut);font-weight:500}
+</style>
+<main>
+<div id="nojs" style="background:#fff3d6;color:#5a3d00;border:2px solid #f2b544;border-radius:16px;padding:14px 16px;margin:0 0 14px;font-size:15px;line-height:1.7;text-align:center"><b>الصفحة لم تعمل؟</b> افتح الرابط في المتصفح (Safari أو Chrome أو متصفح هواوي)، وليس من معاينة الواتساب أو الملفات.<br><span dir="ltr">Page not working? Open the link in your browser (Safari / Chrome / Huawei Browser).</span></div>
+<div class="panel">
+  <div class="steps" id="steps"><div class="on">الاسم<br>Name</div><div>الشخصية<br>Personal</div><div>العمل<br>Job</div><div id="stBank">البنك<br>Bank</div><div>النتيجة<br>Result</div></div>
+
+<style>
+.combo{position:relative;margin-top:16px}
+.combo input{width:100%;height:56px;border:2px solid var(--line);border-radius:16px;background:var(--bg);padding:0 16px 0 56px;font-size:17px;outline:none;transition:border-color .2s,box-shadow .2s}
+.combo input:focus{border-color:var(--t);box-shadow:0 0 0 4px rgba(42,157,155,.18)}
+.arrow{position:absolute;left:6px;top:6px;width:44px;height:44px;border:0;border-radius:12px;background:var(--t);color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .3s}
+.combo.open .arrow{transform:rotate(180deg)}
+.list{list-style:none;margin:8px 0 0;padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--card);max-height:340px;overflow:auto;display:none;box-shadow:0 14px 34px rgba(0,0,0,.12)}
+.combo.open .list{display:block;animation:in .25s}
+.list li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;cursor:pointer;min-height:48px}
+.list li:hover,.list li.act{background:rgba(42,157,155,.12)}
+.no{flex:none;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--t),var(--td));color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.list b{display:block;line-height:1.3}.list span{font-size:13px;color:var(--mut)}
+.empty{padding:14px;color:var(--mut);text-align:center}
+</style>
+<section class="view show" id="v0">
+  <h2>من أنت؟<small>Who are you? Search or tap the arrow to see all names</small></h2>
+  <div class="combo" id="combo">
+    <input id="q" autocomplete="off" placeholder="اكتب اسمك… / Type your name…" role="combobox" aria-expanded="false" aria-controls="list">
+    <button class="arrow" id="arrow" type="button" aria-label="عرض كل الأسماء"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    <ul class="list" id="list" role="listbox"></ul>
+  </div>
+</section>
+
+<style>
+.idcard{margin:16px 0 20px;border-radius:20px;padding:18px;color:#fff;background:linear-gradient(120deg,var(--td),var(--t) 60%,#3fb6b3);position:relative;overflow:hidden;display:flex;gap:14px;align-items:center}
+.idcard::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 45%,transparent 60%);transform:translateX(100%);animation:shine 4s ease-in-out infinite}
+@keyframes shine{60%,100%{transform:translateX(-100%)}}
+.idcard .no{width:56px;height:56px;font-size:22px;background:var(--acc);color:#3b2a00;border-radius:16px}
+.idcard b{font-size:19px;display:block;line-height:1.3}.idcard span{font-size:13px;opacity:.9}
+.meter{height:5px;border-radius:9px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .5s}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.f{display:flex;flex-direction:column;gap:5px}.f.full{grid-column:1/-1}
+.f label{font-size:14px;font-weight:700;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
+.f label em{font-style:normal;font-weight:500;color:var(--mut);font-size:13px}
+.f label .req{color:var(--err)}
+.tag{font-size:11px;font-weight:700;background:rgba(242,181,68,.22);color:#8a5a00;padding:1px 8px;border-radius:20px}
+:root[data-theme=dark] .tag{color:var(--acc)}
+.f input,.f select,.f textarea{height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%}
+.f textarea{height:84px;padding:10px 12px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--t);box-shadow:0 0 0 4px rgba(42,157,155,.16)}
+.f input[readonly]{opacity:.75}
+.f.bad input,.f.bad select{border-color:var(--err);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
+.nav{display:flex;gap:10px;margin-top:24px}
+.btn{height:52px;padding:0 22px;border-radius:14px;border:0;cursor:pointer;font-weight:800;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .15s,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{flex:1;background:linear-gradient(135deg,var(--t),var(--td));color:#fff;box-shadow:0 8px 20px rgba(42,157,155,.35)}
+.sec{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+.hint{font-size:13px;color:var(--mut);margin:14px 0 0}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div id="card" class="idcard" hidden>
+  <div class="no" id="cNo">–</div>
+  <div style="flex:1"><b id="cName">–</b><span id="cSub">–</span><div class="meter"><i id="cMeter"></i></div></div>
+</div>
+
+<section class="view" id="v1">
+  <h2>البيانات الشخصية<small>Personal details</small></h2>
+  <div class="grid" style="margin-top:14px">
+    <div class="f full"><label>الاسم بالعربي <em>Name (Arabic)</em></label><input id="ar" readonly></div>
+    <div class="f full"><label>الاسم بالإنجليزي <em>Name (English)</em><span class="req">*</span></label><input id="en" dir="ltr" required></div>
+    <div class="f"><label>الجنسية <em>Nationality</em><span class="req">*</span></label><input id="nat" required></div>
+    <div class="f"><label>تاريخ الميلاد <em>Date of birth</em><span class="req">*</span></label><input id="dob" type="date" required></div>
+    <div class="f"><label>الجنس <em>Gender</em><span class="req">*</span></label><select id="gen" required><option value=""></option><option value="Male">ذكر / Male</option><option value="Female">أنثى / Female</option></select></div>
+    <div class="f"><label>الحالة الاجتماعية <em>Social status</em><span class="req">*</span></label><select id="soc" required><option value=""></option><option value="single">أعزب / Single</option><option value="married">متزوج / Married</option><option value="divorced">مطلق / Divorced</option><option value="widowed">أرمل / Widowed</option></select></div>
+    <div class="f"><label>عدد الأبناء <em>Children</em></label><input id="kids" type="number" min="0" max="20" inputmode="numeric"></div>
+    <div class="f"><label>رقم الإقامة <em>Resident card No.</em><span class="req">*</span></label><input id="idn" dir="ltr" required><small class="sub">إذا لم توجد إقامة: اكتب رقم جواز السفر · No resident card? write your passport No.</small></div>
+    <div class="f"><label>رقم الهاتف <em>Phone</em><span class="req">*</span></label><input id="ph" type="tel" dir="ltr" inputmode="tel" placeholder="9xxxxxxx" required></div>
+    <div class="f"><label>المؤهل الدراسي <em>Education</em><span class="req">*</span></label><select id="deg" required><option value=""></option><option>بدون / None</option><option>ابتدائي-إعدادي / Primary</option><option>ثانوي / Secondary</option><option>دبلوم / Diploma</option><option>بكالوريوس / Bachelor</option><option>ماجستير / Master</option><option>دكتوراه / Doctorate</option></select></div>
+    <div class="f full"><label>صورة الإقامة أو جواز السفر <em>Photo of resident card or passport</em></label>
+      <div class="up"><input id="doc" type="file" accept="image/*"><img id="docPrev" alt="" hidden><span id="docTxt">📷 اضغط لإرفاق صورة · Tap to attach a photo</span></div></div>
+    <div class="f full"><label>العنوان / السكن <em>Address</em><span class="req">*</span></label><input id="adr" placeholder="مثال: صلالة – عوقد الشمالية" required></div>
+  </div>
+  <div class="nav"><button class="btn sec" data-go="0">رجوع</button><button class="btn pri" data-go="2">التالي / Next ←</button></div>
+</section>
+
+<section class="view" id="v2">
+  <h2>بيانات العمل والعقد<small>Job &amp; contract</small></h2>
+  <div class="grid" style="margin-top:14px">
+    <div class="f"><label>الرقم الوظيفي <em>Employee No.</em></label><input id="no" readonly></div>
+    <div class="f"><label>تاريخ الالتحاق <em>Joining date</em></label><input id="join" type="date"></div>
+    <div class="f full"><label>الوظيفة <em>Position</em><span class="req">*</span></label><input id="pos" required></div>
+    <div class="f"><label>القسم <em>Department</em><span class="req">*</span></label><select id="sec" required><option value=""></option><option>المبيعات / Sales</option><option>الخدمات (صيانة – نظافة) / Services</option><option>الإشراف / Supervision</option><option>التسويق / Marketing</option><option>الحسابات / Accounts</option><option>الإدارة / Administration</option></select></div>
+    <div class="f"><label>نوع الدوام <em>Contract type</em><span class="req">*</span></label><select id="ctype" required><option value=""></option><option value="full-time">كامل / Full-time</option><option value="part-time">جزئي / Part-time</option></select></div>
+    <div class="f full"><label>هل لديك عقد عمل؟ <em>Do you have an employment contract?</em><span class="req">*</span></label><select id="hasC" required><option value=""></option><option value="yes">نعم لدي عقد عمل / Yes</option><option value="no">لا يوجد عقد / No</option></select></div>
+    <div class="f cf"><label>رقم عقد العمل <em>Contract No.</em></label><input id="cno" dir="ltr"></div>
+    <div class="f cf"><label>تاريخ انتهاء العقد <em>Contract expiry</em></label><input id="cexp" type="date"></div>
+    <div class="f full"><label>المدير المباشر <em>Direct manager</em></label><input id="mgr" readonly value="وضاح عبدالرقيب / Wadhah Abdulraqeb"></div>
+  </div>
+  <div class="nav"><button class="btn sec" data-go="1">رجوع</button><button class="btn pri" id="next2">التالي / Next ←</button></div>
+</section>
+
+<section class="view" id="v3">
+  <h2>بيانات البنك والملاحظات<small>Bank &amp; notes (optional)</small></h2>
+  <div class="grid" style="margin-top:14px">
+    <div class="f"><label>اسم البنك <em>Bank name</em></label><select id="bank"><option value=""></option><option>بنك مسقط / Bank Muscat</option><option>البنك الوطني العماني / NBO</option><option>بنك ظفار / Bank Dhofar</option><option>بنك صحار / Sohar International</option><option>البنك الأهلي / Ahli Bank</option><option>بنك نزوى / Bank Nizwa</option><option>HSBC Oman</option><option>أخرى / Other</option></select></div>
+    <div class="f"><label>رقم الحساب <em>Account No.</em></label><input id="acc" dir="ltr" inputmode="numeric"></div>
+    <div class="f full"><label>ملاحظات <em>Notes</em></label><textarea id="note" placeholder="أي تصحيح أو معلومة تريد إضافتها"></textarea></div>
+  </div>
+  <p class="hint">بيانات البنك اختيارية، وتُرسل مباشرة لموظف الموارد البشرية فقط.</p>
+  <div class="nav"><button class="btn sec" data-go="2">رجوع</button><button class="btn pri" id="finish">إنهاء وعرض النتيجة ✓</button></div>
+</section>
+
+<style>
+.done{text-align:center;margin:4px 0 16px}
+.check{width:76px;height:76px;margin:0 auto 8px;border-radius:50%;background:linear-gradient(135deg,var(--t),var(--td));display:grid;place-items:center;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(0)}}
+.check path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .6s .35s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.sum{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.sum div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;font-size:15px}
+.sum div:nth-child(odd){background:rgba(42,157,155,.06)}
+.sum span{color:var(--mut)}.sum b{text-align:left;overflow-wrap:anywhere}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.wa{grid-column:1/-1;background:#25d366;color:#fff;box-shadow:0 8px 20px rgba(37,211,102,.35);height:58px;font-size:17px}
+.noc{grid-column:1/-1;border:1.5px dashed var(--acc);background:rgba(242,181,68,.12);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7}
+.sub{font-size:12.5px;color:var(--mut)}
+.up{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;border:2px dashed var(--t);border-radius:14px;background:rgba(42,157,155,.07);cursor:pointer;padding:10px;text-align:center;font-size:14px;font-weight:700;color:var(--td)}
+.up{position:relative}.up input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.up img{max-height:120px;max-width:45%;border-radius:10px;object-fit:cover}
+.fab{position:fixed;bottom:18px;left:18px;width:58px;height:58px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 10px 24px rgba(37,211,102,.45);z-index:6;animation:pulse 2.4s infinite}
+@keyframes pulse{50%{box-shadow:0 10px 24px rgba(37,211,102,.45),0 0 0 12px rgba(37,211,102,.12)}}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,120px);background:var(--td);color:#fff;padding:12px 20px;border-radius:14px;transition:transform .35s;z-index:9;font-weight:700}
+.toast.on{transform:translate(-50%,0)}
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;overflow:auto;background:rgba(5,20,20,.7);display:none;place-items:center;padding:16px;z-index:8}
+.modal.on{display:grid;animation:in .3s}
+.modal div{background:var(--card);border-radius:18px;padding:14px;max-width:460px;width:100%;text-align:center}
+.modal img{width:100%;max-height:62vh;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff}
+canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:7;width:100%;height:100%}
+@media(max-width:420px){.acts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v4">
+  <div class="done">
+    <div class="check"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2>شكراً، بياناتك جاهزة<small>Thank you! Send your details to HR</small></h2>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div class="acts">
+    <a class="btn wa" id="wa" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>إرسال لموظف الموارد البشرية – علي البسيسي</a>
+    <button class="btn sec" id="copy">نسخ البيانات مع الهوية / Copy</button>
+    <button class="btn sec" id="img">صورة البيانات / Image</button>
+    <button class="btn sec" id="share" style="grid-column:1/-1">مشاركة الصورة مع المرفق على واتساب</button>
+    <button class="btn sec" id="row" style="grid-column:1/-1;font-size:14px;height:44px">نسخ كسطر Excel (لقسم الموارد البشرية)</button>
+  </div>
+  <p class="hint" style="text-align:center">لم يفتح الواتساب؟ جرّب: <a id="wa2" href="#" target="_blank" rel="noopener">رابط واتساب البديل</a> · <a id="wa3" href="#" target="_blank" rel="noopener">واتساب ويب</a></p>
+  <p class="hint" style="text-align:center">واتساب الموارد البشرية: <span dir="ltr">+968 9142 4145</span><br>إذا لم يفتح الزر، انسخ البيانات وأرسلها على هذا الرقم.</p>
+  <div class="nav"><button class="btn sec" data-go="1" style="flex:1">تعديل البيانات</button><button class="btn sec" id="other" style="flex:1">موظف آخر</button></div>
+</section>
+</div>
+<p class="hint" style="text-align:center">شركة العالمية السعيدة المتحدة – نسائم صلالة · سجل تجاري 1428061</p>
+</main>
+<div class="modal" id="modal"><div><img id="shot" alt="صورة البيانات"><p class="hint">اضغط مطولاً على الصورة لحفظها أو مشاركتها<br>Long-press the image to save or share</p><button class="btn pri" id="closeM" style="width:100%">إغلاق</button></div></div>
+<a class="fab" id="fab" href="whatsapp://send?phone=96891424145" aria-label="واتساب الموارد البشرية – علي البسيسي" title="واتساب علي البسيسي – الموارد البشرية"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg></a>
+<div class="toast" id="toast"></div>
+
+<script>{
+  let render2 = function() {
+    const t = norm(q.value);
+    const r = EMP.filter((e) => !t || norm(e.ar + " " + e.en + " " + e.no).includes(t));
+    act = -1;
+    list.innerHTML = r.length ? r.map((e) => '<li role="option" data-no="'.concat(e.no, '"><span class="no">').concat(e.no, "<\/span><div><b>").concat(esc(e.ar), "<\/b><span>").concat(esc(e.en || e.pos), "<\/span><\/div><\/li>")).join("") : '<div class="empty">\u0644\u0627 \u064A\u0648\u062C\u062F \u0627\u0633\u0645 \u0645\u0637\u0627\u0628\u0642 \u2013 \u062A\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629<\/div>';
+  }, openL2 = function(o) {
+    combo.classList.toggle("open", o);
+    q.setAttribute("aria-expanded", o);
+    if (o) render2();
+  }, pick2 = function(no) {
+    cur = EMP.find((e) => e.no === no);
+    openL2(false);
+    q.value = cur.ar;
+    const saved = store.get("ns-emp-" + no) || {};
+    $("ar").value = cur.ar;
+    $("no").value = cur.no;
+    const base = { en: cur.en, nat: NAT[cur.nat] || cur.nat, dob: cur.dob, soc: cur.soc, join: cur.join, pos: cur.pos, cno: cur.cno, cexp: cur.cexp, ctype: "full-time", hasC: cur.fromContract ? "yes" : "", sec: guessSec2(cur.pos) };
+    FIELDS.forEach((f) => {
+      var _a, _b, _c;
+      const el = $(f);
+      el.value = (_b = (_a = saved[f]) != null ? _a : base[f]) != null ? _b : "";
+      el.closest(".f").classList.remove("bad");
+      const lab = el.closest(".f").querySelector("label");
+      (_c = lab.querySelector(".tag")) == null ? void 0 : _c.remove();
+      if (FROM_C.includes(f) && cur[f] && !saved[f]) lab.insertAdjacentHTML("beforeend", '<span class="tag">\u0645\u0646 \u0627\u0644\u0639\u0642\u062F<\/span>');
+    });
+    if ($("soc").value && ![...$("soc").options].some((o) => o.value === $("soc").value)) $("soc").value = "";
+    $("card").hidden = false;
+    updCard2();
+    cfShow2();
+    go2(1);
+  }, guessSec2 = function(p) {
+    var _a;
+    const m = [["Marketing", "\u0627\u0644\u062A\u0633\u0648\u064A\u0642"], ["Reception", "\u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A"], ["General", "\u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A"], ["\u0645\u063A\u0633\u0644\u0647", "\u0627\u0644\u062E\u062F\u0645\u0627\u062A"], ["Maintenance", "\u0627\u0644\u062E\u062F\u0645\u0627\u062A"], ["Supervisor", "\u0627\u0644\u0625\u0634\u0631\u0627\u0641"], ["Accountant", "\u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A"], ["Executive", "\u0627\u0644\u0625\u062F\u0627\u0631\u0629"], ["IT", "\u0627\u0644\u0625\u062F\u0627\u0631\u0629"]];
+    const h = m.find((x) => p.includes(x[0]));
+    if (!h) return "";
+    return ((_a = [...$("sec").options].find((o) => o.text.startsWith(h[1]))) == null ? void 0 : _a.value) || "";
+  }, updCard2 = function() {
+    if (!cur) return;
+    $("cNo").textContent = cur.no;
+    $("cName").textContent = cur.ar;
+    $("cSub").textContent = ($("en").value || "") + " \xB7 " + ($("pos").value || "");
+    const req = [...document.querySelectorAll("[required]")];
+    $("cMeter").style.width = Math.round(req.filter((r) => r.value.trim()).length / req.length * 100) + "%";
+    const d = {};
+    FIELDS.forEach((f) => d[f] = $(f).value);
+    store.set("ns-emp-" + cur.no, d);
+  }, valid2 = function(s) {
+    const bad = [...document.querySelectorAll("#v" + s + " [required]")].filter((el) => !el.value.trim());
+    bad.forEach((el) => el.closest(".f").classList.add("bad"));
+    if (bad.length) {
+      bad[0].focus();
+      toast2("\u0623\u0643\u0645\u0644 \u0627\u0644\u062D\u0642\u0648\u0644 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 *");
+      return false;
+    }
+    return true;
+  }, go2 = function(s) {
+    if (s > step && step >= 1 && step <= 3 && !valid2(step)) return;
+    step = s;
+    $("stBank").style.display = hasC() ? "" : "none";
+    document.querySelectorAll(".view").forEach((v, i) => v.classList.toggle("show", i === s));
+    document.querySelectorAll("#steps div").forEach((d, i) => d.classList.toggle("on", i <= s));
+    $("card").hidden = !cur || s === 0 || s === 4;
+    scrollTo({ top: 0, behavior: "smooth" });
+  }, txt2 = function(v, f) {
+    if (f === "gen" || f === "soc" || f === "ctype" || f === "hasC") {
+      const o = [...$(f).options].find((o2) => o2.value === v);
+      return o ? o.text : v;
+    }
+    return v;
+  }, data2 = function() {
+    const d = { no: cur.no, ar: cur.ar };
+    FIELDS.forEach((f) => d[f] = $(f).value.trim());
+    d.mgr = $("mgr").value;
+    return d;
+  }, rows2 = function(d) {
+    return Object.keys(LBL).filter((k) => d[k] !== "" && d[k] != null).map((k) => [LBL[k], String(txt2(d[k], k))]);
+  }, msg2 = function(d) {
+    return "*\u062A\u062D\u062F\u064A\u062B \u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0648\u0638\u0641 \u2013 \u0646\u0633\u0627\u0626\u0645 \u0635\u0644\u0627\u0644\u0629*\n" + rows2(d).map(([l, v]) => "\u25AA\uFE0F ".concat(l, ": ").concat(v)).join("\n") + (docURL ? "\n\n\u{1F4CE} \u0633\u0623\u0631\u0633\u0644 \u0635\u0648\u0631\u0629 \u0627\u0644\u0625\u0642\u0627\u0645\u0629/\u0627\u0644\u062C\u0648\u0627\u0632 \u0641\u064A \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u062A\u0627\u0644\u064A\u0629" : "");
+  }, cfShow2 = function() {
+    document.querySelectorAll(".cf").forEach((e) => e.style.display = hasC() ? "" : "none");
+    $("stBank").style.display = hasC() || !cur ? "" : "none";
+  }, onDoc2 = function() {
+    const inp = $("doc");
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    $("docTxt").textContent = "\u2026 \u062C\u0627\u0631\u064A \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0635\u0648\u0631\u0629";
+    const done = (src, last) => {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const s = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
+          const c = document.createElement("canvas");
+          c.width = Math.round(im.naturalWidth * s);
+          c.height = Math.round(im.naturalHeight * s);
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          docURL = c.toDataURL("image/jpeg", 0.85);
+        } catch (e) {
+          docURL = src;
+        }
+        $("docPrev").src = docURL;
+        $("docPrev").hidden = false;
+        $("docTxt").textContent = "\u2713 \u062A\u0645 \u0625\u0631\u0641\u0627\u0642 \u0627\u0644\u0635\u0648\u0631\u0629 \xB7 \u0627\u0636\u063A\u0637 \u0644\u0644\u062A\u063A\u064A\u064A\u0631";
+        toast2("\u062A\u0645 \u0625\u0631\u0641\u0627\u0642 \u0627\u0644\u0635\u0648\u0631\u0629 \u2713");
+      };
+      im.onerror = () => {
+        if (!last && tryRead) tryRead();
+        else fail2();
+      };
+      im.src = src;
+    };
+    const viaReader = () => {
+      const r = new FileReader();
+      r.onload = () => done(r.result, true);
+      r.onerror = fail2;
+      r.readAsDataURL(f);
+    };
+    tryRead = viaReader;
+    try {
+      done(URL.createObjectURL(f));
+    } catch (e) {
+      viaReader();
+    }
+  }, fail2 = function() {
+    $("docTxt").textContent = "\u062A\u0639\u0630\u0631 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0635\u0648\u0631\u0629 \u2013 \u0635\u0648\u0651\u0631\u0647\u0627 \u0645\u0631\u0629 \u062B\u0627\u0646\u064A\u0629 \u0623\u0648 \u0627\u062E\u062A\u0631 \u0635\u0648\u0631\u0629 JPG";
+    toast2("\u062A\u0639\u0630\u0631 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0635\u0648\u0631\u0629");
+  }, finish2 = function() {
+    if (!hasC()) {
+      $("cno").value = "";
+      $("cexp").value = "";
+      $("bank").value = "";
+      $("acc").value = "";
+    }
+    const d = data2();
+    $("sum").innerHTML = rows2(d).map(([l, v]) => "<div><span>".concat(esc(l), "<\/span><b>").concat(esc(v), "<\/b><\/div>")).join("");
+    const t = encodeURIComponent(msg2(d));
+    $("wa").href = "whatsapp://send?phone=" + HR + "&text=" + t;
+    $("wa2").href = "https://api.whatsapp.com/send?phone=" + HR + "&text=" + t;
+    $("wa3").href = "https://web.whatsapp.com/send?phone=" + HR + "&text=" + t;
+    go2(4);
+    confetti2();
+  }, toast2 = function(t) {
+    const e = $("toast");
+    e.textContent = t;
+    e.classList.add("on");
+    clearTimeout(tt);
+    tt = setTimeout(() => e.classList.remove("on"), 2200);
+  }, confetti2 = function() {
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    const c = document.createElement("canvas");
+    c.className = "cf";
+    document.body.appendChild(c);
+    const x = c.getContext("2d");
+    c.width = innerWidth;
+    c.height = innerHeight;
+    const col = ["#2a9d9b", "#f2b544", "#155e5c", "#7fd6d3"];
+    const P = Array.from({ length: 120 }, () => ({ x: c.width / 2, y: c.height / 3, vx: (Math.random() - 0.5) * 12, vy: Math.random() * -11 - 3, r: Math.random() * 6 + 4, c: col[Math.random() * 4 | 0], a: Math.random() * 6 }));
+    let n = 0;
+    (function f() {
+      x.clearRect(0, 0, c.width, c.height);
+      P.forEach((p) => {
+        p.vy += 0.35;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.a += 0.2;
+        x.save();
+        x.translate(p.x, p.y);
+        x.rotate(p.a);
+        x.fillStyle = p.c;
+        x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+        x.restore();
+      });
+      if (++n < 130) requestAnimationFrame(f);
+      else c.remove();
+    })();
+  };
+  var render = render2, openL = openL2, pick = pick2, guessSec = guessSec2, updCard = updCard2, valid = valid2, go = go2, txt = txt2, data = data2, rows = rows2, msg = msg2, cfShow = cfShow2, onDoc = onDoc2, fail = fail2, finish = finish2, toast = toast2, confetti = confetti2;
+  try {
+    document.getElementById("nojs").style.display = "none";
+  } catch (e) {
+  }
+  const LOGO = "data:image/webp;base64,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";
+  const EMP = [{ "ar": "\u0645\u062D\u0645\u062F \u0631\u0627\u0645\u0632 \u062C\u0644\u0634\u0627\u0646", "pos": "Reception Al -Rawas", "join": "2022-06-08", "period": "Basic", "nat": "Indian", "soc": "married", "en": "Muhammad Rumaiz Gulshan", "dob": "", "cno": "4240804", "cexp": "2028-06-23", "qual": "", "fromContract": true, "no": 1 }, { "ar": "\u0648\u0636\u0627\u062D \u0639\u0628\u062F \u0627\u0644\u0631\u0642\u064A\u0628", "pos": "Executive Director", "join": "2022-07-01", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Wadhah Abdulraqeb Ali Saleh", "dob": "", "cno": "3091741", "cexp": "2026-11-26", "qual": "", "fromContract": true, "no": 2 }, { "ar": "\u0645\u062D\u0645\u062F \u064A\u0648\u0633\u0641 \u0633\u0631\u0648\u0631", "pos": "Accountant", "join": "2022-07-01", "period": "Basic", "nat": "Jordanian", "soc": "married", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 3 }, { "ar": "\u0645\u062D\u0645\u062F \u062D\u0627\u0645\u062F", "pos": "Reception Al -Moataza", "join": "2022-07-23", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Mohammed Hamed Hefdhallah Mohammed Albazboz", "dob": "", "cno": "4516030", "cexp": "2028-10-20", "qual": "", "fromContract": true, "no": 4 }, { "ar": "\u0639\u0628\u062F\u0627\u0644\u0633\u0644\u0627\u0645 \u062D\u0627\u0645\u062F", "pos": "Supervisor", "join": "2022-07-23", "period": "Basic", "nat": "Yemeni", "soc": "", "en": "Abdulsalam Hamed Hefdhallah Mohammed", "dob": "", "cno": "4515873", "cexp": "2028-10-20", "qual": "", "fromContract": true, "no": 5 }, { "ar": "\u0645\u062D\u0645\u062F \u0645\u062D\u064A \u0627\u0644\u062F\u064A\u0646", "pos": "Maintenance", "join": "2022-08-01", "period": "Basic", "nat": "Bangladesh", "soc": "married", "en": "Mohammed Mohi Uddin", "dob": "", "cno": "4240726", "cexp": "2028-06-23", "qual": "", "fromContract": true, "no": 6 }, { "ar": "\u0645\u062D\u0645\u062F \u0627\u0631\u064A\u0641\u0648\u0631 \u0631\u062D\u0645\u0627\u0646", "pos": "Reception Al -Rawas", "join": "2023-05-07", "period": "Basic", "nat": "Bangladesh", "soc": "married", "en": "Mohammad Arifur Rahaman", "dob": "", "cno": "3091715", "cexp": "2027-01-27", "qual": "", "fromContract": true, "no": 7 }, { "ar": "\u0645\u062D\u0645\u062F \u0645\u0639\u0635\u0648\u0645 \u0639\u0627\u0644\u0645", "pos": "Reception Al Haselah", "join": "2023-05-15", "period": "Basic", "nat": "Bangladesh", "soc": "married", "en": "Mohammad Masum Alam", "dob": "", "cno": "3091685", "cexp": "2027-01-27", "qual": "", "fromContract": true, "no": 8 }, { "ar": "\u0645\u062D\u0645\u062F \u0645\u064A\u0631", "pos": "Reception Al -Rawas", "join": "2023-10-01", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "Mohammed Mir", "dob": "", "cno": "3465910", "cexp": "2027-03-01", "qual": "", "fromContract": true, "no": 9 }, { "ar": "\u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u062D\u0633\u064A\u0646 \u0627\u0644\u064A\u0627\u0641\u0639\u064A", "pos": "Reception Saadah 25", "join": "2024-06-01", "period": "Basic", "nat": "Omani", "soc": "single", "en": "Abdullah Hussain Abdullah Abadi Al Yafai", "dob": "", "cno": "Z202448905", "cexp": "", "qual": "General Education Diploma", "fromContract": true, "no": 10 }, { "ar": "\u0628\u0627\u0633\u0644 \u0641\u0636\u0644 \u062D\u0633\u0646", "pos": "Reception Saadah 25", "join": "2024-07-09", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Basel Fadhl Hasan", "dob": "", "cno": "3742959", "cexp": "2027-11-18", "qual": "", "fromContract": true, "no": 11 }, { "ar": "\u0645\u062D\u0645\u062F \u0633\u062F\u064A\u0643\u0648\u0631 \u0631\u062D\u0645\u0627\u0646", "pos": "Reception Saadah 25", "join": "2024-07-09", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "Mohammed Sadakur Rahaman", "dob": "", "cno": "3998126", "cexp": "2028-02-22", "qual": "", "fromContract": true, "no": 12 }, { "ar": "\u0646\u0636\u0627\u0644 \u0627\u0644\u0642\u062F\u064A\u0631\u064A", "pos": "IT", "join": "2024-07-09", "period": "Basic", "nat": "Tunisian", "soc": "single", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 13 }, { "ar": "\u0639\u0627\u0631\u0641 \u0628\u0627\u0644\u0644\u0647 \u0639\u0628\u062F \u0627\u0644\u0647\u0627\u062F\u064A", "pos": "\u0645\u063A\u0633\u0644\u0647 - \u0627\u0644\u0625\u062F\u0627\u0631\u0629", "join": "2024-07-12", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 14 }, { "ar": "\u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A", "pos": "Accountant", "join": "2024-11-01", "period": "Basic", "nat": "Yemeni", "soc": "single", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 15 }, { "ar": "\u0639\u0628\u062F\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0628\u062F\u0627\u0644\u0631\u0642\u064A\u0628", "pos": "Marketing & Supervisor", "join": "2024-12-14", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Abdul Salam Abdulraqeb Ali Saleh Ali", "dob": "", "cno": "3033625", "cexp": "2026-12-11", "qual": "", "fromContract": true, "no": 16 }, { "ar": "\u0627\u0646\u0635\u0627\u0631 \u0627\u0644\u062F\u064A\u0646 \u0627\u0645\u062F\u0627\u062F", "pos": "Reception Al Haselah", "join": "2025-05-24", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "Ansar Uddin Amdad", "dob": "", "cno": "3998217", "cexp": "2028-02-22", "qual": "Vocational diploma - Primary", "fromContract": true, "no": 17 }, { "ar": "\u0639\u0628\u062F\u0627\u0644\u0642\u0627\u062F\u0631 \u0633\u0645\u0646\u0629", "pos": "Reception Awqad", "join": "2025-06-01", "period": "Basic", "nat": "Yemeni", "soc": "single", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 18 }, { "ar": "\u0645\u062D\u0645\u062F \u0628\u0646 \u062D\u0633\u064A\u0646 \u0628\u0646 \u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u0639\u0628\u0627\u062F\u064A \u0627\u0644\u064A\u0627\u0641\u0639\u064A", "pos": "General", "join": "2025-10-01", "period": "Basic", "nat": "Omani", "soc": "single", "en": "Mohmmed Hussain Abdullah Abadi Al Yafai", "dob": "", "cno": "Z202592852", "cexp": "", "qual": "General Education Diploma", "fromContract": true, "no": 19 }, { "ar": "\u0646\u0648\u0631 \u062D\u0633\u064A\u0646", "pos": "Reception Al Haselah", "join": "2026-01-23", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 20 }, { "ar": "\u0623\u0644\u0637\u0627\u0641 \u062D\u0633\u064A\u0646 \u0628\u0627\u062F\u0634\u0627 \u0645\u064A\u0627\u0647", "pos": "Reception Al -Rawas", "join": "2026-01-24", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 21 }, { "ar": "\u0634\u064A\u062E \u062C\u0627\u0647\u064A\u0631 \u0645\u064A\u0627\u0629", "pos": "Reception Al Haselah", "join": "2026-01-27", "period": "Basic", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 22 }, { "ar": "\u0641\u0624\u0627\u062F \u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u064A\u062D\u064A \u0627\u062D\u0645\u062F \u0627\u0644\u0634\u0627\u062C\u0639", "pos": "Reception Nisto", "join": "2026-02-09", "period": "Basic", "nat": "Yemeni", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 23 }, { "ar": "\u0645\u062D\u0645\u062F \u062A\u0648\u0633\u064A\u0641 \u062D\u0633\u064A\u0646", "pos": "Reception Al Haselah", "join": "2026-05-01", "period": "Basic", "nat": "Bangladesh", "soc": "married", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 24 }, { "ar": "\u0645\u062D\u0645\u062F \u0639\u0644\u064A \u0642\u0627\u0633\u0645 \u0647\u0627\u062F\u064A", "pos": "Reception Al -Rawas", "join": "2026-05-05", "period": "Basic", "nat": "Yemeni", "soc": "married", "en": "Mohammed Ali Qasim Hadi", "dob": "", "cno": "4113534", "cexp": "2028-05-03", "qual": "", "fromContract": true, "no": 25 }, { "ar": "\u0639\u0644\u0627\u0621 \u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u0645\u062D\u0645\u062F \u062D\u0633\u064A\u0646", "pos": "Maintenance", "join": "2026-05-09", "period": "maintenance contract", "nat": "Yemeni", "soc": "married", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 26 }, { "ar": "\u0633\u064A\u062C\u064A\u062F \u0627\u062D\u0645\u062F \u062E\u0627\u0646 \u0627\u0633\u0643\u0631", "pos": "Reception Wadi", "join": "2026-06-01", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 27 }, { "ar": "\u0645\u0646\u0635\u0641 \u062E\u0627\u0646 \u0639\u0638\u064A\u0645 \u062E\u0627\u0646", "pos": "\u0645\u063A\u0633\u0644\u0647 - \u0627\u0644\u0625\u062F\u0627\u0631\u0629", "join": "2026-06-14", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 28 }, { "ar": "\u0645\u062D\u0645\u062F \u0628\u062F\u0631\u0648\u0644 \u0627\u0633\u0644\u0627\u0645", "pos": "Reception Al -Moataza", "join": "2026-06-19", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 29 }, { "ar": "\u0645\u062D\u0645\u062F \u0633\u064A\u0641\u0648\u0644 \u0627\u0633\u0644\u0627\u0645", "pos": "Reception Al Haselah", "join": "2026-07-01", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 30 }, { "ar": "\u062E\u0627\u0644\u062F \u0628\u0646 \u0645\u062D\u0641\u0648\u0638 \u0628\u0646 \u0639\u0628\u062F\u0627\u0644\u0644\u0647 \u0627\u0644\u0628\u0648\u0635\u064A", "pos": "Reception Al Haselah", "join": "2026-07-05", "period": "temporary", "nat": "Omani", "soc": "", "en": "Khalid Mahfoodh Abdullah Al Busi", "dob": "", "cno": "Z2026175161", "cexp": "2027-09-01", "qual": "Reads and writes", "fromContract": true, "no": 31 }, { "ar": "\u0645\u062F \u0646\u064A\u0632\u0627\u0645 \u0648\u062F\u064A\u0646", "pos": "Reception Awqad", "join": "2026-11-03", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 32 }, { "ar": "\u062A\u0641\u0627\u0632\u0644 \u062D\u0633\u064A\u0646", "pos": "Reception Al Haselah", "join": "2026-11-08", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 33 }, { "ar": "\u062D\u0644\u0627\u0644 \u0648\u062F\u064A\u0646", "pos": "Reception Al Haselah", "join": "2026-11-16", "period": "temporary", "nat": "Bangladesh", "soc": "", "en": "", "dob": "", "cno": "", "cexp": "", "qual": "", "fromContract": false, "no": 34 }];
+  const HR = "96891424145";
+  const $ = (id) => document.getElementById(id);
+  const loadImg = (src) => new Promise((r) => {
+    const i = new Image();
+    i.onload = () => r(i);
+    i.onerror = () => r(null);
+    i.src = src;
+  });
+  if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+  };
+  $("logo").src = LOGO;
+  const NAT = { Yemeni: "\u064A\u0645\u0646\u064A / Yemeni", Jordanian: "\u0623\u0631\u062F\u0646\u064A / Jordanian", Indian: "\u0647\u0646\u062F\u064A / Indian", Bangladesh: "\u0628\u0646\u063A\u0644\u0627\u062F\u064A\u0634\u064A / Bangladeshi", Omani: "\u0639\u0645\u0627\u0646\u064A / Omani", Tunisian: "\u062A\u0648\u0646\u0633\u064A / Tunisian" };
+  const FIELDS = ["en", "nat", "dob", "gen", "soc", "kids", "idn", "ph", "deg", "adr", "join", "pos", "sec", "ctype", "hasC", "cno", "cexp", "bank", "acc", "note"];
+  const FROM_C = ["en", "cno", "cexp"];
+  const LBL = { no: "\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0648\u0638\u064A\u0641\u064A", ar: "\u0627\u0644\u0627\u0633\u0645", en: "Name", nat: "\u0627\u0644\u062C\u0646\u0633\u064A\u0629", dob: "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0645\u064A\u0644\u0627\u062F", gen: "\u0627\u0644\u062C\u0646\u0633", soc: "\u0627\u0644\u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u062C\u062A\u0645\u0627\u0639\u064A\u0629", kids: "\u0639\u062F\u062F \u0627\u0644\u0623\u0628\u0646\u0627\u0621", idn: "\u0631\u0642\u0645 \u0627\u0644\u0628\u0637\u0627\u0642\u0629/\u0627\u0644\u062C\u0648\u0627\u0632", ph: "\u0627\u0644\u0647\u0627\u062A\u0641", deg: "\u0627\u0644\u0645\u0624\u0647\u0644", adr: "\u0627\u0644\u0639\u0646\u0648\u0627\u0646", pos: "\u0627\u0644\u0648\u0638\u064A\u0641\u0629", sec: "\u0627\u0644\u0642\u0633\u0645", ctype: "\u0646\u0648\u0639 \u0627\u0644\u062F\u0648\u0627\u0645", join: "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0644\u062A\u062D\u0627\u0642", hasC: "\u0639\u0642\u062F \u0627\u0644\u0639\u0645\u0644", cno: "\u0631\u0642\u0645 \u0627\u0644\u0639\u0642\u062F", cexp: "\u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u0639\u0642\u062F", mgr: "\u0627\u0644\u0645\u062F\u064A\u0631 \u0627\u0644\u0645\u0628\u0627\u0634\u0631", bank: "\u0627\u0644\u0628\u0646\u0643", acc: "\u0631\u0642\u0645 \u0627\u0644\u062D\u0633\u0627\u0628", note: "\u0645\u0644\u0627\u062D\u0638\u0627\u062A" };
+  let cur = null, step = 0, act = -1;
+  const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const norm = (s) => String(s).toLowerCase().replace(/[أإآ]/g, "\u0627").replace(/ة/g, "\u0647").replace(/ى/g, "\u064A").replace(/\s+/g, " ").trim();
+  const store = { get(k) {
+    try {
+      return JSON.parse(localStorage.getItem(k));
+    } catch (e) {
+      return null;
+    }
+  }, set(k, v) {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) {
+    }
+  } };
+  const combo = $("combo"), q = $("q"), list = $("list");
+  q.addEventListener("focus", () => openL2(true));
+  q.addEventListener("input", () => {
+    openL2(true);
+    render2();
+  });
+  $("arrow").addEventListener("click", () => {
+    const o = !combo.classList.contains("open");
+    if (o) q.value = "";
+    openL2(o);
+    if (o) q.focus();
+  });
+  list.addEventListener("click", (e) => {
+    const li = e.target.closest("li");
+    if (li) pick2(+li.dataset.no);
+  });
+  q.addEventListener("keydown", (e) => {
+    const it = [...list.querySelectorAll("li")];
+    if (!it.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      act = (act + (e.key === "ArrowDown" ? 1 : -1) + it.length) % it.length;
+      it.forEach((l, i) => l.classList.toggle("act", i === act));
+      it[act].scrollIntoView({ block: "nearest" });
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      pick2(+(it[act] || it[0]).dataset.no);
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!combo.contains(e.target)) openL2(false);
+  });
+  document.querySelectorAll(".f input,.f select,.f textarea").forEach((el) => el.addEventListener("input", () => {
+    el.closest(".f").classList.remove("bad");
+    updCard2();
+  }));
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go2(+b.dataset.go)));
+  $("other").addEventListener("click", () => {
+    cur = null;
+    q.value = "";
+    go2(0);
+  });
+  const hasC = () => $("hasC").value === "yes";
+  $("hasC").addEventListener("change", cfShow2);
+  let docURL = "";
+  let tryRead = null;
+  $("doc").addEventListener("change", onDoc2);
+  $("doc").addEventListener("input", onDoc2);
+  $("next2").addEventListener("click", () => {
+    if (!valid2(2)) return;
+    if (hasC()) go2(3);
+    else finish2();
+  });
+  $("finish").addEventListener("click", () => {
+    if (valid2(3)) finish2();
+  });
+  async function copy(t, ok) {
+    try {
+      await navigator.clipboard.writeText(t);
+      toast2(ok);
+    } catch (e) {
+      const a = document.createElement("textarea");
+      a.value = t;
+      document.body.appendChild(a);
+      a.select();
+      try {
+        document.execCommand("copy");
+        toast2(ok);
+      } catch (_) {
+        toast2("\u0644\u0645 \u064A\u062A\u0645 \u0627\u0644\u0646\u0633\u062E");
+      }
+      a.remove();
+    }
+  }
+  $("copy").addEventListener("click", async () => {
+    const t = msg2(data2());
+    if (!docURL) {
+      copy(t, "\u062A\u0645 \u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u2713");
+      return;
+    }
+    try {
+      if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) throw 0;
+      const imgP = makeImg().then((c2) => new Promise((r) => c2.toBlob(r, "image/png")));
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": imgP, "text/plain": new Blob([t], { type: "text/plain" }) })]);
+      } catch (e) {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": imgP })]);
+      }
+      toast2("\u062A\u0645 \u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0639 \u0635\u0648\u0631\u0629 \u0627\u0644\u0647\u0648\u064A\u0629 \u2713 \u0627\u0644\u0635\u0642\u0647\u0627 \u0641\u064A \u0627\u0644\u0648\u0627\u062A\u0633\u0627\u0628");
+      return;
+    } catch (e) {
+    }
+    await copy(t, "\u062A\u0645 \u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u2713");
+    const c = await makeImg();
+    $("shot").src = c.toDataURL("image/png");
+    $("modal").classList.add("on");
+    setTimeout(() => toast2("\u0627\u062D\u0641\u0638 \u0627\u0644\u0635\u0648\u0631\u0629 (\u0641\u064A\u0647\u0627 \u0627\u0644\u0647\u0648\u064A\u0629) \u0648\u0623\u0631\u0633\u0644\u0647\u0627 \u0645\u0639 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A"), 2300);
+  });
+  $("row").addEventListener("click", () => {
+    const d = data2();
+    const r = [d.no, d.ar, d.en, d.pos, d.join, cur.period, d.nat.split(" / ").pop(), d.dob, d.soc, d.kids, d.gen, d.idn, d.ph, d.cno, d.cexp, d.deg.split(" / ").pop(), d.adr, d.sec.split(" / ").pop(), d.ctype, "active", d.mgr, "", "", "", d.acc, d.bank.split(" / ").pop(), d.note];
+    copy(r.map((x) => String(x != null ? x : "").replace(/[\t\n]/g, " ")).join("	"), "\u062A\u0645 \u0646\u0633\u062E \u0633\u0637\u0631 Excel \u2713");
+  });
+  async function makeImg() {
+    const d = data2(), R = rows2(d);
+    try {
+      await document.fonts.ready;
+    } catch (e) {
+    }
+    let dimg = null, dh = 0;
+    if (docURL) {
+      dimg = await loadImg(docURL);
+      if (dimg && dimg.naturalWidth) {
+        dh = Math.round(820 * dimg.naturalHeight / dimg.naturalWidth);
+        dh = Math.min(dh, 900) + 60;
+      } else dimg = null;
+    }
+    const W = 900, H = 260 + R.length * 54 + 70 + dh, c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const x = c.getContext("2d");
+    x.fillStyle = "#ffffff";
+    x.fillRect(0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, "#155e5c");
+    g.addColorStop(1, "#2a9d9b");
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, 190);
+    const lg = await loadImg(LOGO);
+    x.fillStyle = "#fff";
+    x.beginPath();
+    x.roundRect(W - 150, 40, 110, 110, 22);
+    x.fill();
+    try {
+      if (lg) x.drawImage(lg, W - 143, 47, 96, 96);
+    } catch (e) {
+    }
+    x.direction = "rtl";
+    x.textAlign = "right";
+    x.fillStyle = "#fff";
+    x.font = "800 40px Tajawal";
+    x.fillText(d.ar, W - 180, 92);
+    x.font = "500 24px Tajawal";
+    x.fillText("\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0648\u0638\u0641 \u2013 \u0646\u0633\u0627\u0626\u0645 \u0635\u0644\u0627\u0644\u0629", W - 180, 135);
+    x.fillStyle = "#f2b544";
+    x.beginPath();
+    x.roundRect(40, 55, 90, 90, 20);
+    x.fill();
+    x.fillStyle = "#3b2a00";
+    x.textAlign = "center";
+    x.direction = "ltr";
+    x.font = "800 44px Tajawal";
+    x.fillText(d.no, 85, 116);
+    R.forEach(([l, v], i) => {
+      const y = 240 + i * 54;
+      if (i % 2 === 0) {
+        x.fillStyle = "#eef7f6";
+        x.fillRect(30, y - 36, W - 60, 54);
+      }
+      x.direction = "rtl";
+      x.textAlign = "right";
+      x.fillStyle = "#5b7877";
+      x.font = "500 22px Tajawal";
+      x.fillText(l, W - 50, y);
+      x.textAlign = "left";
+      x.fillStyle = "#10302f";
+      x.font = "700 23px Tajawal";
+      let s = v;
+      while (x.measureText(s).width > W - 380 && s.length > 3) s = s.slice(0, -2);
+      if (s !== v) s += "\u2026";
+      x.fillText(s, 50, y);
+    });
+    x.direction = "rtl";
+    x.textAlign = "center";
+    x.fillStyle = "#5b7877";
+    x.font = "500 18px Tajawal";
+    x.fillText("\u0634\u0631\u0643\u0629 \u0627\u0644\u0639\u0627\u0644\u0645\u064A\u0629 \u0627\u0644\u0633\u0639\u064A\u062F\u0629 \u0627\u0644\u0645\u062A\u062D\u062F\u0629 \xB7 " + (/* @__PURE__ */ new Date()).toLocaleDateString("en-GB"), W / 2, H - 28);
+    if (dimg) {
+      const y0 = 240 + R.length * 54;
+      x.fillStyle = "#10302f";
+      x.font = "700 22px Tajawal";
+      x.textAlign = "right";
+      x.fillText("\u0635\u0648\u0631\u0629 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 / \u0627\u0644\u062C\u0648\u0627\u0632", W - 50, y0 + 10);
+      const ih = dh - 60;
+      x.drawImage(dimg, 40, y0 + 30, 820, ih);
+    }
+    return c;
+  }
+  $("img").addEventListener("click", async () => {
+    const c = await makeImg();
+    $("shot").src = c.toDataURL("image/png");
+    $("modal").classList.add("on");
+  });
+  $("share").addEventListener("click", async () => {
+    const c = await makeImg();
+    try {
+      const b = await new Promise((r) => c.toBlob(r, "image/png"));
+      const f = new File([b], "\u0628\u064A\u0627\u0646\u0627\u062A-" + cur.no + ".png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], text: msg2(data2()) });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+    $("shot").src = c.toDataURL("image/png");
+    $("modal").classList.add("on");
+    toast2("\u0627\u062D\u0641\u0638 \u0627\u0644\u0635\u0648\u0631\u0629 \u062B\u0645 \u0623\u0631\u0633\u0644\u0647\u0627 \u0639\u0644\u0649 \u0648\u0627\u062A\u0633\u0627\u0628");
+  });
+  $("closeM").addEventListener("click", () => $("modal").classList.remove("on"));
+  let tt;
+  render2();
+}
+</script>
+</body>
+</html>
