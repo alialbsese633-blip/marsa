@@ -142,8 +142,8 @@ h2 small{display:block;font-size:14px;color:var(--mut);font-weight:500}
     <div class="f"><label>رقم الإقامة <em>Resident card No.</em><span class="req">*</span></label><input id="idn" dir="ltr" required><small class="sub">إذا لم توجد إقامة: اكتب رقم جواز السفر · No resident card? write your passport No.</small></div>
     <div class="f"><label>رقم الهاتف <em>Phone</em><span class="req">*</span></label><input id="ph" type="tel" dir="ltr" inputmode="tel" placeholder="9xxxxxxx" required></div>
     <div class="f"><label>المؤهل الدراسي <em>Education</em><span class="req">*</span></label><select id="deg" required><option value=""></option><option>بدون / None</option><option>ابتدائي-إعدادي / Primary</option><option>ثانوي / Secondary</option><option>دبلوم / Diploma</option><option>بكالوريوس / Bachelor</option><option>ماجستير / Master</option><option>دكتوراه / Doctorate</option></select></div>
-    <div class="f full"><label>صورة الإقامة أو جواز السفر <em>Photo of resident card or passport</em></label>
-      <div class="up"><input id="doc" type="file" accept="image/*"><img id="docPrev" alt="" hidden><span id="docTxt">📷 اضغط لإرفاق صورة · Tap to attach a photo</span></div></div>
+    <div class="f full"><label>صورة الإقامة أو جواز السفر <em>Photo of resident card or passport</em><span class="req">*</span></label>
+      <div class="up"><input id="doc" type="file" accept="image/*" required><img id="docPrev" alt="" hidden><span id="docTxt">📷 اضغط لإرفاق صورة · Tap to attach a photo</span></div></div>
     <div class="f full"><label>العنوان / السكن <em>Address</em><span class="req">*</span></label><input id="adr" placeholder="مثال: صلالة – عوقد الشمالية" required></div>
   </div>
   <div class="nav"><button class="btn sec" data-go="0">رجوع</button><button class="btn pri" data-go="2">التالي / Next ←</button></div>
@@ -212,19 +212,19 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
   <div class="sum" id="sum"></div>
   <div class="acts">
     <a class="btn wa" id="wa" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span id="waT">إرسال لموظف الموارد البشرية – علي البسيسي</span></a>
-    <button class="btn sec" id="copy">نسخ البيانات مع الهوية / Copy</button>
-    <button class="btn sec" id="img">صورة البيانات / Image</button>
-    <button class="btn sec" id="share" style="grid-column:1/-1">مشاركة الصورة مع المرفق على واتساب</button>
-    <button class="btn sec" id="row" style="grid-column:1/-1;font-size:14px;height:44px">نسخ كسطر Excel (لقسم الموارد البشرية)</button>
+    <button class="btn sec" id="copy" hidden>نسخ البيانات مع الهوية / Copy</button>
+    <button class="btn sec" id="img" hidden>صورة البيانات / Image</button>
+    <button class="btn sec" id="share" hidden style="grid-column:1/-1">مشاركة الصورة مع المرفق على واتساب</button>
+    <button class="btn sec" id="row" hidden style="grid-column:1/-1;font-size:14px;height:44px">نسخ كسطر Excel (لقسم الموارد البشرية)</button>
   </div>
-  <p class="hint" style="text-align:center"><span id="altT">لم يفتح الواتساب؟ جرّب:</span> <a id="wa2" href="#" target="_blank" rel="noopener">رابط واتساب البديل</a> · <a id="wa3" href="#" target="_blank" rel="noopener">واتساب ويب</a></p>
+  <p class="hint" hidden style="text-align:center"><span id="altT">لم يفتح الواتساب؟ جرّب:</span> <a id="wa2" href="#" target="_blank" rel="noopener">رابط واتساب البديل</a> · <a id="wa3" href="#" target="_blank" rel="noopener">واتساب ويب</a></p>
   <p class="hint" style="text-align:center"><span id="hrT">واتساب الموارد البشرية:</span> <span dir="ltr">+968 9142 4145</span><br><span id="hrT2">إذا لم يفتح الزر، انسخ البيانات وأرسلها على هذا الرقم</span>.</p>
   <div class="nav"><button class="btn sec" data-go="1" style="flex:1">تعديل البيانات</button><button class="btn sec" id="other" style="flex:1">إنهاء ومسح البيانات</button></div>
 </section>
 </div>
 <p class="hint" id="footT" style="text-align:center">شركة العالمية السعيدة المتحدة – نسائم صلالة · سجل تجاري 1428061</p>
 </main>
-<div class="modal" id="modal"><div><img id="shot" alt="صورة البيانات"><p class="hint" id="lpT">اضغط مطولاً على الصورة لحفظها أو مشاركتها</p><button class="btn pri" id="closeM" style="width:100%">إغلاق</button></div></div>
+<div class="modal" id="modal"><div><img id="shot" alt="صورة البيانات"><a class="btn wa" id="waChat" href="whatsapp://send?phone=96891424145" style="width:100%;margin:10px 0"><span id="waChatT">فتح واتساب علي البسيسي</span></a><p class="hint" id="lpT">اضغط مطولاً على الصورة لحفظها أو مشاركتها</p><button class="btn pri" id="closeM" style="width:100%">إغلاق</button></div></div>
 <a class="fab" id="fab" href="whatsapp://send?phone=96891424145" aria-label="واتساب الموارد البشرية – علي البسيسي" title="واتساب علي البسيسي – الموارد البشرية"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg></a>
 <div class="toast" id="toast"></div>
 
@@ -281,7 +281,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     });
     $("next2").textContent = t("next");
     $("finish").textContent = t("finish");
-    ["waT", "copy", "img", "share", "row", "altT", "wa2", "wa3", "hrT", "hrT2", "other", "lpT", "closeM", "footT"].forEach((k) => $(k).textContent = t(k));
+    ["waT", "waChatT", "copy", "img", "share", "row", "altT", "wa2", "wa3", "hrT", "hrT2", "other", "lpT", "closeM", "footT"].forEach((k) => $(k).textContent = t(k));
     if (typeof render2 === "function" && combo.classList.contains("open")) render2();
     if (cur && step === 4) $("finish").click && 0;
   }, render2 = function() {
@@ -364,7 +364,8 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     $("docTxt").textContent = t("docTxt");
     $("sum").innerHTML = "";
     $("shot").removeAttribute("src");
-    ["wa", "wa2", "wa3"].forEach((i) => $(i).href = "#");
+    readyFile = null;
+    readyURL = "";
     cur = null;
     q.value = "";
     go2(0);
@@ -440,10 +441,7 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     }
     const d = data2();
     refreshSum2();
-    const t2 = encodeURIComponent(msg2(d));
-    $("wa").href = "whatsapp://send?phone=" + HR + "&text=" + t2;
-    $("wa2").href = "https://api.whatsapp.com/send?phone=" + HR + "&text=" + t2;
-    $("wa3").href = "https://web.whatsapp.com/send?phone=" + HR + "&text=" + t2;
+    prepImg();
     go2(4);
     confetti2();
   }, toast2 = function(t2) {
@@ -544,7 +542,8 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     back: ["\u0631\u062C\u0648\u0639", "Back", "\u09AA\u09C7\u099B\u09A8\u09C7"],
     next: ["\u0627\u0644\u062A\u0627\u0644\u064A \u2190", "Next \u2192", "\u09AA\u09B0\u09AC\u09B0\u09CD\u09A4\u09C0 \u2192"],
     finish: ["\u0625\u0646\u0647\u0627\u0621 \u0648\u0639\u0631\u0636 \u0627\u0644\u0646\u062A\u064A\u062C\u0629 \u2713", "Finish and see result \u2713", "\u09B6\u09C7\u09B7 \u0995\u09B0\u09C1\u09A8 \u0993 \u09AB\u09B2\u09BE\u09AB\u09B2 \u09A6\u09C7\u0996\u09C1\u09A8 \u2713"],
-    waT: ["\u0625\u0631\u0633\u0627\u0644 \u0644\u0645\u0648\u0638\u0641 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629 \u2013 \u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A", "Send to HR \u2013 Ali Al Busaisi", "HR-\u098F \u09AA\u09BE\u09A0\u09BE\u09A8 \u2013 \u0986\u09B2\u09C0 \u0986\u09B2 \u09AC\u09C1\u09B8\u09BE\u0987\u09B8\u09BF"],
+    waT: ["\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A \u0639\u0644\u0649 \u0648\u0627\u062A\u0633\u0627\u0628", "Send the image to Ali Al Busaisi on WhatsApp", "\u099B\u09AC\u09BF\u099F\u09BF WhatsApp-\u098F \u0986\u09B2\u09C0 \u0986\u09B2 \u09AC\u09C1\u09B8\u09BE\u0987\u09B8\u09BF\u0995\u09C7 \u09AA\u09BE\u09A0\u09BE\u09A8"],
+    waChatT: ["\u0641\u062A\u062D \u0648\u0627\u062A\u0633\u0627\u0628 \u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A", "Open WhatsApp chat with Ali", "\u0986\u09B2\u09C0\u09B0 WhatsApp \u099A\u09CD\u09AF\u09BE\u099F \u0996\u09C1\u09B2\u09C1\u09A8"],
     copy: ["\u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0639 \u0627\u0644\u0647\u0648\u064A\u0629", "Copy details with ID", "\u0986\u0987\u09A1\u09BF\u09B8\u09B9 \u09A4\u09A5\u09CD\u09AF \u0995\u09AA\u09BF \u0995\u09B0\u09C1\u09A8"],
     img: ["\u0635\u0648\u0631\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A", "Details as image", "\u09A4\u09A5\u09CD\u09AF\u09C7\u09B0 \u099B\u09AC\u09BF"],
     share: ["\u0645\u0634\u0627\u0631\u0643\u0629 \u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0639 \u0627\u0644\u0645\u0631\u0641\u0642 \u0639\u0644\u0649 \u0648\u0627\u062A\u0633\u0627\u0628", "Share the image on WhatsApp", "\u099B\u09AC\u09BF\u099F\u09BF WhatsApp-\u098F \u09B6\u09C7\u09AF\u09BC\u09BE\u09B0 \u0995\u09B0\u09C1\u09A8"],
@@ -553,10 +552,10 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     wa2: ["\u0631\u0627\u0628\u0637 \u0648\u0627\u062A\u0633\u0627\u0628 \u0627\u0644\u0628\u062F\u064A\u0644", "Alternative WhatsApp link", "\u09AC\u09BF\u0995\u09B2\u09CD\u09AA WhatsApp \u09B2\u09BF\u0982\u0995"],
     wa3: ["\u0648\u0627\u062A\u0633\u0627\u0628 \u0648\u064A\u0628", "WhatsApp Web", "WhatsApp Web"],
     hrT: ["\u0648\u0627\u062A\u0633\u0627\u0628 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629:", "HR WhatsApp:", "HR WhatsApp:"],
-    hrT2: ["\u0625\u0630\u0627 \u0644\u0645 \u064A\u0641\u062A\u062D \u0627\u0644\u0632\u0631\u060C \u0627\u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0648\u0623\u0631\u0633\u0644\u0647\u0627 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0631\u0642\u0645", "If the button does not open, copy your details and send them to this number", "\u09AC\u09BE\u099F\u09A8 \u09A8\u09BE \u0996\u09C1\u09B2\u09B2\u09C7 \u09A4\u09A5\u09CD\u09AF \u0995\u09AA\u09BF \u0995\u09B0\u09C7 \u098F\u0987 \u09A8\u09AE\u09CD\u09AC\u09B0\u09C7 \u09AA\u09BE\u09A0\u09BE\u09A8"],
+    hrT2: ["\u0628\u0639\u062F \u0627\u0644\u0636\u063A\u0637 \u0627\u062E\u062A\u0631 \u0648\u0627\u062A\u0633\u0627\u0628 \u062B\u0645 \u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A\u060C \u0648\u0623\u0631\u0633\u0644 \u0627\u0644\u0635\u0648\u0631\u0629", "After tapping, choose WhatsApp, then Ali Al Busaisi, and send the image", "\u099A\u09BE\u09AA \u09A6\u09C7\u0993\u09AF\u09BC\u09BE\u09B0 \u09AA\u09B0 WhatsApp \u09AC\u09C7\u099B\u09C7 \u09A8\u09BF\u09A8, \u09A4\u09BE\u09B0\u09AA\u09B0 \u0986\u09B2\u09C0 \u0986\u09B2 \u09AC\u09C1\u09B8\u09BE\u0987\u09B8\u09BF, \u098F\u09AC\u0982 \u099B\u09AC\u09BF\u099F\u09BF \u09AA\u09BE\u09A0\u09BE\u09A8"],
     edit: ["\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A", "Edit details", "\u09A4\u09A5\u09CD\u09AF \u09B8\u09AE\u09CD\u09AA\u09BE\u09A6\u09A8\u09BE"],
     other: ["\u0625\u0646\u0647\u0627\u0621 \u0648\u0645\u0633\u062D \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A", "Finish and clear data", "\u09B6\u09C7\u09B7 \u0995\u09B0\u09C1\u09A8 \u0993 \u09A4\u09A5\u09CD\u09AF \u09AE\u09C1\u099B\u09C1\u09A8"],
-    lpT: ["\u0627\u0636\u063A\u0637 \u0645\u0637\u0648\u0644\u0627\u064B \u0639\u0644\u0649 \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u062D\u0641\u0638\u0647\u0627 \u0623\u0648 \u0645\u0634\u0627\u0631\u0643\u062A\u0647\u0627", "Long-press the image to save or share it", "\u099B\u09AC\u09BF\u099F\u09BF \u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u09AC\u09BE \u09B6\u09C7\u09AF\u09BC\u09BE\u09B0 \u0995\u09B0\u09A4\u09C7 \u099A\u09C7\u09AA\u09C7 \u09A7\u09B0\u09C7 \u09B0\u09BE\u0996\u09C1\u09A8"],
+    lpT: ["\u0627\u062D\u0641\u0638 \u0627\u0644\u0635\u0648\u0631\u0629 (\u0627\u0636\u063A\u0637 \u0639\u0644\u064A\u0647\u0627 \u0645\u0637\u0648\u0644\u0627\u064B)\u060C \u062B\u0645 \u0627\u0641\u062A\u062D \u0648\u0627\u062A\u0633\u0627\u0628 \u0639\u0644\u064A \u0627\u0644\u0628\u0633\u064A\u0633\u064A \u0648\u0623\u0631\u0633\u0644\u0647\u0627 \u0644\u0647", "Save the image (long-press it), then open Ali's WhatsApp and send it", "\u099B\u09AC\u09BF\u099F\u09BF \u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u0995\u09B0\u09C1\u09A8 (\u099A\u09C7\u09AA\u09C7 \u09A7\u09B0\u09C7 \u09B0\u09BE\u0996\u09C1\u09A8), \u09A4\u09BE\u09B0\u09AA\u09B0 \u0986\u09B2\u09C0\u09B0 WhatsApp \u0996\u09C1\u09B2\u09C7 \u09AA\u09BE\u09A0\u09BE\u09A8"],
     closeM: ["\u0625\u063A\u0644\u0627\u0642", "Close", "\u09AC\u09A8\u09CD\u09A7 \u0995\u09B0\u09C1\u09A8"],
     footT: ["\u0634\u0631\u0643\u0629 \u0627\u0644\u0639\u0627\u0644\u0645\u064A\u0629 \u0627\u0644\u0633\u0639\u064A\u062F\u0629 \u0627\u0644\u0645\u062A\u062D\u062F\u0629 \u2013 \u0646\u0633\u0627\u0626\u0645 \u0635\u0644\u0627\u0644\u0629 \xB7 \u0633\u062C\u0644 \u062A\u062C\u0627\u0631\u064A 1428061", "Al Alamiah Al Saidah United \u2013 Nassayem Salalah \xB7 CR 1428061", "\u0986\u09B2 \u0986\u09B2\u09BE\u09AE\u09BF\u09AF\u09BC\u09BE\u09B9 \u0986\u09B2 \u09B8\u09BE\u0987\u09A6\u09BE\u09B9 \u0987\u0989\u09A8\u09BE\u0987\u099F\u09C7\u09A1 \u2013 \u09A8\u09BE\u09B8\u09BE\u09AF\u09BC\u09C7\u09AE \u09B8\u09BE\u09B2\u09BE\u09B2\u09BE\u09B9 \xB7 \u09B8\u09BF\u0986\u09B0 1428061"],
     fromC: ["\u0645\u0646 \u0627\u0644\u0639\u0642\u062F", "From contract", "\u099A\u09C1\u0995\u09CD\u09A4\u09BF \u09A5\u09C7\u0995\u09C7"],
@@ -694,14 +693,37 @@ canvas.cf{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-ind
     wipe2();
     toast2(t("wiped"));
   });
-  ["wa", "wa2", "wa3"].forEach((i) => $(i).addEventListener("click", () => {
-    setTimeout(() => {
-      if (step === 4) {
-        wipe2();
-        toast2(t("sent"));
+  let readyFile = null, readyURL = "";
+  async function prepImg() {
+    readyFile = null;
+    try {
+      const c = await makeImg();
+      readyURL = c.toDataURL("image/png");
+      const b = await new Promise((r) => c.toBlob(r, "image/png"));
+      readyFile = new File([b], "NS-" + cur.no + ".png", { type: "image/png" });
+    } catch (e) {
+    }
+  }
+  $("wa").addEventListener("click", async (e) => {
+    e.preventDefault();
+    if (!readyURL) await prepImg();
+    try {
+      if (readyFile && navigator.canShare && navigator.canShare({ files: [readyFile] })) {
+        await navigator.share({ files: [readyFile], title: "NS-" + cur.no });
+        setTimeout(() => {
+          if (step === 4) {
+            wipe2();
+            toast2(t("sent"));
+          }
+        }, 1500);
+        return;
       }
-    }, 4e3);
-  }));
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+    $("shot").src = readyURL;
+    $("modal").classList.add("on");
+  });
   const hasC = () => $("hasC").value === "yes";
   $("hasC").addEventListener("change", cfShow2);
   let docURL = "";
