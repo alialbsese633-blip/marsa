@@ -27,7 +27,8 @@ var CRSR = (function () {
       company: { name: 'نسائم صلالة للشقق المفروشة', slogan: 'حيث تسكن الراحة', site: 'nassayem.com', phone: '99551237' },
       branches: [],            /* [{id,n,en,phone,map,types:[{id,n,en,units:['101',..],photos:[url]}]}] */
       rates: [],               /* [{id,b:'*'|branchId,t:'*'|typeId,from,to,rate,min,label}] */
-      depositPct: 30, holdHours: 24, escalateHours: 4, leadSlaMin: 30, remindBeforeHoldEnd: 6,
+      depositPct: 30, holdHours: 24, escSupHours: 1, escalateHours: 3, leadSlaMin: 30, remindBeforeHoldEnd: 2, remind1H: 1, remind2H: 6,
+      cancelGraceHours: 24, cancelPolicy: [{ d: 7, p: 0 }, { d: 3, p: 25 }, { d: 1, p: 50 }, { d: 0, p: 100 }],
       season: { from: '', to: '' },
       lostReasons: ['السعر مرتفع', 'لا توجد وحدات متاحة', 'يريد إيجاراً شهرياً أو سنوياً', 'وجد مكاناً آخر', 'الموقع غير مناسب', 'أجّل السفر', 'لم يرد على المتابعة', 'لم يثق في الدفع', 'أخرى'],
       complaintCats: [
@@ -124,12 +125,41 @@ var CRSR = (function () {
 
   /* ---------- الشكاوى والمتابعة ---------- */
   function endOfDay(ms) { var d = new Date(ms); d.setHours(23, 59, 59, 0); return d.getTime(); }
-  function escalated(S, x, now) {
-    if (x.status === 'resolved' || x.status === 'closed') return false;
-    if (x.escalated) return true;
-    var lim = x.urgent ? Math.min(x.at + (+S.settings.escalateHours || 4) * 36e5, endOfDay(x.at)) : x.at + 24 * 36e5;
-    return now > lim;
+  /* مستوى التصعيد: 0 عادي، 1 تنبيه المشرف، 2 تصعيد للمدير العام. العاجلة وشكاوى الدفع أسرع من غيرها */
+  function escLevel(S, x, now) {
+    if (x.status === 'resolved' || x.status === 'closed') return 0;
+    if (x.escalated) return 2;
+    var st = S.settings, fast = x.urgent || x.cat === 'دفع وفواتير', age = now - x.at;
+    var sup = fast ? (+st.escSupHours || 1) * 36e5 : 8 * 36e5, gm = fast ? (+st.escalateHours || 3) * 36e5 : 24 * 36e5;
+    return age > gm ? 2 : age > sup ? 1 : 0;
   }
+  function escalated(S, x, now) { return escLevel(S, x, now) === 2; }
+
+  /* ---------- سياسة الإلغاء المتدرجة ---------- */
+  function cancelRules(S) {
+    var r = (S.settings.cancelPolicy || []).filter(function (x) { return x && x.d >= 0 && x.p >= 0; }).map(function (x) { return { d: +x.d, p: +x.p }; });
+    r.sort(function (a, b) { return b.d - a.d; }); return r.length ? r : [{ d: 0, p: 100 }];
+  }
+  /* الخصم = نسبة من إجمالي الحجز، ولا يتجاوز ما دفعه العميل. فترة السماح: إلغاء مجاني خلال س ساعة من إنشاء الحجز إن بقي يوم على الوصول */
+  function cancelFee(S, k, now, noshow) {
+    now = now || Date.now();
+    var pd0 = paid(k), total = +k.total || 0, days = nn(today(now), k.from), rules = cancelRules(S), pct = rules[rules.length - 1].p;
+    for (var i = 0; i < rules.length; i++) { if (days >= rules[i].d) { pct = rules[i].p; break; } }
+    var g = +S.settings.cancelGraceHours || 0, grace = !noshow && g > 0 && days >= 1 && (now - (k.at || now)) < g * 36e5;
+    if (noshow) pct = 100; if (grace) pct = 0;
+    var fee = Math.min(pd0, r3(total * pct / 100));
+    return { days: days, pct: pct, fee: fee, refund: r3(pd0 - fee), paid: pd0, grace: grace };
+  }
+  function policyText(S) {
+    var r = cancelRules(S), out = [];
+    r.forEach(function (x, i) {
+      var hi = i ? r[i - 1].d - 1 : null, lab = !i ? x.d + ' أيام فأكثر قبل الوصول' : (x.d === hi ? (x.d === 0 ? 'يوم الوصول' : x.d + ' يوم') : x.d + '–' + hi + ' أيام');
+      out.push(lab + ': ' + (x.p ? 'خصم ' + x.p + '%' : 'بدون خصم'));
+    });
+    var g = +S.settings.cancelGraceHours; return 'سياسة الإلغاء: ' + out.join(' | ') + (g ? ' | إلغاء مجاني خلال ' + g + ' ساعة من الحجز' : '') + '.';
+  }
+  /* تاريخ بدء متابعة الإيجار الشهري: اليوم التالي لنهاية الموسم، وإن لم يُحدد فبعد 30 يوماً */
+  function afterSeason(S) { var s = S.settings.season || {}; return s.to ? add(s.to, 1) : add(today(), 30); }
   function leadLate(S, l, now) {
     if (l.status === 'won' || l.status === 'lost') return false;
     if (l.status === 'new') return now - l.at > (+S.settings.leadSlaMin || 30) * 6e4;
@@ -186,7 +216,7 @@ var CRSR = (function () {
     STATUS: STATUS, ACTIVE: ACTIVE, CHANNELS: CHANNELS, ROLES: ROLES, defaults: defaults,
     branch: branch, type: type, unitState: unitState, capacity: capacity, used: used, free: free,
     pick: pick, price: price, deposit: deposit, paid: paid, due: due, check: check, expire: expire,
-    escalated: escalated, leadLate: leadLate, normPhone: normPhone, customers: customers, brokerDue: brokerDue,
+    escalated: escalated, escLevel: escLevel, cancelFee: cancelFee, policyText: policyText, afterSeason: afterSeason, leadLate: leadLate, normPhone: normPhone, customers: customers, brokerDue: brokerDue,
     occ: occ, suggest: suggest, code: code
   };
 })();

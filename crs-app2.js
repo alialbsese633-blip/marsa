@@ -18,7 +18,7 @@
   /* ======================= متابعة العملاء ======================= */
   A.PAGES.leads = function (m) {
     const F = A.F.leads = A.F.leads || { st: 'open' }, now = Date.now();
-    const sts = [['open', 'المفتوحون'], ['late', 'متأخرون / بلا متابعة'], ['new', 'جديد'], ['contacted', 'تم التواصل'], ['quoted', 'أُرسل العرض'], ['followup', 'متابعة لاحقة'], ['won', 'حجزوا'], ['lost', 'لم يحجزوا'], ['all', 'الكل']];
+    const sts = [['open', 'المفتوحون'], ['late', 'متأخرون / بلا متابعة'], ['new', 'جديد'], ['contacted', 'تم التواصل'], ['quoted', 'أُرسل العرض'], ['followup', 'متابعة لاحقة'], ['monthly', 'إيجار شهري / سنوي'], ['won', 'حجزوا'], ['lost', 'لم يحجزوا'], ['all', 'الكل']];
     m.innerHTML = `<div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">متابعة العملاء</h2><button class="btn pri" id="nl" type="button">+ عميل محتمل</button></div>
       <p class="mute" style="margin-top:0">كل من سأل ولم يحجز يبقى هنا حتى يحجز أو يُسجَّل سبب عدم حجزه. الجديد يتأخر بعد ${S().settings.leadSlaMin} دقيقة بلا تواصل.</p>
       <div class="card"><div class="grid3"><label class="f">الحالة<select id="lS">${opt(sts, F.st)}</select></label><label class="f">المسؤول<select id="lA">${opt(agents(), F.a || '', 'الكل')}</select></label><label class="f">بحث<input id="lQ" value="${esc(F.q || '')}"></label></div></div><div id="ll"></div>`;
@@ -27,11 +27,12 @@
       const L = S().leads.filter(l => {
         const open = l.status !== 'won' && l.status !== 'lost';
         if (F.st === 'open' && !open) return false; if (F.st === 'late' && !R.leadLate(S(), l, now)) return false;
+        if (F.st === 'monthly' && !(l.term && l.term !== 'daily')) return false;
         if (['new', 'contacted', 'quoted', 'followup', 'won', 'lost'].indexOf(F.st) >= 0 && l.status !== F.st) return false;
         if (F.a && (l.to || '') !== F.a) return false;
         if (q && (l.name + ' ' + l.phone + ' ' + (l.note || '')).toLowerCase().indexOf(q) < 0) return false; return true;
       }).sort((a, b) => (R.leadLate(S(), b, now) - R.leadLate(S(), a, now)) || ((a.next || a.at) - (b.next || b.at)));
-      $('#ll').innerHTML = L.length ? table(L, l => [l.name || '—', '<span class="num">' + esc(l.phone) + '</span>', R.CHANNELS[l.channel] || '', (l.branch ? bn(l.branch) : 'أي فرع') + (l.type ? ' — ' + tn(l.branch, l.type) : ''), l.from ? A.rng(l.from, l.to2) : '—',
+      $('#ll').innerHTML = L.length ? table(L, l => [l.name || '—', '<span class="num">' + esc(l.phone) + '</span>', (R.CHANNELS[l.channel] || '') + (l.term && l.term !== 'daily' ? ' ' + pill('urgent', TERMS[l.term]) : ''), (l.branch ? bn(l.branch) : 'أي فرع') + (l.type ? ' — ' + tn(l.branch, l.type) : ''), l.from ? A.rng(l.from, l.to2) : '—',
         pill(l.status === 'won' ? 'won' : l.status === 'lost' ? 'lost' : '', LEADST[l.status]) + (R.leadLate(S(), l, now) ? ' ' + pill('late', 'متأخر') : '') + (l.lost ? '<div class="mute">' + esc(l.lost) + '</div>' : ''),
         l.next && l.status !== 'won' && l.status !== 'lost' ? dt(l.next) : '', l.to || '—', ago(l.at)], ['العميل', 'الرقم', 'القناة', 'المطلوب', 'التواريخ', 'الحالة', 'موعد المتابعة', 'المسؤول', 'منذ'], 1, 'leads') : '<div class="empty">لا يوجد</div>';
       bindRows($('#ll'));
@@ -40,17 +41,20 @@
     $('#lS').onchange = e => { F.st = e.target.value; list(); }; $('#lA').onchange = e => { F.a = e.target.value; list(); }; $('#lQ').oninput = e => { F.q = e.target.value; list(); };
     $('#nl').onclick = () => leadForm({});
   };
+  const TERMS = { daily: 'يومي', monthly: 'شهري', yearly: 'سنوي' };
   function agents() { const m = {}; [A.USER.name].concat(S().leads.map(l => l.to), S().bookings.map(k => k.by), Object.keys(S().settings.users || {})).forEach(n => { if (n && n !== 'تجريبي' && n !== 'النظام') m[n] = 1; }); return Object.keys(m); }
   function leadForm(pre, id) {
-    const ed = id ? clone(byId('leads', id)) : null, l = ed || Object.assign({ channel: 'whatsapp', status: 'new', to: A.USER.name }, pre);
-    modal(ed ? 'تعديل عميل محتمل' : 'عميل محتمل جديد', `<div class="grid3"><label class="f">الاسم<input id="lN" value="${esc(l.name || '')}"></label><label class="f">الجوال *<input id="lP" value="${esc(l.phone || '')}" inputmode="tel"></label><label class="f">القناة<select id="lC">${opt(Object.entries(R.CHANNELS), l.channel)}</select></label>
+    const ed = id ? clone(byId('leads', id)) : null, l = ed || Object.assign({ channel: '', term: 'daily', status: 'new', to: A.USER.name }, pre);
+    modal(ed ? 'تعديل عميل محتمل' : 'عميل محتمل جديد', `<div class="grid3"><label class="f">الاسم<input id="lN" value="${esc(l.name || '')}"></label><label class="f">الجوال *<input id="lP" value="${esc(l.phone || '')}" inputmode="tel"></label><label class="f">مصدر العميل *<select id="lC">${opt(Object.entries(R.CHANNELS), l.channel, 'اختر المصدر')}</select></label>
       <label class="f">الفرع<select id="lB">${branchOpts(l.branch || '', 'أي فرع')}</select></label><label class="f">النوع<select id="lT">${opt(allTypes(), l.type || '', 'غير محدد')}</select></label><label class="f">الأشخاص<input id="lG" type="number" value="${l.guests || ''}"></label>
-      <label class="f">الوصول<input id="lF" type="date" value="${l.from || ''}"></label><label class="f">المغادرة<input id="lTo" type="date" value="${l.to2 || ''}"></label><label class="f">المسؤول<input id="lA" value="${esc(l.to || A.USER.name)}" list="agl"><datalist id="agl">${agents().map(a => '<option value="' + esc(a) + '">').join('')}</datalist></label></div>
+      <label class="f">الوصول<input id="lF" type="date" value="${l.from || ''}"></label><label class="f">المغادرة<input id="lTo" type="date" value="${l.to2 || ''}"></label><label class="f">المسؤول<input id="lA" value="${esc(l.to || A.USER.name)}" list="agl"><datalist id="agl">${agents().map(a => '<option value="' + esc(a) + '">').join('')}</datalist></label><label class="f">نوع الإيجار<select id="lTm">${opt(Object.entries(TERMS), l.term || 'daily')}</select></label></div>
       <label class="f" style="margin-top:8px">ملاحظة<textarea id="lNo">${esc(l.note || '')}</textarea></label><div class="row" style="margin-top:10px"><button class="btn pri" id="lSv" type="button">حفظ</button></div>`, b => {
       $('#lSv', b).onclick = () => {
         const o = ed || { status: 'new', log: [] };
-        Object.assign(o, { name: val(b, '#lN'), phone: R.normPhone(val(b, '#lP')), channel: val(b, '#lC'), branch: val(b, '#lB'), type: val(b, '#lT'), guests: +val(b, '#lG') || '', from: val(b, '#lF'), to2: val(b, '#lTo'), to: val(b, '#lA'), note: val(b, '#lNo') });
+        Object.assign(o, { name: val(b, '#lN'), phone: R.normPhone(val(b, '#lP')), channel: val(b, '#lC'), branch: val(b, '#lB'), type: val(b, '#lT'), guests: +val(b, '#lG') || '', from: val(b, '#lF'), to2: val(b, '#lTo'), to: val(b, '#lA'), note: val(b, '#lNo'), term: val(b, '#lTm') || 'daily' });
         if (!o.phone) { toast('رقم الجوال مطلوب'); return; }
+        if (!o.channel) { toast('اختر مصدر العميل'); return; }
+        if (o.term !== 'daily' && !o.next && (o.status === 'new' || o.status === 'contacted')) { o.next = new Date(R.afterSeason(S()) + 'T09:00:00').getTime(); o.status = 'followup'; logA(o, 'مسار الإيجار ' + TERMS[o.term] + ': متابعة بعد الموسم ' + dmy(R.afterSeason(S()))); }
         const dup = !ed && S().leads.find(x => x.phone === o.phone && x.status !== 'won' && x.status !== 'lost'); if (dup) { toast('هذا الرقم موجود في المتابعة'); showLead(dup.id); return; }
         if (!ed) logA(o, 'أُضيف'); save('leads', o).then(x => { toast('تم الحفظ'); showLead(x.id); });
       };
@@ -61,7 +65,7 @@
     const l = byId('leads', id); if (!l) return; const now = Date.now(), open = l.status !== 'won' && l.status !== 'lost';
     const h = `<div class="row">${pill(l.status === 'won' ? 'won' : l.status === 'lost' ? 'lost' : '', LEADST[l.status])}${R.leadLate(S(), l, now) ? pill('late', 'متأخر') : ''}<span class="grow"></span><span class="mute">المسؤول: ${esc(l.to || '—')}</span></div>
       <dl class="kv" style="margin-top:8px"><dt>العميل</dt><dd>${esc(l.name || '—')} — <span class="num">${esc(l.phone)}</span></dd><dt>القناة</dt><dd>${esc(R.CHANNELS[l.channel] || '')}</dd><dt>المطلوب</dt><dd>${l.branch ? esc(bn(l.branch)) : 'أي فرع'} ${l.type ? '— ' + esc(tn(l.branch, l.type) || '') : ''} ${l.guests ? '— ' + l.guests + ' أشخاص' : ''}</dd>
-      <dt>التواريخ</dt><dd>${l.from ? dmy(l.from) + ' ← ' + dmy(l.to2) : '—'}</dd>${l.quote ? '<dt>العرض</dt><dd class="num">' + m3(l.quote) + '</dd>' : ''}${l.next && open ? '<dt>المتابعة</dt><dd>' + dt(l.next) + '</dd>' : ''}${l.lost ? '<dt>سبب عدم الحجز</dt><dd>' + esc(l.lost) + '</dd>' : ''}${l.note ? '<dt>ملاحظة</dt><dd>' + esc(l.note) + '</dd>' : ''}</dl>
+      ${l.term && l.term !== 'daily' ? '<dt>نوع الإيجار</dt><dd>' + TERMS[l.term] + ' — يبدأ بعد الموسم</dd>' : ''}<dt>التواريخ</dt><dd>${l.from ? dmy(l.from) + ' ← ' + dmy(l.to2) : '—'}</dd>${l.quote ? '<dt>العرض</dt><dd class="num">' + m3(l.quote) + '</dd>' : ''}${l.next && open ? '<dt>المتابعة</dt><dd>' + dt(l.next) + '</dd>' : ''}${l.lost ? '<dt>سبب عدم الحجز</dt><dd>' + esc(l.lost) + '</dd>' : ''}${l.note ? '<dt>ملاحظة</dt><dd>' + esc(l.note) + '</dd>' : ''}</dl>
       <div class="row" style="margin-top:12px"><button class="btn wa" data-a="wa" type="button">واتساب</button><button class="btn" data-a="tel" type="button">اتصال</button>
       ${open ? `<button class="btn" data-a="contacted" type="button">تم التواصل</button><button class="btn pri" data-a="book" type="button">تحويل إلى حجز / عرض سعر</button><button class="btn" data-a="next" type="button">موعد متابعة</button><button class="btn" data-a="move" type="button">تحويل لموظف</button><button class="btn bad" data-a="lost" type="button">لم يحجز</button>` : ''}
       ${l.bookingId ? '<button class="btn" data-a="bk" type="button">فتح الحجز</button>' : ''}<button class="btn" data-a="edit" type="button">تعديل</button></div>
@@ -79,7 +83,7 @@
         $('#mvS', bb).onclick = () => { const n = val(bb, '#mv'); if (!n) return; logA(o, 'حُوّل من ' + (o.to || '—') + ' إلى ' + n); o.to = n; done('تم التحويل'); };
       });
       if (a === 'lost') return modal('سبب عدم الحجز', `<div class="row">${S().settings.lostReasons.map(r => '<button class="btn" data-r="' + esc(r) + '" type="button">' + esc(r) + '</button>').join('')}</div><label class="f" style="margin-top:8px">تفاصيل<input id="lsN"></label>`, bb => {
-        $$('[data-r]', bb).forEach(y => y.onclick = () => { o.status = 'lost'; o.lost = y.dataset.r; o.lostNote = val(bb, '#lsN'); logA(o, 'لم يحجز: ' + o.lost); done('سُجّل السبب'); });
+        $$('[data-r]', bb).forEach(y => y.onclick = () => { if (/شهري|سنوي/.test(y.dataset.r)) { o.term = o.term && o.term !== 'daily' ? o.term : 'monthly'; o.status = 'followup'; o.lost = ''; o.next = new Date(R.afterSeason(S()) + 'T09:00:00').getTime(); logA(o, 'حُوّل إلى مسار الإيجار ' + TERMS[o.term] + ': متابعة ' + dmy(R.afterSeason(S()))); return done('لم يُرفض: حُوّل لمتابعة بعد الموسم'); } o.status = 'lost'; o.lost = y.dataset.r; o.lostNote = val(bb, '#lsN'); logA(o, 'لم يحجز: ' + o.lost); done('سُجّل السبب'); });
       });
     }));
   }
@@ -113,16 +117,16 @@
   A.PAGES.tickets = function (m) {
     const F = A.F.tickets = A.F.tickets || { st: 'open' }, now = Date.now();
     m.innerHTML = `<div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">الشكاوى والطلبات</h2><button class="btn pri" id="nt" type="button">+ شكوى / طلب</button></div>
-      <p class="mute" style="margin-top:0">العاجلة (تكييف، ماء، كهرباء) تتصعد للمدير العام إذا لم تُحل خلال ${S().settings.escalateHours} ساعات أو قبل نهاية اليوم. غير العاجلة بعد 24 ساعة.</p>
+      <p class="mute" style="margin-top:0">العاجلة (تكييف، ماء، كهرباء) وشكاوى الدفع: تنبيه للمشرف بعد ${S().settings.escSupHours} ساعة، وتصعيد للمدير العام بعد ${S().settings.escalateHours} ساعات. غير العاجلة: المشرف بعد 8 ساعات والمدير بعد 24 ساعة.</p>
       <div class="card"><div class="grid3"><label class="f">الحالة<select id="tS">${opt([['open', 'المفتوحة'], ['esc', 'المتصعدة'], ['resolved', 'تم الحل'], ['all', 'الكل']], F.st)}</select></label><label class="f">الفرع<select id="tB">${branchOpts(F.b || '', 'كل الفروع')}</select></label><label class="f">التصنيف<select id="tC">${opt(S().settings.complaintCats.map(c => c.n), F.c || '', 'الكل')}</select></label></div></div><div id="tl"></div>`;
     const list = () => {
       const L = S().tickets.filter(x => {
         const open = x.status === 'open' || x.status === 'progress';
-        if (F.st === 'open' && !open) return false; if (F.st === 'esc' && !R.escalated(S(), x, now)) return false; if (F.st === 'resolved' && open) return false;
+        if (F.st === 'open' && !open) return false; if (F.st === 'esc' && !R.escLevel(S(), x, now)) return false; if (F.st === 'resolved' && open) return false;
         if (F.b && x.branch !== F.b) return false; if (F.c && x.cat !== F.c) return false;
         if (A.ROLE === 'rcp' && A.USER.branch && x.branch && x.branch !== A.USER.branch) return false; return true;
-      }).sort((a, b) => (R.escalated(S(), b, now) - R.escalated(S(), a, now)) || (b.urgent - a.urgent) || (a.at - b.at));
-      $('#tl').innerHTML = L.length ? table(L, x => [x.code, pill(x.urgent ? 'urgent' : '', x.cat) + (R.escalated(S(), x, now) ? ' ' + pill('late', 'متصعدة للمدير') : ''), (x.name || '') + ' <span class="mute num">' + esc(x.phone || '') + '</span>', bn(x.branch) + (x.unit ? ' — ' + x.unit : ''), x.desc || '', pill(x.status === 'resolved' || x.status === 'closed' ? 'resolved' : '', TKST[x.status]), x.to || '', ago(x.at)].map((c, i) => i === 2 ? '<span>' + c + '</span>' : c), ['الرقم', 'التصنيف', 'العميل', 'الفرع', 'الوصف', 'الحالة', 'عند', 'منذ'], 1, 'tickets') : '<div class="empty">لا توجد شكاوى بهذا الفلتر</div>';
+      }).sort((a, b) => (R.escLevel(S(), b, now) - R.escLevel(S(), a, now)) || (b.urgent - a.urgent) || (a.at - b.at));
+      $('#tl').innerHTML = L.length ? table(L, x => [x.code, pill(x.urgent ? 'urgent' : '', x.cat) + (R.escLevel(S(), x, now) ? ' ' + pill('late', R.escLevel(S(), x, now) === 2 ? 'متصعدة للمدير' : 'تنتظر المشرف') : ''), (x.name || '') + ' <span class="mute num">' + esc(x.phone || '') + '</span>', bn(x.branch) + (x.unit ? ' — ' + x.unit : ''), x.desc || '', pill(x.status === 'resolved' || x.status === 'closed' ? 'resolved' : '', TKST[x.status]), x.to || '', ago(x.at)].map((c, i) => i === 2 ? '<span>' + c + '</span>' : c), ['الرقم', 'التصنيف', 'العميل', 'الفرع', 'الوصف', 'الحالة', 'عند', 'منذ'], 1, 'tickets') : '<div class="empty">لا توجد شكاوى بهذا الفلتر</div>';
       bindRows($('#tl'));
     };
     list();
@@ -150,7 +154,7 @@
   function showTicket(id) {
     const x = byId('tickets', id); if (!x) return; const now = Date.now(), open = x.status === 'open' || x.status === 'progress';
     const share = `🛠️ ${x.urgent ? 'عاجل — ' : ''}${x.cat}\nالفرع: ${bn(x.branch)}${x.unit ? ' — وحدة ' + x.unit : ''}\nالعميل: ${x.name || ''} ${x.phone || ''}\nالوصف: ${x.desc}\nرقم الشكوى: ${x.code}`;
-    modal('الشكوى ' + x.code, `<div class="row">${pill(x.urgent ? 'urgent' : '', x.cat)}${pill(open ? '' : 'resolved', TKST[x.status])}${R.escalated(S(), x, now) ? pill('late', 'متصعدة للمدير العام') : ''}<span class="grow"></span><span class="mute">عند: ${esc(x.to || '')}</span></div>
+    modal('الشكوى ' + x.code, `<div class="row">${pill(x.urgent ? 'urgent' : '', x.cat)}${pill(open ? '' : 'resolved', TKST[x.status])}${R.escLevel(S(), x, now) ? pill('late', R.escLevel(S(), x, now) === 2 ? 'متصعدة للمدير العام' : 'تنتظر المشرف') : ''}<span class="grow"></span><span class="mute">عند: ${esc(x.to || '')}</span></div>
       <dl class="kv" style="margin-top:8px"><dt>العميل</dt><dd>${esc(x.name || '')} <span class="num">${esc(x.phone || '')}</span></dd><dt>الفرع</dt><dd>${esc(bn(x.branch))}${x.unit ? ' — ' + esc(x.unit) : ''}</dd>${x.bcode ? '<dt>الحجز</dt><dd>' + esc(x.bcode) + '</dd>' : ''}<dt>الوصف</dt><dd>${esc(x.desc)}</dd>${x.res ? '<dt>الحل</dt><dd>' + esc(x.res) + '</dd>' : ''}${x.done ? '<dt>مدة الحل</dt><dd>' + Math.round((x.done - x.at) / 36e5 * 10) / 10 + ' ساعة</dd>' : ''}</dl>
       <div class="row" style="margin-top:12px">${x.phone ? '<button class="btn wa" data-a="wa" type="button">رد على العميل</button>' : ''}<button class="btn" data-a="share" type="button">إرسال للمشرف / الصيانة</button>
       ${open ? '<button class="btn" data-a="prog" type="button">قيد المعالجة</button><button class="btn" data-a="to" type="button">تحويل</button><button class="btn pri" data-a="res" type="button">تم الحل</button>' : ''}${x.status === 'resolved' ? '<button class="btn" data-a="close" type="button">إغلاق بعد تأكيد العميل</button><button class="btn bad" data-a="reopen" type="button">إعادة فتح</button>' : ''}<button class="btn" data-a="edit" type="button">تعديل</button></div>
@@ -171,7 +175,7 @@
   /* ======================= صندوق واتساب ======================= */
   const QUICK = [
     ['السعر والتوفر', 'أهلاً بك في نسائم صلالة 🌿 حتى أعطيك السعر والتوفر بدقة، تكرّم اكتب: تاريخ الوصول، تاريخ المغادرة، عدد الأشخاص، والفرع الذي تفضله إن وُجد.'],
-    ['الإيجار الشهري والسنوي', 'شكراً لتواصلك. في موسم الخريف الإيجار عندنا يومي فقط. للإيجار الشهري خارج الموسم يسعدنا نرسل لك الخيارات المتاحة.'],
+    ['الإيجار الشهري والسنوي', 'شكراً لتواصلك 🌿 نوفر الإيجار الشهري بعد انتهاء الموسم، وسجّلنا طلبك لدينا. تكرّم زوّدنا بتاريخ البدء المناسب والمدة وعدد الأشخاص، وسنرسل لك الخيارات والأسعار قبل الموعد.'],
     ['الثقة والدفع', 'نحن شركة العالمية السعيدة المتحدة (سجل تجاري 1428061) ونعمل باسم نسائم صلالة. الدفع يتم عبر رابط الدفع الرسمي فقط، وبعده يصلك تأكيد الحجز برمز خاص. يمكنك التأكد من أرقامنا في موقعنا nassayem.com.'],
     ['الصور الحقيقية', 'الصور من بناياتنا الفعلية، ونقدر نرسل لك الآن فيديو حديثاً للوحدة نفسها.'],
     ['مكالمة فائتة', 'فاتتنا مكالمتك ونعتذر. كيف نقدر نخدمك؟ اكتب لنا هنا وسنرد مباشرة.'],
@@ -218,7 +222,7 @@
       $('#snd').onclick = () => { const t = $('#tx').value.trim(); if (!t) return; wa(c.phone, t); const o = clone(c); o.msgs.push({ f: 'a', t, at: Date.now(), by: A.USER.name }); o.at = Date.now(); o.status = 'waiting'; if (!o.to) o.to = A.USER.name; save('convs', o).then(() => { thread(); list(); }); };
       $$('[data-x]', m).forEach(b => b.onclick = () => {
         const a = b.dataset.x, o = clone(c), last = c.msgs.filter(x => x.f === 'c').map(x => x.t).join(' / ');
-        if (a === 'lead') return leadForm({ phone: c.phone, name: c.name, channel: c.num === 'bot' ? 'chatbot' : 'whatsapp', note: last.slice(0, 300) });
+        if (a === 'lead') return leadForm({ phone: c.phone, name: c.name, channel: c.num === 'bot' ? 'chatbot' : 'whatsapp', note: last.slice(0, 300), term: /شهري|سنوي|monthly|yearly|month/i.test(last) ? 'monthly' : 'daily' });
         if (a === 'book') return A.bookingForm({ phone: c.phone, name: c.name, channel: c.num === 'bot' ? 'chatbot' : 'whatsapp' });
         if (a === 'tk') { const k = findBooking(c.phone); return ticketForm({ phone: c.phone, name: c.name, src: 'whatsapp', desc: last.slice(0, 300), bcode: k && k.code, branch: k ? k.branch : (R.branch(S(), c.num) ? c.num : ''), unit: k && k.unit }); }
         if (a === 'wait' || a === 'close') { o.status = a === 'wait' ? 'waiting' : 'closed'; return save('convs', o).then(() => { thread(); list(); }); }
@@ -308,14 +312,19 @@
     leads.forEach(l => { const n = l.to || l.by; if (!n || n === 'تجريبي') return; st(n).l++; if (l.status === 'won') st(n).w++; if (l.first) st(n).fr.push((l.first - l.at) / 6e4); });
     if (!F.b) s.calls.filter(inMs).forEach(c => { const n = c.by || c.doneBy; if (n && n !== 'تجريبي') st(n).c++; });
     const rv = s.reviews.filter(x => inMs(x) && inB(x)), rAvg = rv.length ? rv.reduce((a, x) => a + (+x.score || 0), 0) / rv.length : 0;
-    const chLeads = {}; leads.forEach(l => { const c = chLeads[l.channel] || (chLeads[l.channel] = [0, 0]); c[0]++; if (l.status === 'won') c[1]++; });
+    const src = {}, sc = c => src[c || '—'] || (src[c || '—'] = { l: 0, w: 0, b: 0, ok: 0, x: 0 }), adm = {};
+    leads.forEach(l => { const c = sc(l.channel); c.l++; if (l.status === 'won') c.w++; });
+    s.bookings.filter(k => inMs(k) && inB(k)).forEach(k => { const c = sc(k.channel), good = ['confirmed', 'in', 'out'].indexOf(k.status) >= 0, bad = ['cancelled', 'noshow', 'expired'].indexOf(k.status) >= 0; c.b++; if (good) c.ok++; if (bad) c.x++; if (k.ad) { const a = adm[k.ad] || (adm[k.ad] = { b: 0, ok: 0, x: 0 }); a.b++; if (good) a.ok++; if (bad) a.x++; } });
+    const mo = leads.filter(l => l.term && l.term !== 'daily'), moW = mo.filter(l => l.status === 'won').length;
+    const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+    const srcCard = '<div class="card" style="grid-column:1/-1"><h3 style="margin-top:0">أداء مصادر الحجز</h3>' + (Object.keys(src).length ? '<div class="tw"><table><thead><tr><th>المصدر</th><th>استفسارات</th><th>حجزوا</th><th>التحويل</th><th>حجوزات أُنشئت</th><th>مؤكدة</th><th>ألغيت / لم تُدفع</th><th>نسبة الإلغاء</th></tr></thead><tbody>' + Object.entries(src).sort((a, b) => b[1].b - a[1].b).map(([c, v]) => `<tr><td>${esc(R.CHANNELS[c] || c)}</td><td>${v.l}</td><td>${v.w}</td><td>${pc(v.w, v.l)}</td><td>${v.b}</td><td>${v.ok}</td><td>${v.x}</td><td>${pc(v.x, v.b)}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="empty">لا يوجد</div>') + (Object.keys(adm).length ? '<h3>حسب الإعلان / الحملة</h3><div class="tw"><table><thead><tr><th>الإعلان</th><th>حجوزات</th><th>مؤكدة</th><th>ألغيت / لم تُدفع</th></tr></thead><tbody>' + Object.entries(adm).sort((a, b) => b[1].b - a[1].b).map(([c, v]) => `<tr><td>${esc(c)}</td><td>${v.b}</td><td>${v.ok}</td><td>${v.x}</td></tr>`).join('') + '</tbody></table></div>' : '') + `<p class="mute">طلبات الإيجار الشهري والسنوي في الفترة: ${mo.length} — تحوّل منها لحجز: ${moW}</p></div>`;
     m.innerHTML = `<div class="row noprint" style="margin-bottom:10px"><h2 class="grow" style="margin:0">التقارير</h2><select id="rB" style="width:auto">${branchOpts(F.b || '', 'كل الفروع')}</select><label class="f" style="flex-direction:row;align-items:center;gap:6px">من<input type="date" id="rF" value="${from}" style="width:auto"></label><label class="f" style="flex-direction:row;align-items:center;gap:6px">إلى<input type="date" id="rT" value="${to}" style="width:auto"></label><button class="btn" id="rP" type="button">طباعة</button></div>
       <div class="report"><div class="rhead"><b>تقرير الحجوزات وخدمة العملاء — ${esc(F.b ? bn(F.b) : 'كل الفروع')}</b><span>الفترة: ${dmy(from)} إلى ${dmy(to)}</span></div>
       <div class="kpis"><div class="kpi"><b class="num">${totCap ? Math.round(totUsed / totCap * 100) : 0}%</b><span>الإشغال (${totUsed} من ${totCap} ليلة)</span></div><div class="kpi"><b class="num">${m3(revT)}</b><span>إيراد ليالي الفترة (ر.ع)</span></div><div class="kpi"><b class="num">${m3(payT)}</b><span>المحصّل في الفترة</span></div><div class="kpi ${recv.length ? 'warn' : ''}"><b class="num">${m3(recv.reduce((a, k) => a + R.due(k), 0))}</b><span>مديونية العملاء (${recv.length})</span></div><div class="kpi"><b class="num">${leads.length ? Math.round(leads.filter(l => l.status === 'won').length / leads.length * 100) : 0}%</b><span>تحويل الاستفسارات لحجوزات (${leads.length})</span></div><div class="kpi"><b class="num">${rAvg ? rAvg.toFixed(1) : '—'}</b><span>متوسط التقييم من 5 (${rv.length})</span></div></div>
       <div class="grid2">${F.b ? '' : `<div class="card"><h3 style="margin-top:0">الإشغال حسب الفرع</h3>${bars(occ.map(x => [x[0], x[1]]), v => v + '%')}</div><div class="card"><h3 style="margin-top:0">الإيراد حسب الفرع (ر.ع)</h3>${bars(BR.map(b => [b.n, R.r3(rev[b.id] || 0)]), m3)}</div>`}
       <div class="card"><h3 style="margin-top:0">الإيراد حسب القناة</h3>${bars(Object.keys(ch).map(c => [R.CHANNELS[c] || c, R.r3(ch[c])]), m3)}</div><div class="card"><h3 style="margin-top:0">المحصّل حسب طريقة الدفع</h3>${bars(Object.keys(pays).map(p => [(A.PM.find(x => x[0] === p) || [, p])[1], R.r3(pays[p])]), m3)}</div>
       <div class="card"><h3 style="margin-top:0">لماذا لم يحجزوا؟</h3>${Object.keys(lost).length ? bars(Object.entries(lost).sort((a, b) => b[1] - a[1])) : '<div class="empty">لا يوجد</div>'}</div><div class="card"><h3 style="margin-top:0">الشكاوى حسب التصنيف</h3>${Object.keys(cats).length ? bars(Object.entries(cats).sort((a, b) => b[1] - a[1])) : '<div class="empty">لا يوجد</div>'}<p class="mute">متوسط وقت الحل: ${avgRes ? avgRes.toFixed(1) + ' ساعة' : '—'} — المتصعدة: ${tks.filter(x => R.escalated(s, x, now) || x.escalated).length}</p></div>
-      <div class="card"><h3 style="margin-top:0">الإلغاء وعدم الحضور</h3><dl class="kv"><dt>ملغى</dt><dd>${canc.cancelled}</dd><dt>لم يحضر</dt><dd>${canc.noshow}</dd><dt>انتهت مهلة العربون</dt><dd>${canc.expired}</dd></dl></div><div class="card"><h3 style="margin-top:0">التحويل حسب القناة</h3>${Object.keys(chLeads).length ? '<div class="tw"><table><thead><tr><th>القناة</th><th>استفسارات</th><th>حجزوا</th><th>النسبة</th></tr></thead><tbody>' + Object.entries(chLeads).map(([c, v]) => `<tr><td>${esc(R.CHANNELS[c] || c)}</td><td>${v[0]}</td><td>${v[1]}</td><td>${Math.round(v[1] / v[0] * 100)}%</td></tr>`).join('') + '</tbody></table></div>' : '<div class="empty">لا يوجد</div>'}</div></div>
+      <div class="card"><h3 style="margin-top:0">الإلغاء وعدم الحضور</h3><dl class="kv"><dt>ملغى</dt><dd>${canc.cancelled}</dd><dt>لم يحضر</dt><dd>${canc.noshow}</dd><dt>انتهت مهلة العربون</dt><dd>${canc.expired}</dd></dl></div></div>${srcCard}
       <div class="card"><h3 style="margin-top:0">أداء الموظفين</h3>${Object.keys(staff).length ? '<div class="tw"><table><thead><tr><th>الموظف</th><th>حجوزات أنشأها</th><th>عملاء محتملون</th><th>حجزوا</th><th>نسبة التحويل</th><th>متوسط أول رد</th><th>مكالمات</th></tr></thead><tbody>' + Object.entries(staff).map(([n, v]) => `<tr><td>${esc(n)}</td><td>${v.b}</td><td>${v.l}</td><td>${v.w}</td><td>${v.l ? Math.round(v.w / v.l * 100) + '%' : '—'}</td><td>${v.fr.length ? Math.round(v.fr.reduce((a, x) => a + x, 0) / v.fr.length) + ' دقيقة' : '—'}</td><td>${v.c}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="empty">تظهر هنا عند استخدام النظام بأسماء الموظفين</div>'}${F.b ? '<p class="mute">المكالمات لا ترتبط بفرع، لذلك تظهر فقط في تقرير كل الفروع.</p>' : ''}</div></div>`;
     $('#rF').onchange = e => { F.from = e.target.value; render(); }; $('#rT').onchange = e => { F.to = e.target.value; render(); }; $('#rP').onclick = () => print(); $('#rB').onchange = e => { F.b = e.target.value; render(); };
   };
@@ -331,15 +340,18 @@
     if (F.tab === 'rules') {
       const L = st.loyalty;
       p.innerHTML = `<div class="grid3"><label class="f">نسبة العربون %<input id="s1" type="number" value="${st.depositPct}"></label><label class="f">مهلة دفع العربون (ساعة)<input id="s2" type="number" value="${st.holdHours}"></label><label class="f">تذكير العميل قبل انتهاء المهلة (ساعة)<input id="s3" type="number" value="${st.remindBeforeHoldEnd}"></label>
-        <label class="f">تصعيد الشكوى العاجلة بعد (ساعة)<input id="s4" type="number" value="${st.escalateHours}"></label><label class="f">العميل الجديد يتأخر بعد (دقيقة)<input id="s5" type="number" value="${st.leadSlaMin}"></label><span></span>
+        <label class="f">تنبيه المشرف بعد (ساعة)<input id="s11" type="number" value="${st.escSupHours}"></label><label class="f">تصعيد للمدير العام بعد (ساعة)<input id="s4" type="number" value="${st.escalateHours}"></label><label class="f">العميل الجديد يتأخر بعد (دقيقة)<input id="s5" type="number" value="${st.leadSlaMin}"></label>
+        <label class="f">تذكير الدفع الأول بعد (ساعة)<input id="s12" type="number" value="${st.remind1H}"></label><label class="f">تذكير الدفع الثاني بعد (ساعة)<input id="s13" type="number" value="${st.remind2H}"></label><label class="f">إلغاء مجاني خلال (ساعة من الحجز)<input id="s14" type="number" value="${st.cancelGraceHours}"></label>
         <label class="f">بداية الموسم<input id="s6" type="date" value="${st.season.from || ''}"></label><label class="f">نهاية الموسم<input id="s7" type="date" value="${st.season.to || ''}"></label><span></span>
         <label class="f">نقاط لكل ليلة<input id="l1" type="number" step="0.1" value="${L.pointPerNight}"></label><label class="f">قيمة النقطة (ر.ع)<input id="l2" type="number" step="0.001" value="${L.pointValue}"></label><label class="f">كاش باك الإحالة لكل ليلة (ر.ع)<input id="l3" type="number" step="0.001" value="${L.referralPerNight}"></label><label class="f">عمولة السمسار %<input id="l4" type="number" value="${L.brokerPct}"></label></div>
+        <label class="f" style="margin-top:8px">سياسة الإلغاء: سطر لكل مرحلة بصيغة «عدد الأيام قبل الوصول = نسبة الخصم %» (مثال 3=25 تعني من 3 أيام فأكثر خصم 25%)<textarea id="s15" dir="ltr" style="min-height:90px">${esc((st.cancelPolicy || []).map(x => x.d + '=' + x.p).join('\n'))}</textarea></label>
         <label class="f" style="margin-top:8px">رابط الدفع (استخدم {amount} للمبلغ و {code} لرمز الحجز)<input id="s8" dir="ltr" value="${esc(st.payLink)}" placeholder="https://..."></label>
         <label class="f" style="margin-top:8px">أسباب عدم الحجز (سطر لكل سبب)<textarea id="s9">${esc(st.lostReasons.join('\n'))}</textarea></label>
         <label class="f" style="margin-top:8px">تصنيفات الشكاوى (سطر لكل تصنيف، أضف * للعاجلة)<textarea id="s10">${esc(st.complaintCats.map(c => c.n + (c.urgent ? ' *' : '')).join('\n'))}</textarea></label>
         <div class="row" style="margin-top:12px"><button class="btn pri" id="sv" type="button">حفظ</button></div>`;
       $('#sv').onclick = () => {
-        Object.assign(st, { depositPct: +val(p, '#s1'), holdHours: +val(p, '#s2'), remindBeforeHoldEnd: +val(p, '#s3'), escalateHours: +val(p, '#s4'), leadSlaMin: +val(p, '#s5'), season: { from: val(p, '#s6'), to: val(p, '#s7') }, payLink: val(p, '#s8'),
+        Object.assign(st, { depositPct: +val(p, '#s1'), holdHours: +val(p, '#s2'), remindBeforeHoldEnd: +val(p, '#s3'), escalateHours: +val(p, '#s4'), leadSlaMin: +val(p, '#s5'), escSupHours: +val(p, '#s11') || 1, remind1H: +val(p, '#s12') || 1, remind2H: +val(p, '#s13') || 6, cancelGraceHours: +val(p, '#s14') || 0,
+          cancelPolicy: val(p, '#s15').split('\n').map(x => x.trim().split(/[=:]/)).filter(x => x.length === 2 && x[0] !== '' && x[1] !== '' && !isNaN(x[0]) && !isNaN(x[1])).map(x => ({ d: +x[0], p: +x[1] })).sort((a, b) => b.d - a.d), season: { from: val(p, '#s6'), to: val(p, '#s7') }, payLink: val(p, '#s8'),
           lostReasons: val(p, '#s9').split('\n').map(x => x.trim()).filter(Boolean), complaintCats: val(p, '#s10').split('\n').map(x => x.trim()).filter(Boolean).map(x => ({ n: x.replace(/\s*\*$/, ''), urgent: /\*$/.test(x) })) });
         st.loyalty = { pointPerNight: +val(p, '#l1'), pointValue: +val(p, '#l2'), referralPerNight: +val(p, '#l3'), brokerPct: +val(p, '#l4') }; commit();
       };

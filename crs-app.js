@@ -84,8 +84,10 @@ window.CRSApp = (function () {
   function reviewUrl(k) { return new URL('book.html?r=' + encodeURIComponent(k.code), location.href).href; }
   const SIGN = () => (A.S.settings.company.name || 'نسائم صلالة') + ' — ' + (A.S.settings.company.slogan || '');
   const MSG = {
-    hold: { n: 'استلام الحجز ورابط العربون', f: k => `أهلاً ${k.name}،\nتم حجز ${tn(k.branch, k.type)} لك مؤقتاً في فرع ${bn(k.branch)}.\nالوصول: ${dmy(k.from)} | المغادرة: ${dmy(k.to)} (${R.nn(k.from, k.to)} ليلة)\nالإجمالي: ${m3(k.total)} ر.ع\nلتثبيت الحجز ادفع العربون ${m3(k.dep)} ر.ع عبر الرابط الرسمي:\n${payUrl(k)}\nتنتهي المهلة ${dt(k.holdUntil)}، وبعدها يُلغى الحجز تلقائياً.\nرمز الحجز: ${k.code}\n${SIGN()}` },
-    remind: { n: 'تذكير قبل انتهاء المهلة', f: k => `أهلاً ${k.name}، نذكّرك أن حجزك ${k.code} في فرع ${bn(k.branch)} ما زال بانتظار العربون ${m3(k.dep)} ر.ع.\nتنتهي المهلة ${dt(k.holdUntil)}.\nرابط الدفع: ${payUrl(k)}\nإذا احتجت أي مساعدة نحن في الخدمة.` },
+    hold: { n: 'استلام الحجز ورابط العربون', f: k => `أهلاً ${k.name}،\nتم حجز ${tn(k.branch, k.type)} لك مؤقتاً في فرع ${bn(k.branch)}.\nالوصول: ${dmy(k.from)} | المغادرة: ${dmy(k.to)} (${R.nn(k.from, k.to)} ليلة)\nالإجمالي: ${m3(k.total)} ر.ع\nلتثبيت الحجز ادفع العربون ${m3(k.dep)} ر.ع عبر الرابط الرسمي:\n${payUrl(k)}\nتنتهي المهلة ${dt(k.holdUntil)}، وبعدها يُلغى الحجز تلقائياً.\n${R.policyText(A.S)}\nرمز الحجز: ${k.code}\n${SIGN()}` },
+    rem1: { n: 'تذكير الدفع الأول', f: k => `أهلاً ${k.name}، حجزك ${k.code} في فرع ${bn(k.branch)} محجوز لك مؤقتاً.\nلتأكيده ادفع العربون ${m3(k.dep)} ر.ع عبر الرابط:\n${payUrl(k)}\nأي استفسار نحن بالخدمة.` },
+    rem2: { n: 'تذكير الدفع الثاني', f: k => `أهلاً ${k.name}، ما زالت الوحدة محجوزة لك حتى ${dt(k.holdUntil)} وبعدها تُفتح لغيرك.\nالعربون ${m3(k.dep)} ر.ع — رابط الدفع:\n${payUrl(k)}\nإذا تحتاج تعديل التواريخ أو لديك سؤال اكتب لنا.` },
+    remind: { n: 'التذكير الأخير قبل انتهاء المهلة', f: k => `أهلاً ${k.name}، نذكّرك أن حجزك ${k.code} في فرع ${bn(k.branch)} ما زال بانتظار العربون ${m3(k.dep)} ر.ع.\nتنتهي المهلة ${dt(k.holdUntil)}.\nرابط الدفع: ${payUrl(k)}\nإذا احتجت أي مساعدة نحن في الخدمة.` },
     confirm: { n: 'تأكيد الحجز', f: k => `أهلاً ${k.name}، تم تأكيد حجزك ✅\nرمز الحجز: ${k.code}\nالفرع: ${bn(k.branch)} — ${tn(k.branch, k.type)}\nالوصول: ${dmy(k.from)} | المغادرة: ${dmy(k.to)}\nالمدفوع: ${m3(R.paid(k))} ر.ع | المتبقي عند الوصول: ${m3(R.due(k))} ر.ع\nعند الوصول تُطلب الهوية أو الجواز لتوقيع العقد.\n${SIGN()}` },
     loc: { n: 'الموقع قبل الوصول', f: k => { const B = R.branch(A.S, k.branch) || {}; return `أهلاً ${k.name}، نتشرف باستقبالك ${k.from === R.today() ? 'اليوم' : 'غداً'} في فرع ${bn(k.branch)}.\nالموقع: ${B.map || '[رابط الموقع]'}\nرقم الفرع: ${B.phone || A.S.settings.company.phone}\nرمز الحجز: ${k.code}\nنتمنى لك رحلة آمنة.`; } },
     review: { n: 'طلب التقييم', f: k => `أهلاً ${k.name}، شكراً لإقامتك في نسائم صلالة — فرع ${bn(k.branch)}.\nرأيك يهمنا، قيّم إقامتك في دقيقة:\n${reviewUrl(k)}\nنتمنى نراك مرة ثانية 🌿` }
@@ -109,7 +111,7 @@ window.CRSApp = (function () {
       inbox: S.convs.reduce((a, c) => a + (c.status !== 'closed' && c.unread ? 1 : 0), 0),
       leads: S.leads.filter(l => R.leadLate(S, l, now)).length,
       calls: S.calls.filter(c => c.res === 'missed' && !c.done).length,
-      tickets: S.tickets.filter(x => R.escalated(S, x, now)).length,
+      tickets: S.tickets.filter(x => R.escLevel(S, x, now) > 0).length,
       outbox: outbox().length,
       today: S.bookings.filter(k => (k.approval === 'pending' || k.depDecision === 'pending')).length * (A.ROLE === 'gm' ? 1 : 0)
     };
@@ -163,9 +165,9 @@ window.CRSApp = (function () {
     const add = (lvl, icn, txt, p, f, id, kind) => todo.push({ lvl, icn, txt, p, f, id, kind });
     if (act('approve')) {
       B.filter(k => k.approval === 'pending').forEach(k => add(0, 'alert', `اعتماد سعر ${k.name}: ${m3(k.total)} أقل من الحد الأدنى ${m3(k.minTotal)}`, null, null, k.id));
-      B.filter(k => k.depDecision === 'pending').forEach(k => add(0, 'alert', `قرار عربون ${k.name} (${m3(R.paid(k))} ر.ع) — ${R.STATUS[k.status]}`, null, null, k.id));
+      B.filter(k => k.depDecision === 'pending').forEach(k => add(0, 'alert', `قرار عربون ${k.name} (${m3(R.paid(k))} ر.ع) — ${R.STATUS[k.status]}${k.cancelCalc ? ' — المسترد المقترح ' + m3(k.cancelCalc.refund) + ' ر.ع' : ''}`, null, null, k.id));
     }
-    S.tickets.filter(x => R.escalated(S, x, now)).forEach(x => add(0, 'tickets', `شكوى متصعدة: ${x.cat} — ${bn(x.branch)}${x.unit ? ' ' + x.unit : ''}`, null, null, x.id, 'tickets'));
+    S.tickets.forEach(x => { const lv = R.escLevel(S, x, now); if (lv) add(lv === 2 ? 0 : 1, 'tickets', `${lv === 2 ? 'شكوى متصعدة للمدير العام' : 'شكوى تنتظر المشرف'}: ${x.cat} — ${bn(x.branch)}${x.unit ? ' ' + x.unit : ''} (منذ ${ago(x.at)})`, null, null, x.id, 'tickets'); });
     holds.filter(k => k.holdUntil - now < 6 * 36e5).forEach(k => add(1, 'clock', `عربون ${k.name} ينتهي خلال ${left(k.holdUntil)}`, null, null, k.id));
     S.leads.filter(l => R.leadLate(S, l, now)).forEach(l => add(1, 'leads', `متابعة متأخرة: ${l.name || l.phone}`, null, null, l.id, 'leads'));
     S.calls.filter(c => c.res === 'missed' && !c.done).forEach(c => add(1, 'calls', `مكالمة فائتة ${ago(c.at)}: ${c.name || c.phone}`, 'calls'));
@@ -295,11 +297,11 @@ window.CRSApp = (function () {
 
   /* نموذج الحجز: جديد أو تعديل */
   function bookingForm(pre, editId) {
-    const S = A.S, ed = editId ? clone(byId('bookings', editId)) : null, k = ed || Object.assign({ channel: 'whatsapp', guests: 2, from: R.today(), to: R.add(R.today(), 1) }, pre);
+    const S = A.S, ed = editId ? clone(byId('bookings', editId)) : null, k = ed || Object.assign({ channel: '', guests: 2, from: R.today(), to: R.add(R.today(), 1) }, pre);
     if (!k.branch) k.branch = (S.settings.branches[0] || {}).id; if (!k.type) k.type = ((R.branch(S, k.branch) || { types: [{}] }).types[0] || {}).id;
     const refs = [['', 'لا يوجد'], ['friend', 'إحالة من عميل سابق'], ['broker', 'سمسار / وسيط'], ['agency', 'مكتب سفريات'], ['corporate', 'شركة / جهة']];
     const html = `<div class="grid3"><label class="f">اسم العميل *<input id="bN" value="${esc(k.name || '')}"></label><label class="f">رقم الجوال (واتساب) *<input id="bP" inputmode="tel" value="${esc(k.phone || '')}" placeholder="9XXXXXXX"></label><label class="f">الجنسية<input id="bNat" value="${esc(k.nat || '')}"></label>
-      <label class="f">عدد الأشخاص<input id="bG" type="number" min="1" value="${k.guests || 2}"></label><label class="f">القناة<select id="bC">${opt(Object.entries(R.CHANNELS), k.channel)}</select></label><label class="f" id="otaW">رقم حجز Booking.com<input id="bOta" value="${esc(k.ota || '')}"></label>
+      <label class="f">عدد الأشخاص<input id="bG" type="number" min="1" value="${k.guests || 2}"></label><label class="f">مصدر الحجز *<select id="bC">${opt(Object.entries(R.CHANNELS), k.channel, 'اختر المصدر')}</select></label><label class="f" id="otaW">رقم حجز Booking.com<input id="bOta" value="${esc(k.ota || '')}"></label><label class="f">الإعلان / الحملة<input id="bAd" value="${esc(k.ad || '')}" placeholder="اختياري"></label>
       <label class="f">الفرع *<select id="bB">${branchOpts(k.branch)}</select></label><label class="f">نوع الوحدة *<select id="bT">${typeOpts(k.branch, k.type)}</select></label><span></span>
       <label class="f">الوصول *<input type="date" id="bF" value="${k.from}"></label><label class="f">المغادرة *<input type="date" id="bTo" value="${k.to}"></label><label class="f">الإجمالي المتفق عليه (ر.ع)<input id="bTot" type="number" step="0.001" value="${ed ? ed.total : ''}"></label>
       <label class="f">مصدر الإحالة<select id="bRT">${opt(refs, k.refType || '')}</select></label><label class="f">رقم/اسم المُحيل<input id="bR" value="${esc(k.ref || '')}"></label><span></span></div>
@@ -335,8 +337,9 @@ window.CRSApp = (function () {
       $('#bQW', b).onclick = () => { if (!q || q.err) { toast('لا يوجد سعر لهذه الفترة'); return; } const d = draft(); if (!d.phone) { toast('اكتب رقم العميل'); return; } wa(d.phone, quoteText(d, q, +$('#bTot', b).value || q.sub)); if (pre.leadId) markLead(pre.leadId, 'quoted', +$('#bTot', b).value || q.sub); };
       $('#bSave', b).onclick = () => {
         const o = ed || { code: R.code('NS', Date.now()), pays: [], log: [], status: 'hold' };
-        Object.assign(o, draft(), { nat: val(b, '#bNat'), guests: +val(b, '#bG') || 1, channel: val(b, '#bC'), ota: val(b, '#bOta'), refType: val(b, '#bRT'), ref: val(b, '#bR'), note: val(b, '#bNote') });
+        Object.assign(o, draft(), { nat: val(b, '#bNat'), guests: +val(b, '#bG') || 1, channel: val(b, '#bC'), ad: val(b, '#bAd'), ota: val(b, '#bOta'), refType: val(b, '#bRT'), ref: val(b, '#bR'), note: val(b, '#bNote') });
         o.phone = R.normPhone(o.phone);
+        if (!o.channel) { toast('اختر مصدر الحجز'); return; }
         const tot = +$('#bTot', b).value; if (!(tot > 0)) { toast('أدخل الإجمالي'); return; }
         o.sub = q && !q.err ? q.sub : tot; o.minTotal = q && !q.err ? q.min : tot; o.total = R.r3(tot); o.dep = R.deposit(S, o.total);
         if (o.total < o.minTotal - 0.0005) { if (o.approval !== 'approved' || (ed && ed.total !== o.total)) o.approval = 'pending'; } else if (o.approval === 'pending') delete o.approval;
@@ -363,7 +366,7 @@ window.CRSApp = (function () {
       <dl class="kv">${kv('العميل', esc(k.name) + (k.nat ? ' — ' + esc(k.nat) : ''))}${kv('الجوال', '<span class="num">' + esc(k.phone) + '</span> <button class="btn sm wa" id="kWa" type="button">واتساب</button> <button class="btn sm" id="kTel" type="button">اتصال</button>')}
       ${kv('الفرع', esc(bn(k.branch)) + ' — ' + esc(tn(k.branch, k.type)) + (k.unit ? ' — وحدة <b>' + esc(k.unit) + '</b>' : ''))}${kv('التواريخ', dmy(k.from) + ' ← ' + dmy(k.to) + ' (' + R.nn(k.from, k.to) + ' ليلة) — ' + (k.guests || '') + ' أشخاص')}
       ${kv('القناة', esc(R.CHANNELS[k.channel] || '') + (k.ota ? ' — رقم Booking: ' + esc(k.ota) : '') + (k.ref ? ' — إحالة: ' + esc(k.ref) : ''))}
-      ${k.idDone ? kv('الهوية', 'تم التصوير' + (k.idNo ? ' — ' + esc(k.idNo) : '')) : ''}${k.contract ? kv('العقد', 'موقّع' + (k.contractNo ? ' — ' + esc(k.contractNo) : '')) : ''}${k.note ? kv('ملاحظات', esc(k.note)) : ''}${k.cancelReason ? kv('سبب الإلغاء', esc(k.cancelReason)) : ''}${k.depResult ? kv('قرار العربون', esc(k.depResult)) : ''}</dl>
+      ${k.idDone ? kv('الهوية', 'تم التصوير' + (k.idNo ? ' — ' + esc(k.idNo) : '')) : ''}${k.contract ? kv('العقد', 'موقّع' + (k.contractNo ? ' — ' + esc(k.contractNo) : '')) : ''}${k.note ? kv('ملاحظات', esc(k.note)) : ''}${k.cancelReason ? kv('سبب الإلغاء', esc(k.cancelReason)) : ''}${k.cancelCalc && k.cancelCalc.paid > 0 ? kv('المقترح حسب السياسة', k.cancelCalc.grace ? 'ضمن فترة السماح — يُسترد ' + m3(k.cancelCalc.refund) + ' ر.ع' : 'خصم ' + k.cancelCalc.pct + '% = ' + m3(k.cancelCalc.fee) + ' ر.ع — يُسترد ' + m3(k.cancelCalc.refund) + ' ر.ع') : ''}${k.depResult ? kv('قرار العربون', esc(k.depResult)) : ''}</dl>
       <div class="money"><div><span>الإجمالي${k.sub && k.total < k.sub ? ' (المعلن ' + m3(k.sub) + ')' : ''}</span><b class="num">${m3(k.total)}</b></div><div><span>العربون ${A.S.settings.depositPct}%</span><b class="num">${m3(k.dep)}</b></div><div><span>المدفوع</span><b class="num" style="color:var(--good)">${m3(paid)}</b></div><div><span>المتبقي</span><b class="num" style="color:${due > 0.0005 ? 'var(--bad)' : 'var(--good)'}">${m3(due)}</b></div></div>`;
     if (k.pays && k.pays.length) h += '<h3>الدفعات</h3><div class="tw"><table><tbody>' + k.pays.map(p => `<tr><td class="num">${m3(p.amt)}</td><td>${esc((PM.find(x => x[0] === p.m) || [, p.m])[1])}</td><td>${esc(p.ref || '')}</td><td class="mute">${dt(p.at)} — ${esc(p.by || '')}</td></tr>`).join('') + '</tbody></table></div>';
     const B = [];
@@ -425,19 +428,28 @@ window.CRSApp = (function () {
       });
     }
     if (a === 'cancel' || a === 'noshow') {
-      return modal(a === 'cancel' ? 'إلغاء الحجز' : 'لم يحضر العميل', `<label class="f">السبب *<textarea id="cR"></textarea></label>${R.paid(k) > 0 ? '<div class="note w">العميل دفع ' + m3(R.paid(k)) + ' ر.ع. مصير العربون يقرره المدير العام وسيظهر له في لوحة اليوم.</div>' : ''}<div class="row"><button class="btn bad" id="cS" type="button">تأكيد</button></div>`, b => {
-        $('#cS', b).onclick = () => { const r = val(b, '#cR'); if (!r) { toast('اكتب السبب'); return; } k.status = a === 'cancel' ? 'cancelled' : 'noshow'; k.cancelReason = r; if (R.paid(k) > 0) k.depDecision = 'pending'; logA(k, R.STATUS[k.status] + ': ' + r); done('تم'); };
+      return modal(a === 'cancel' ? 'إلغاء الحجز' : 'لم يحضر العميل', `<label class="f">السبب *<textarea id="cR"></textarea></label>${cfNote(k, a)}<div class="row"><button class="btn bad" id="cS" type="button">تأكيد</button></div>`, b => {
+        $('#cS', b).onclick = () => { const r = val(b, '#cR'); if (!r) { toast('اكتب السبب'); return; } k.status = a === 'cancel' ? 'cancelled' : 'noshow'; k.cancelReason = r; k.cancelCalc = R.cancelFee(A.S, k, Date.now(), a === 'noshow'); if (R.paid(k) > 0) k.depDecision = 'pending'; logA(k, R.STATUS[k.status] + ': ' + r); done('تم'); };
       });
     }
   }
 
   /* ---------- الرسائل التلقائية (قائمة الإرسال) ---------- */
+  function cfNote(k, a) {
+    const c = R.cancelFee(A.S, k, Date.now(), a === 'noshow'); if (!(c.paid > 0)) return '';
+    return '<div class="note w">العميل دفع ' + m3(c.paid) + ' ر.ع. حسب سياسة الإلغاء: ' + (c.grace ? 'ضمن فترة السماح، بدون خصم' : 'متبقٍ ' + c.days + ' يوم للوصول، خصم ' + c.pct + '% = ' + m3(c.fee) + ' ر.ع') + ' ← المسترد المقترح <b>' + m3(c.refund) + '</b> ر.ع. القرار النهائي للمدير العام.</div>';
+  }
   function outbox() {
     const S = A.S, now = Date.now(), T = R.today(), T1 = R.add(T, 1), o = [];
     S.bookings.forEach(k => {
       const s = k.sent || {};
       if (k.status === 'hold' && !s.hold) o.push([k, 'hold']);
-      if (k.status === 'hold' && s.hold && !s.remind && k.holdUntil - now < (+S.settings.remindBeforeHoldEnd || 6) * 36e5) o.push([k, 'remind']);
+      if (k.status === 'hold' && s.hold && k.holdUntil > now) {
+        /* سلم التذكير: بعد س1 ثم س2 من أول رسالة، ثم قبل انتهاء المهلة. تظهر آخر خطوة مستحقة فقط */
+        const st = S.settings, steps = [['rem1', s.hold + (+st.remind1H || 1) * 36e5], ['rem2', s.hold + (+st.remind2H || 6) * 36e5], ['remind', k.holdUntil - (+st.remindBeforeHoldEnd || 2) * 36e5]];
+        let li = -1; steps.forEach((x, i) => { if (now >= x[1]) li = i; });
+        if (li >= 0 && !steps.slice(li).some(x => s[x[0]])) o.push([k, steps[li][0]]);
+      }
       if (k.status === 'confirmed' && !s.confirm) o.push([k, 'confirm']);
       if (k.status === 'confirmed' && (k.from === T || k.from === T1) && !s.loc) o.push([k, 'loc']);
       if (k.status === 'out' && !s.review && k.outAt && now - k.outAt < 14 * 864e5) o.push([k, 'review']);

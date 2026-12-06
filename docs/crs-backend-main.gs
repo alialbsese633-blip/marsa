@@ -90,7 +90,7 @@ function publicApi(a, b) {
     if (!b.name || phone.length < 11) throw new Error('الاسم ورقم الجوال مطلوبان');
     if (S2.bookings.filter(function (k) { return k.phone === phone && k.status === 'hold'; }).length >= 2) throw new Error('لديك حجوزات مؤقتة بانتظار الدفع، تواصل معنا على 99551237');
     var q = CRSR.price(S2, b.b, b.t, b.from, b.to); if (q.err) throw new Error('السعر غير متاح لهذه الفترة، تواصل معنا');
-    var now = Date.now(), k = { id: uid(), code: CRSR.code('NS', now), name: String(b.name).slice(0, 80), phone: phone, nat: String(b.nat || '').slice(0, 40), guests: +b.guests || 1, branch: b.b, type: b.t, from: b.from, to: b.to, sub: q.sub, minTotal: q.min, total: q.sub, dep: CRSR.deposit(S2, q.sub), status: 'hold', channel: 'web', pays: [], holdUntil: now + (+st.holdHours || 24) * 36e5, at: now, upd: now, by: 'الموقع', log: [{ at: now, by: 'الموقع', a: 'حجز من الموقع بانتظار العربون' }] };
+    var now = Date.now(), k = { id: uid(), code: CRSR.code('NS', now), name: String(b.name).slice(0, 80), phone: phone, nat: String(b.nat || '').slice(0, 40), guests: +b.guests || 1, ad: String(b.ad || '').slice(0, 60), branch: b.b, type: b.t, from: b.from, to: b.to, sub: q.sub, minTotal: q.min, total: q.sub, dep: CRSR.deposit(S2, q.sub), status: 'hold', channel: 'web', pays: [], holdUntil: now + (+st.holdHours || 24) * 36e5, at: now, upd: now, by: 'الموقع', log: [{ at: now, by: 'الموقع', a: 'حجز من الموقع بانتظار العربون' }] };
     var err = CRSR.check(S2, k); if (err) throw new Error('عذراً، لم تعد هناك وحدة متاحة لهذه التواريخ');
     upsertRow('bookings', k); bump();
     return { ok: true, booking: { code: k.code, dep: k.dep, total: k.total, holdUntil: k.holdUntil } };
