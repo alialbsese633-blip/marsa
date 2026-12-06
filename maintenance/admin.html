@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#155e5c">
+<title>لوحة الصيانة – نسائم صلالة</title>
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3faf9;--card:#fff;--ink:#10302f;--mut:#5b7877;--line:#d6e9e7;--t:#2a9d9b;--td:#155e5c;--acc:#f2b544;--red:#d64545;--redbg:#fdeeee;--amb:#e08a00;--ambbg:#fff4e0;--ok:#1f9d55;--okbg:#e7f6ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Tajawal,"Noto Sans Bengali","Segoe UI",sans-serif}
+html[lang=bn] body{font-family:"Noto Sans Bengali",Tajawal,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 30% 0,#3fb6b3,var(--td) 70%)}
+.lbox{background:#fff;border-radius:28px;padding:28px 22px;width:100%;max-width:360px;text-align:center;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.lbox img{width:110px}
+.lbox h1{margin:8px 0 2px;font-size:20px}
+.lbox p{color:var(--mut);margin:0 0 16px;font-size:14px}
+.dots{display:flex;justify-content:center;gap:12px;margin:8px 0 18px;direction:ltr}
+.dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--t)}
+.dots i.f{background:var(--t)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;direction:ltr}
+.pad button{height:58px;border-radius:18px;border:0;background:#eef7f6;font-size:22px;font-weight:700}
+.pad button:active{background:var(--line)}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+/* app */
+.hd{background:linear-gradient(135deg,var(--td),var(--t));color:#fff;padding:14px 16px 0;position:sticky;top:0;z-index:20;box-shadow:0 6px 18px rgba(21,94,92,.25)}
+.hd .row{display:flex;align-items:center;gap:12px;max-width:1200px;margin:auto}
+.hd .lg{width:44px;height:44px;border-radius:13px;background:#fff;padding:4px;flex:none}
+.hd .lg img{width:100%;height:100%;object-fit:contain}
+.hd h1{margin:0;font-size:17px;line-height:1.2}
+.hd small{opacity:.85;font-size:12px}
+.hd .sp{flex:1}
+.chip{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:11px;padding:6px 10px;font-size:13px;font-weight:600}
+.chip.on{background:#fff;color:var(--td)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:.9}
+.live i{width:8px;height:8px;border-radius:50%;background:#7CFFB2;box-shadow:0 0 0 0 rgba(124,255,178,.7);animation:pl 2s infinite}
+@keyframes pl{70%{box-shadow:0 0 0 8px rgba(124,255,178,0)}}
+.tabs{display:flex;gap:4px;max-width:1200px;margin:12px auto 0;overflow-x:auto;scrollbar-width:none}
+.tabs button{border:0;background:none;color:rgba(255,255,255,.8);padding:10px 14px;font-weight:700;border-radius:12px 12px 0 0;white-space:nowrap;font-size:14px}
+.tabs button.on{background:var(--bg);color:var(--td)}
+.tabs .n{background:var(--red);color:#fff;border-radius:20px;padding:0 7px;font-size:11px;margin-inline-start:5px}
+main{max-width:1200px;margin:auto;padding:16px 14px 80px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px;position:relative;overflow:hidden}
+.kpi b{font-size:28px;display:block;line-height:1.1}
+.kpi span{color:var(--mut);font-size:13px}
+.kpi::after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:5px;background:var(--c)}
+h2{font-size:18px;margin:4px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .back{border:1px solid var(--line);background:#fff;border-radius:10px;padding:2px 10px;font-size:14px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.bc{background:#fff;border:2px solid var(--line);border-radius:20px;padding:16px;text-align:start;position:relative;transition:.15s}
+.bc:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(21,94,92,.1)}
+.bc.red{border-color:var(--red);background:linear-gradient(180deg,#fff,var(--redbg))}
+.bc.amb{border-color:var(--amb)}
+.bc .nm{font-size:17px;font-weight:800;display:block}
+.bc .bn{color:var(--mut);font-size:12px;font-family:"Noto Sans Bengali",sans-serif}
+.bc .st{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.pill{border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;background:#f0f5f5;color:var(--mut)}
+.pill.r{background:var(--redbg);color:var(--red)}.pill.a{background:var(--ambbg);color:#9a5d00}.pill.g{background:var(--okbg);color:var(--ok)}
+.bc .ico{position:absolute;top:14px;inset-inline-end:14px;font-size:22px}
+.pulse{animation:pr 1.6s infinite}@keyframes pr{50%{opacity:.35}}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px}
+.u{height:62px;border:2px solid var(--line);border-radius:14px;background:#fff;font-weight:800;font-size:16px;position:relative}
+.u.red{border-color:var(--red);background:var(--redbg);color:var(--red)}
+.u.amb{border-color:var(--amb);background:var(--ambbg);color:#9a5d00}
+.u.wide{grid-column:span 2;font-size:13px}
+.u sup{position:absolute;top:4px;inset-inline-end:6px;font-size:11px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:10px 4px;flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:4px;vertical-align:middle;margin-inline-end:4px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.fbtn{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;font-weight:700;font-size:13px}
+.fbtn.on{background:var(--td);color:#fff;border-color:var(--td)}
+select,input[type=text],input[type=tel],input[type=password],textarea{border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;min-height:42px}
+select:focus,input:focus,textarea:focus{outline:0;border-color:var(--t)}
+.tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.tc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;gap:12px;text-align:start;border-inline-start:5px solid var(--c,var(--line))}
+.tc .th{width:70px;height:70px;border-radius:12px;background:#eef7f6 center/cover;flex:none;display:grid;place-items:center;font-size:28px}
+.tc .bd{flex:1;min-width:0}
+.tc .l1{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tc .l2{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc .ds{font-size:13px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:18px;padding:26px;text-align:center;color:var(--mut)}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(10,30,30,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
+.md{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:18px 16px 24px;animation:up .25s}
+@media(min-width:700px){.ov{align-items:center}.md{border-radius:26px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.md .x{float:inline-end;border:0;background:#fff;width:36px;height:36px;border-radius:50%;font-size:18px}
+.md img.big{width:100%;max-height:360px;object-fit:contain;background:#000;border-radius:16px;margin:8px 0}
+.info{background:#fff;border:1px solid var(--line);border-radius:16px;padding:4px 14px;margin:10px 0}
+.info div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #edf5f4;font-size:14px}
+.info div:last-child{border:0}
+.info span{color:var(--mut)}
+.stbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.stbtns button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 4px;font-weight:800;font-size:13px}
+.stbtns .new.on{border-color:var(--red);background:var(--redbg);color:var(--red)}
+.stbtns .progress.on{border-color:var(--amb);background:var(--ambbg);color:#9a5d00}
+.stbtns .done.on{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.lb{display:block;font-weight:800;margin:14px 0 6px;font-size:14px}
+.full{width:100%}
+.btn{border:0;border-radius:14px;padding:12px 16px;font-weight:800;background:var(--td);color:#fff;min-height:46px}
+.btn.g{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.wa{background:#25d366}
+.btn.dg{background:#fff;color:var(--red);border:1.5px solid #f3c9c9}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btns .btn{flex:1}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #edf5f4}
+.li:last-child{border:0}
+.av{width:42px;height:42px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.li .g1{flex:1;min-width:0}
+.li small{color:var(--mut);display:block}
+.ib{border:1px solid var(--line);background:#fff;border-radius:10px;width:36px;height:36px}
+.uchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.uchip{border:1px solid var(--line);border-radius:10px;padding:3px 6px 3px 10px;font-weight:700;background:#f7fbfb;display:inline-flex;gap:6px;align-items:center}
+.uchip button{border:0;background:none;color:var(--red);font-size:15px;padding:0 2px}
+.grp{font-weight:800;color:var(--td);margin:14px 0 4px;font-size:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;z-index:99;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.demo{background:#fff3d6;color:#5a3d00;border:1px solid var(--acc);border-radius:12px;padding:8px 12px;font-size:12px;margin-bottom:12px;text-align:center}
+.linkbox{direction:ltr;background:#f0faf9;border:1px dashed var(--t);border-radius:12px;padding:10px;font-size:13px;word-break:break-all;text-align:left}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.tlist{grid-template-columns:1fr}}
+@media print{.hd,.filters,.btns{display:none}}
+</style>
+</head>
+<body>
+
+<section class="login" id="login">
+  <div class="lbox" id="lbox">
+    <img src="logo.png" alt="Nassayem Salalah">
+    <h1 id="lt"></h1><p id="lp"></p>
+    <div class="dots" id="dots"></div>
+    <div class="pad" id="pad"></div>
+    <div style="margin-top:14px"><button class="chip" style="color:var(--td);background:#eef7f6" id="lswitch"></button></div>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header class="hd"><div class="row">
+    <div class="lg"><img src="logo.png" alt=""></div>
+    <div><h1 id="ht"></h1><small id="hs"></small></div>
+    <div class="sp"></div>
+    <span class="live"><i></i><span id="upd"></span></span>
+    <button class="chip" data-lang="ar">عربي</button><button class="chip" data-lang="bn">বাংলা</button>
+    <button class="chip" id="out">⎋</button>
+  </div>
+  <nav class="tabs" id="tabs"></nav></header>
+  <main id="main"></main>
+</div>
+<div id="modal"></div>
+
+<script src="mx-core.js"></script>
+<script>
+const T = {
+  ar: { lt:"لوحة مشرف الصيانة", lp:"أدخل الرمز السري", wrong:"رمز غير صحيح", sw:"বাংলা", ht:"نظام الصيانة", hs:"نسائم صلالة · مشرف الصيانة محي الدين", upd:"محدّث", tB:"البنايات", tT:"البلاغات", tTeam:"الفريق", tR:"المبلّغون", tU:"الشقق", tS:"الإعدادات",
+    kNew:"بلاغات جديدة", kProg:"قيد الإصلاح", kUrg:"عاجلة مفتوحة", kDone:"أُنجزت اليوم", new:"جديد", progress:"قيد الإصلاح", done:"تم الإصلاح", all:"الكل", open:"المفتوحة", urgent:"عاجل", normal:"عادي",
+    common:"المرافق العامة", allB:"كل البنايات", noT:"لا توجد بلاغات هنا ✅", units:"الشقق", unitsNone:"لم تُضف شقق لهذه البناية – أضفها من تبويب الشقق", back:"→ رجوع", legR:"بلاغ جديد", legA:"قيد الإصلاح", legN:"سليمة",
+    tk:"بلاغ", bld:"البناية", apt:"الشقة", cat:"نوع العطل", pri:"الأولوية", by:"المبلّغ", at:"وقت البلاغ", st:"الحالة", asg:"تكليف فني", none:"— بدون —", note:"ملاحظة المشرف", fix:"📷 صورة بعد الإصلاح", save:"حفظ", saved:"تم الحفظ ✓", wa:"إرسال للفني واتساب", call:"اتصال بالمبلّغ", del:"حذف البلاغ", delQ:"حذف هذا البلاغ نهائياً؟", closedAt:"تاريخ الإغلاق", noPhoto:"بدون صورة", desc:"الوصف",
+    teamH:"فريق الصيانة", name:"الاسم", phone:"رقم الجوال", loc:"مكان التواجد / السكن", spec:"التخصص", add:"إضافة", edit:"تعديل", active:"نشط", openJobs:"مهام مفتوحة", repH:"أسماء المبلّغين في الفروع", repD:"هذه الأسماء تظهر للفرع عند إرسال البلاغ – لا يستطيع أحد الإبلاغ إلا من هذه القائمة", branch:"البناية",
+    unitsH:"قوائم الشقق", unitsD:"اكتب أرقام الشقق مفصولة بفاصلة، أو نطاقاً مثل 101-120 ، 201-220 ، M1-M6", addU:"إضافة الشقق", pinH:"تغيير الرمز السري", newPin:"الرمز الجديد (4–8 أرقام)", linkH:"رابط البلاغ للفروع", linkD:"أرسل هذا الرابط لكل الفروع – يفتح باللغة البنغالية", copy:"نسخ الرابط", share:"مشاركة واتساب", copied:"تم النسخ", demo:"وضع تجريبي – البيانات على هذا الجهاز فقط حتى يتم ربط Google Sheet", del2:"حذف", sure:"تأكيد الحذف؟", err:"تعذر الاتصال – حاول مرة أخرى", marsa:"العودة إلى مرسى", newAlert:"🔔 بلاغ جديد", ago:"", printB:"طباعة" },
+  bn: { lt:"রক্ষণাবেক্ষণ সুপারভাইজার প্যানেল", lp:"গোপন পিন দিন", wrong:"ভুল পিন", sw:"عربي", ht:"রক্ষণাবেক্ষণ ব্যবস্থা", hs:"নাসায়েম সালালাহ · সুপারভাইজার মহিউদ্দিন", upd:"আপডেট", tB:"বিল্ডিং", tT:"রিপোর্ট", tTeam:"টিম", tR:"রিপোর্টকারী", tU:"অ্যাপার্টমেন্ট", tS:"সেটিংস",
+    kNew:"নতুন রিপোর্ট", kProg:"কাজ চলছে", kUrg:"জরুরি খোলা", kDone:"আজ সম্পন্ন", new:"নতুন", progress:"কাজ চলছে", done:"ঠিক করা হয়েছে", all:"সব", open:"খোলা", urgent:"জরুরি", normal:"সাধারণ",
+    common:"কমন এরিয়া", allB:"সব বিল্ডিং", noT:"এখানে কোনো রিপোর্ট নেই ✅", units:"অ্যাপার্টমেন্ট", unitsNone:"এই বিল্ডিংয়ে অ্যাপার্টমেন্ট যোগ করা হয়নি – অ্যাপার্টমেন্ট ট্যাব থেকে যোগ করুন", back:"← পেছনে", legR:"নতুন রিপোর্ট", legA:"কাজ চলছে", legN:"ঠিক আছে",
+    tk:"রিপোর্ট", bld:"বিল্ডিং", apt:"অ্যাপার্টমেন্ট", cat:"সমস্যার ধরন", pri:"অগ্রাধিকার", by:"রিপোর্টকারী", at:"রিপোর্টের সময়", st:"অবস্থা", asg:"টেকনিশিয়ান নিয়োগ", none:"— কেউ না —", note:"সুপারভাইজারের নোট", fix:"📷 মেরামতের পরের ছবি", save:"সংরক্ষণ", saved:"সংরক্ষিত ✓", wa:"টেকনিশিয়ানকে হোয়াটসঅ্যাপে পাঠান", call:"রিপোর্টকারীকে কল", del:"রিপোর্ট মুছুন", delQ:"এই রিপোর্টটি স্থায়ীভাবে মুছবেন?", closedAt:"বন্ধের তারিখ", noPhoto:"ছবি নেই", desc:"বিবরণ",
+    teamH:"রক্ষণাবেক্ষণ টিম", name:"নাম", phone:"মোবাইল নম্বর", loc:"অবস্থান / থাকার জায়গা", spec:"দক্ষতা", add:"যোগ করুন", edit:"সম্পাদনা", active:"সক্রিয়", openJobs:"খোলা কাজ", repH:"শাখার রিপোর্টকারীদের নাম", repD:"এই নামগুলো শাখায় রিপোর্ট পাঠানোর সময় দেখা যায় – শুধু এই তালিকার মানুষ রিপোর্ট করতে পারবে", branch:"বিল্ডিং",
+    unitsH:"অ্যাপার্টমেন্ট তালিকা", unitsD:"কমা দিয়ে নম্বর লিখুন, অথবা রেঞ্জ যেমন 101-120 , 201-220 , M1-M6", addU:"অ্যাপার্টমেন্ট যোগ করুন", pinH:"পিন পরিবর্তন", newPin:"নতুন পিন (৪–৮ সংখ্যা)", linkH:"শাখার জন্য রিপোর্ট লিংক", linkD:"এই লিংকটি সব শাখায় পাঠান – বাংলায় খুলবে", copy:"লিংক কপি", share:"হোয়াটসঅ্যাপে শেয়ার", copied:"কপি হয়েছে", demo:"ডেমো মোড – Google Sheet যুক্ত না হওয়া পর্যন্ত ডেটা শুধু এই ডিভাইসে", del2:"মুছুন", sure:"মুছে ফেলবেন?", err:"সংযোগ হয়নি – আবার চেষ্টা করুন", marsa:"মারসায় ফিরে যান", newAlert:"🔔 নতুন রিপোর্ট", printB:"প্রিন্ট" }
+};
+let LANG = localStorage.getItem("mx-admin-lang") || "ar";
+let PIN = sessionStorage.getItem("mx-pin") || "", D = null, TAB = "b", VIEW = {}, lastNew = -1, timer;
+const $ = s => document.querySelector(s), E = MX.esc, L = () => T[LANG];
+const cat = id => MX.CATS.find(c => c.id === id) || { ic: "🛠️", ar: id, bn: id };
+const bById = id => (D.branches.find(b => b.id === id) || { name_ar: "?", name_bn: "?" });
+const bName = b => LANG === "bn" ? b.name_bn : b.name_ar;
+const bAlt = b => LANG === "bn" ? b.name_ar : b.name_bn;
+const uLbl = u => u === MX.COMMON ? L().common : u;
+const tech = id => D.team.find(t => t.id === id);
+const color = t => t.status === "done" ? "var(--ok)" : t.status === "progress" ? "var(--amb)" : "var(--red)";
+const toast = m => { const d = document.createElement("div"); d.className = "toast"; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2000); };
+const wa = p => "https://wa.me/" + String(p || "").replace(/\D/g, "").replace(/^(?=[79]\d{7}$)/, "968");
+
+/* ---------- language ---------- */
+function setLang(l) {
+  LANG = l; localStorage.setItem("mx-admin-lang", l);
+  document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === l));
+  $("#lt").textContent = L().lt; $("#lp").textContent = L().lp; $("#lswitch").textContent = L().sw;
+  $("#ht").textContent = L().ht; $("#hs").textContent = L().hs;
+  if (D) render();
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+$("#lswitch").onclick = () => setLang(LANG === "ar" ? "bn" : "ar");
+
+/* ---------- login ---------- */
+let typed = "";
+function pad() {
+  $("#dots").innerHTML = [0, 1, 2, 3].map(i => '<i class="' + (i < typed.length ? "f" : "") + '"></i>').join("") + (typed.length > 4 ? '<i class="f"></i>'.repeat(typed.length - 4) : "");
+}
+$("#pad").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, "⌫", 0, "✓"].map(k => '<button data-k="' + k + '">' + k + "</button>").join("");
+$("#pad").onclick = e => {
+  const k = e.target.dataset.k; if (k === undefined) return;
+  if (k === "⌫") typed = typed.slice(0, -1); else if (k === "✓") return tryLogin(); else if (typed.length < 8) typed += k;
+  pad(); if (typed.length === 4) tryLogin(true);
+};
+document.addEventListener("keydown", e => { if (!$("#login").hidden) { if (/^\d$/.test(e.key) && typed.length < 8) { typed += e.key; pad(); if (typed.length === 4) tryLogin(true); } if (e.key === "Backspace") { typed = typed.slice(0, -1); pad(); } if (e.key === "Enter") tryLogin(); } });
+async function tryLogin(auto) {
+  const r = await MX.api("login", { pin: typed }).catch(() => ({ ok: false }));
+  if (r.ok) { PIN = typed; sessionStorage.setItem("mx-pin", PIN); start(); }
+  else if (!auto || typed.length >= 4) { if (auto) return; $("#lbox").classList.add("shake"); setTimeout(() => $("#lbox").classList.remove("shake"), 400); typed = ""; pad(); toast(L().wrong); }
+}
+$("#out").onclick = () => { sessionStorage.removeItem("mx-pin"); location.reload(); };
+
+/* ---------- data ---------- */
+async function refresh(silent) {
+  try {
+    const r = await MX.api("admin", { pin: PIN });
+    if (!r.ok) { if (r.error === "pin") { sessionStorage.removeItem("mx-pin"); location.reload(); } return; }
+    D = r; D.branches.sort((a, b) => a.order - b.order);
+    const n = D.tickets.filter(t => t.status === "new").length;
+    if (lastNew >= 0 && n > lastNew) { beep(); toast(L().newAlert); }
+    lastNew = n; document.title = (n ? "(" + n + ") " : "") + "لوحة الصيانة – نسائم صلالة";
+    $("#upd").textContent = L().upd + " " + new Date().toLocaleTimeString(LANG === "bn" ? "bn-BD" : "ar-OM", { hour: "2-digit", minute: "2-digit" });
+    if (!silent || !document.querySelector(".ov")) render();
+  } catch (e) { if (!silent) toast(L().err); }
+}
+function beep() { try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); setTimeout(() => { o.frequency.value = 1175; }, 150); setTimeout(() => { o.stop(); c.close(); }, 320); } catch (e) {} }
+async function start() {
+  $("#login").hidden = true; $("#app").hidden = false;
+  await refresh(); clearInterval(timer); timer = setInterval(() => refresh(true), 30000);
+}
+
+/* ---------- render ---------- */
+function render() {
+  const l = L(), nNew = D.tickets.filter(t => t.status === "new").length;
+  const tabs = [["b", l.tB], ["t", l.tT, nNew], ["team", l.tTeam], ["r", l.tR], ["u", l.tU], ["s", l.tS]];
+  $("#tabs").innerHTML = tabs.map(t => '<button class="' + (TAB === t[0] ? "on" : "") + '" data-tab="' + t[0] + '">' + t[1] + (t[2] ? '<span class="n">' + t[2] + "</span>" : "") + "</button>").join("");
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; VIEW = {}; render(); scrollTo(0, 0); });
+  const m = $("#main");
+  m.innerHTML = (MX.demo ? '<div class="demo">' + l.demo + "</div>" : "") + ({ b: viewBuildings, t: viewTickets, team: viewTeam, r: viewReporters, u: viewUnits, s: viewSettings }[TAB])();
+  bindCommon();
+}
+
+function kpis() {
+  const l = L(), o = D.tickets.filter(t => t.status !== "done"), today = new Date().toDateString();
+  const k = [[o.filter(t => t.status === "new").length, l.kNew, "var(--red)"], [o.filter(t => t.status === "progress").length, l.kProg, "var(--amb)"],
+    [o.filter(t => t.priority === "urgent").length, l.kUrg, "#8b1d1d"], [D.tickets.filter(t => t.closedAt && new Date(t.closedAt).toDateString() === today).length, l.kDone, "var(--ok)"]];
+  return '<div class="kpis">' + k.map(x => '<div class="kpi" style="--c:' + x[2] + '"><b style="color:' + x[2] + '">' + x[0] + "</b><span>" + x[1] + "</span></div>").join("") + "</div>";
+}
+
+function viewBuildings() {
+  const l = L();
+  if (VIEW.branch) return viewBranch(VIEW.branch);
+  return kpis() + "<h2>🏢 " + l.tB + '</h2><div class="bgrid">' + D.branches.map(b => {
+    const o = D.tickets.filter(t => t.branchId === b.id && t.status !== "done");
+    const nw = o.filter(t => t.status === "new").length, pg = o.length - nw, ur = o.filter(t => t.priority === "urgent").length;
+    const units = new Set(o.map(t => t.unit)).size;
+    return '<button class="bc ' + (nw ? "red" : pg ? "amb" : "") + '" data-br="' + b.id + '"><span class="ico ' + (ur ? "pulse" : "") + '">' + (ur ? "🚨" : nw ? "🔴" : pg ? "🛠️" : "✅") + '</span><span class="nm">' + E(bName(b)) + '</span><span class="bn">' + E(bAlt(b)) + '</span><div class="st">' +
+      (nw ? '<span class="pill r">' + nw + " " + l.new + "</span>" : "") + (pg ? '<span class="pill a">' + pg + " " + l.progress + "</span>" : "") + (ur ? '<span class="pill r">🚨 ' + ur + " " + l.urgent + "</span>" : "") +
+      (!o.length ? '<span class="pill g">' + l.legN + "</span>" : '<span class="pill">' + units + " " + l.units + "</span>") + "</div></button>";
+  }).join("") + "</div>";
+}
+
+function viewBranch(bid) {
+  const l = L(), b = bById(bid);
+  const units = D.units.filter(u => u.branchId === bid).sort(MX.unitSort).map(u => u.unit);
+  const open = D.tickets.filter(t => t.branchId === bid && t.status !== "done");
+  const cls = u => { const o = open.filter(t => String(t.unit) === String(u)); return !o.length ? "" : o.some(t => t.status === "new") ? "red" : "amb"; };
+  const cnt = u => open.filter(t => String(t.unit) === String(u)).length;
+  const tile = (u, wide) => '<button class="u ' + cls(u) + (wide ? " wide" : "") + '" data-unit="' + E(u) + '">' + (cnt(u) ? "<sup>" + cnt(u) + "</sup>" : "") + E(uLbl(u)) + "</button>";
+  const list = D.tickets.filter(t => t.branchId === bid && (VIEW.unit ? String(t.unit) === String(VIEW.unit) : t.status !== "done")).sort(sortT);
+  return '<h2><button class="back" data-home>' + l.back + "</button>🏢 " + E(bName(b)) + "</h2>" +
+    '<div class="ugrid">' + tile(MX.COMMON, true) + units.map(u => tile(u)).join("") + "</div>" + (units.length ? "" : '<div class="empty" style="margin-top:8px">' + l.unitsNone + "</div>") +
+    '<div class="legend"><span><i style="background:var(--red)"></i>' + l.legR + '</span><span><i style="background:var(--amb)"></i>' + l.legA + '</span><span><i style="background:var(--line)"></i>' + l.legN + "</span></div>" +
+    "<h2>📋 " + (VIEW.unit ? l.apt + " " + E(uLbl(VIEW.unit)) + ' <button class="back" data-allu>✕</button>' : l.tT + " · " + l.open) + "</h2>" + tickets(list);
+}
+
+const sortT = (a, b) => (a.status === "done") - (b.status === "done") || (b.priority === "urgent") - (a.priority === "urgent") || new Date(b.createdAt) - new Date(a.createdAt);
+function tickets(list) {
+  const l = L();
+  if (!list.length) return '<div class="empty">' + l.noT + "</div>";
+  return '<div class="tlist">' + list.map(t => {
+    const c = cat(t.category), te = tech(t.assignedTo), b = bById(t.branchId);
+    return '<button class="tc" data-tk="' + t.id + '" style="--c:' + color(t) + '"><div class="th" style="' + (t.photoId ? "background-image:url('" + MX.photoUrl(t.photoId, 200) + "')" : "") + '">' + (t.photoId ? "" : c.ic) + '</div><div class="bd"><div class="l1"><b>#' + t.serial + "</b>" +
+      '<span class="pill ' + (t.status === "new" ? "r" : t.status === "progress" ? "a" : "g") + '">' + l[t.status] + "</span>" + (t.priority === "urgent" ? '<span class="pill r">🚨 ' + l.urgent + "</span>" : "") + "</div>" +
+      '<div class="l2">' + E(bName(b)) + " · " + l.apt + " " + E(uLbl(t.unit)) + " · " + c.ic + " " + c[LANG] + "</div>" +
+      (t.description ? '<div class="ds">' + E(t.description) + "</div>" : "") +
+      '<div class="l2">👤 ' + E(t.reporterName) + " · " + MX.ago(t.createdAt, LANG) + (te ? " · 🔧 " + E(te.name) : "") + "</div></div></button>";
+  }).join("") + "</div>";
+}
+
+function viewTickets() {
+  const l = L(), f = VIEW.f || "open", br = VIEW.br || "", q = (VIEW.q || "").trim().toLowerCase();
+  let list = D.tickets.filter(t => (f === "all" || (f === "open" ? t.status !== "done" : t.status === f)) && (!br || t.branchId === br) &&
+    (!q || [t.serial, t.unit, t.description, t.reporterName].join(" ").toLowerCase().includes(q)));
+  list.sort(sortT);
+  return kpis() + '<div class="filters">' + [["open", l.open], ["new", l.new], ["progress", l.progress], ["done", l.done], ["all", l.all]].map(x => '<button class="fbtn ' + (f === x[0] ? "on" : "") + '" data-f="' + x[0] + '">' + x[1] + "</button>").join("") +
+    '<select id="fbr"><option value="">' + l.allB + "</option>" + D.branches.map(b => '<option value="' + b.id + '"' + (br === b.id ? " selected" : "") + ">" + E(bName(b)) + "</option>").join("") + "</select>" +
+    '<input type="text" id="fq" placeholder="🔍" value="' + E(VIEW.q || "") + '" style="flex:1;min-width:120px"></div>' + tickets(list);
+}
+
+function viewTeam() {
+  const l = L(), ed = VIEW.edit ? D.team.find(t => t.id === VIEW.edit) || {} : {};
+  return '<div class="panel"><h2>👷 ' + l.teamH + "</h2>" + (D.team.length ? D.team.map(t => {
+    const jobs = D.tickets.filter(x => x.assignedTo === t.id && x.status !== "done").length;
+    return '<div class="li"><span class="av">' + E((t.name || "?").trim()[0]) + '</span><div class="g1"><b>' + E(t.name) + "</b><small>📍 " + E(t.location || "—") + " · " + E(t.specialty || "") + (t.phone ? " · " + E(t.phone) : "") + "</small></div>" +
+      '<span class="pill ' + (jobs ? "a" : "g") + '">' + jobs + " " + l.openJobs + "</span>" + (t.phone ? '<a class="ib" style="display:grid;place-items:center;text-decoration:none" href="' + wa(t.phone) + '" target="_blank">💬</a>' : "") +
+      '<button class="ib" data-edteam="' + t.id + '">✎</button><button class="ib" data-del="Team" data-id="' + t.id + '">🗑</button></div>';
+  }).join("") : '<div class="empty">—</div>') + "</div>" +
+  '<div class="panel"><h2>' + (ed.id ? "✎ " + l.edit : "➕ " + l.add) + '</h2><div class="row2"><input type="text" id="tn" placeholder="' + l.name + '" value="' + E(ed.name || "") + '"><input type="tel" id="tp" placeholder="' + l.phone + '" value="' + E(ed.phone || "") + '"><input type="text" id="tl" placeholder="' + l.loc + '" value="' + E(ed.location || "") + '"><input type="text" id="ts" placeholder="' + l.spec + '" value="' + E(ed.specialty || "") + '"></div><div class="btns"><button class="btn" id="tsave">' + l.save + "</button>" + (ed.id ? '<button class="btn g" data-tab2="team">✕</button>' : "") + "</div></div>";
+}
+
+function viewReporters() {
+  const l = L();
+  return '<div class="panel"><h2>🙋 ' + l.repH + '</h2><p style="color:var(--mut);margin:-6px 0 8px;font-size:13px">' + l.repD + "</p>" +
+    '<div class="row2"><select id="rb">' + D.branches.map(b => '<option value="' + b.id + '"' + (VIEW.rb === b.id ? " selected" : "") + ">" + E(bName(b)) + "</option>").join("") + '</select><input type="text" id="rn" placeholder="' + l.name + '"><input type="tel" id="rp" placeholder="' + l.phone + '"></div><div class="btns"><button class="btn" id="radd">➕ ' + l.add + "</button></div></div>" +
+    D.branches.map(b => { const rs = D.reporters.filter(r => r.branchId === b.id);
+      return '<div class="panel"><div class="grp">🏢 ' + E(bName(b)) + " (" + rs.length + ")</div>" + (rs.length ? rs.map(r =>
+        '<div class="li"><span class="av" style="' + (String(r.active) === "false" ? "background:#aaa" : "") + '">' + E((r.name || "?").trim()[0]) + '</span><div class="g1"><b>' + E(r.name) + "</b><small>" + E(r.phone || "") + "</small></div>" +
+        '<label style="font-size:13px"><input type="checkbox" data-ract="' + r.id + '"' + (String(r.active) === "false" ? "" : " checked") + "> " + l.active + "</label>" +
+        (r.phone ? '<a class="ib" style="display:grid;place-items:center;text-decoration:none" href="' + wa(r.phone) + '" target="_blank">💬</a>' : "") +
+        '<button class="ib" data-del="Reporters" data-id="' + r.id + '">🗑</button></div>').join("") : '<small style="color:var(--mut)">—</small>') + "</div>"; }).join("");
+}
+
+function viewUnits() {
+  const l = L(), bid = VIEW.ub || D.branches[0].id, us = D.units.filter(u => u.branchId === bid).sort(MX.unitSort);
+  return '<div class="panel"><h2>🚪 ' + l.unitsH + '</h2><select id="ub" class="full">' + D.branches.map(b => '<option value="' + b.id + '"' + (bid === b.id ? " selected" : "") + ">" + E(bName(b)) + " (" + D.units.filter(u => u.branchId === b.id).length + ")</option>").join("") + "</select>" +
+    '<div class="uchips">' + (us.length ? us.map(u => '<span class="uchip">' + E(u.unit) + '<button data-del="Units" data-id="' + u.id + '">×</button></span>').join("") : '<small style="color:var(--mut)">' + l.unitsNone + "</small>") + "</div>" +
+    '<label class="lb">' + l.addU + '</label><p style="color:var(--mut);margin:-4px 0 6px;font-size:13px">' + l.unitsD + '</p><textarea id="ut" class="full" rows="3" dir="ltr" placeholder="101-110, 201-210, M1-M6"></textarea><div class="btns"><button class="btn" id="uadd">➕ ' + l.addU + "</button></div></div>";
+}
+
+function viewSettings() {
+  const l = L(), link = new URL("./", location.href).href;
+  const msg = "🛠️ রক্ষণাবেক্ষণ রিপোর্ট – নাসায়েম সালালাহ\nকোনো অ্যাপার্টমেন্টে সমস্যা হলে এই লিংক থেকে রিপোর্ট পাঠান:\n" + link + "\n\nبلاغ صيانة – نسائم صلالة";
+  return '<div class="panel"><h2>🔗 ' + l.linkH + '</h2><p style="color:var(--mut);margin:-6px 0 8px;font-size:13px">' + l.linkD + '</p><div class="linkbox">' + E(link) + '</div><div class="btns"><button class="btn g" id="cp">📋 ' + l.copy + '</button><a class="btn wa" style="text-align:center;text-decoration:none" target="_blank" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">💬 ' + l.share + "</a></div></div>" +
+    '<div class="panel"><h2>🔐 ' + l.pinH + '</h2><div class="row2"><input type="password" inputmode="numeric" id="np" placeholder="' + l.newPin + '"><button class="btn" id="pinsave">' + l.save + "</button></div></div>" +
+    '<div class="panel"><a class="btn g" style="display:block;text-align:center;text-decoration:none" href="../">⛵ ' + l.marsa + "</a></div>";
+}
+
+/* ---------- events ---------- */
+function bindCommon() {
+  const l = L();
+  document.querySelectorAll("[data-br]").forEach(b => b.onclick = () => { VIEW = { branch: b.dataset.br }; render(); scrollTo(0, 0); });
+  document.querySelectorAll("[data-home]").forEach(b => b.onclick = () => { VIEW = {}; render(); });
+  document.querySelectorAll("[data-allu]").forEach(b => b.onclick = () => { delete VIEW.unit; render(); });
+  document.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => { VIEW.unit = b.dataset.unit; render(); document.querySelector(".tlist,.empty:last-child")?.scrollIntoView({ behavior: "smooth" }); });
+  document.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => openTicket(b.dataset.tk));
+  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { VIEW.f = b.dataset.f; render(); });
+  document.querySelectorAll("[data-tab2]").forEach(b => b.onclick = () => { VIEW = {}; render(); });
+  const fbr = $("#fbr"); if (fbr) fbr.onchange = () => { VIEW.br = fbr.value; render(); };
+  const fq = $("#fq"); if (fq) fq.oninput = () => { VIEW.q = fq.value; const p = fq.selectionStart; render(); const n = $("#fq"); n.focus(); n.setSelectionRange(p, p); };
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (!confirm(l.sure)) return; await call("remove", { table: b.dataset.del, id: b.dataset.id }); });
+  document.querySelectorAll("[data-edteam]").forEach(b => b.onclick = () => { VIEW.edit = b.dataset.edteam; render(); });
+  const ts = $("#tsave"); if (ts) ts.onclick = async () => { const name = $("#tn").value.trim(); if (!name) return $("#tn").focus();
+    await call("upsert", { table: "Team", row: { id: VIEW.edit || "", name, phone: $("#tp").value.trim(), location: $("#tl").value.trim(), specialty: $("#ts").value.trim(), active: true } }); VIEW = {}; render(); };
+  const ra = $("#radd"); if (ra) ra.onclick = async () => { const name = $("#rn").value.trim(); if (!name) return $("#rn").focus(); VIEW.rb = $("#rb").value;
+    await call("upsert", { table: "Reporters", row: { branchId: $("#rb").value, name, phone: $("#rp").value.trim(), active: true } }); };
+  document.querySelectorAll("[data-ract]").forEach(c => c.onchange = () => call("upsert", { table: "Reporters", row: { id: c.dataset.ract, active: c.checked } }));
+  const ub = $("#ub"); if (ub) ub.onchange = () => { VIEW.ub = ub.value; render(); };
+  const ua = $("#uadd"); if (ua) ua.onclick = async () => { const units = MX.parseUnits($("#ut").value); if (!units.length) return; VIEW.ub = $("#ub").value; await call("addUnits", { branchId: VIEW.ub, units }); };
+  const cp = $("#cp"); if (cp) cp.onclick = () => { navigator.clipboard.writeText(new URL("./", location.href).href); toast(l.copied); };
+  const ps = $("#pinsave"); if (ps) ps.onclick = async () => { const p = $("#np").value; if (!/^\d{4,8}$/.test(p)) return toast(l.newPin);
+    const r = await MX.api("setPin", { pin: PIN, newPin: p }); if (r.ok) { PIN = p; sessionStorage.setItem("mx-pin", p); toast(l.saved); $("#np").value = ""; } };
+}
+async function call(action, data) {
+  try { const r = await MX.api(action, Object.assign({ pin: PIN }, data)); if (!r.ok) throw 0; toast(L().saved); await refresh(); return r; }
+  catch (e) { toast(L().err); }
+}
+
+/* ---------- ticket modal ---------- */
+function openTicket(id) {
+  const l = L(), t = D.tickets.find(x => x.id === id); if (!t) return;
+  const c = cat(t.category), b = bById(t.branchId), rep = D.reporters.find(r => r.id === t.reporterId);
+  let st = t.status, fixPhoto = "";
+  const draw = () => {
+    const te = tech($("#asg") ? $("#asg").value : t.assignedTo);
+    const waMsg = "🛠️ #" + t.serial + " – " + bName(b) + " / " + uLbl(t.unit) + "\n" + c.ic + " " + c.bn + " · " + c.ar + (t.priority === "urgent" ? "\n🚨 জরুরি / عاجل" : "") + (t.description ? "\n📝 " + t.description : "") + (t.photoId && !t.photoId.startsWith("data:") ? "\n📷 " + MX.photoUrl(t.photoId) : "");
+    $("#modal").innerHTML = '<div class="ov" id="ov"><div class="md"><button class="x" id="mx">✕</button><h2>' + l.tk + " #" + t.serial + (t.priority === "urgent" ? ' <span class="pill r">🚨 ' + l.urgent + "</span>" : "") + "</h2>" +
+      (t.photoId ? '<a href="' + MX.photoUrl(t.photoId) + '" target="_blank"><img class="big" src="' + MX.photoUrl(t.photoId, 1000) + '"></a>' : '<div class="empty" style="padding:14px">📷 ' + l.noPhoto + "</div>") +
+      '<div class="info"><div><span>' + l.bld + "</span><b>" + E(bName(b)) + "</b></div><div><span>" + l.apt + "</span><b>" + E(uLbl(t.unit)) + "</b></div><div><span>" + l.cat + "</span><b>" + c.ic + " " + c[LANG] + "</b></div>" +
+      "<div><span>" + l.by + "</span><b>" + E(t.reporterName) + "</b></div><div><span>" + l.at + "</span><b>" + new Date(t.createdAt).toLocaleString(LANG === "bn" ? "bn-BD" : "ar-OM") + " (" + MX.ago(t.createdAt, LANG) + ")</b></div>" +
+      (t.closedAt ? "<div><span>" + l.closedAt + "</span><b>" + new Date(t.closedAt).toLocaleString(LANG === "bn" ? "bn-BD" : "ar-OM") + "</b></div>" : "") + "</div>" +
+      (t.description ? '<div class="info" style="padding:12px 14px"><span style="color:var(--mut);font-size:13px">' + l.desc + "</span><br>" + E(t.description) + "</div>" : "") +
+      '<label class="lb">' + l.st + '</label><div class="stbtns">' + ["new", "progress", "done"].map(s => '<button class="' + s + (st === s ? " on" : "") + '" data-st="' + s + '">' + l[s] + "</button>").join("") + "</div>" +
+      '<label class="lb">🔧 ' + l.asg + '</label><select id="asg" class="full"><option value="">' + l.none + "</option>" + D.team.filter(x => String(x.active) !== "false").map(x => '<option value="' + x.id + '"' + ((($("#asg") ? $("#asg").value : t.assignedTo) === x.id) ? " selected" : "") + ">" + E(x.name) + " – 📍 " + E(x.location || "") + "</option>").join("") + "</select>" +
+      '<label class="lb">' + l.note + '</label><textarea id="nt" class="full" rows="2">' + E($("#nt") ? $("#nt").value : t.adminNote) + "</textarea>" +
+      '<label class="lb"></label><label class="btn g" style="display:block;text-align:center">' + (fixPhoto ? "✓ " : "") + l.fix + '<input type="file" accept="image/*" capture="environment" id="fx" hidden></label>' +
+      (t.fixPhotoId ? '<img class="big" src="' + MX.photoUrl(t.fixPhotoId, 1000) + '">' : "") +
+      '<div class="btns"><button class="btn" id="sv">💾 ' + l.save + "</button>" +
+      (te && te.phone ? '<a class="btn wa" style="text-align:center;text-decoration:none" target="_blank" href="' + wa(te.phone) + "?text=" + encodeURIComponent(waMsg) + '">💬 ' + l.wa + "</a>" : "") +
+      (rep && rep.phone ? '<a class="btn g" style="text-align:center;text-decoration:none" href="tel:' + E(rep.phone) + '">📞 ' + l.call + "</a>" : "") +
+      '</div><div class="btns"><button class="btn dg" id="dl">🗑 ' + l.del + "</button></div></div></div>";
+    $("#mx").onclick = close; $("#ov").onclick = e => { if (e.target.id === "ov") close(); };
+    document.querySelectorAll("[data-st]").forEach(x => x.onclick = () => { st = x.dataset.st; draw(); });
+    $("#asg").onchange = () => { if ($("#asg").value && st === "new") st = "progress"; draw(); };
+    $("#fx").onchange = async e => { if (e.target.files[0]) { fixPhoto = await MX.compress(e.target.files[0]); draw(); } };
+    $("#sv").onclick = async () => { $("#sv").disabled = true;
+      const r = await call("update", { id: t.id, status: st, assignedTo: $("#asg").value, adminNote: $("#nt").value, fixPhoto: fixPhoto || undefined }); if (r) close(); else $("#sv").disabled = false; };
+    $("#dl").onclick = async () => { if (!confirm(l.delQ)) return; await call("remove", { table: "Tickets", id: t.id }); close(); };
+  };
+  const close = () => { $("#modal").innerHTML = ""; render(); };
+  draw();
+}
+
+/* ---------- boot ---------- */
+setLang(LANG); pad();
+if (PIN) MX.api("login", { pin: PIN }).then(r => r.ok ? start() : sessionStorage.removeItem("mx-pin"));
+</script>
+</body>
+</html>

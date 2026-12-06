@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="bn" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#155e5c">
+<title>রক্ষণাবেক্ষণ রিপোর্ট · بلاغ صيانة – نسائم صلالة</title>
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3faf9;--card:#fff;--ink:#10302f;--mut:#5b7877;--line:#d6e9e7;--t:#2a9d9b;--td:#155e5c;--acc:#f2b544;--red:#d64545;--redbg:#fdeeee;--amb:#e08a00;--ambbg:#fff4e0;--ok:#1f9d55}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Bengali",Tajawal,"Segoe UI",Tahoma,sans-serif;min-height:100vh}
+html[lang=ar] body{font-family:Tajawal,"Noto Sans Bengali",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{background:linear-gradient(135deg,var(--td),var(--t));color:#fff;padding:18px 16px 54px;position:relative}
+.top .row{display:flex;align-items:center;gap:12px;max-width:640px;margin:auto}
+.logo{width:54px;height:54px;border-radius:16px;background:#fff;padding:5px;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.logo img{width:100%;height:100%;object-fit:contain}
+.top h1{margin:0;font-size:19px;font-weight:700;line-height:1.3}
+.top small{opacity:.85;font-size:13px}
+.langs{margin-inline-start:auto;display:flex;background:rgba(255,255,255,.16);border-radius:12px;padding:3px}
+.langs button{border:0;background:none;color:#fff;padding:6px 9px;border-radius:9px;font-size:13px;font-weight:600}
+.langs button.on{background:#fff;color:var(--td)}
+main{max-width:640px;margin:-38px auto 0;padding:0 14px 120px;position:relative}
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(21,94,92,.08);border:1px solid var(--line);margin-bottom:14px}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps i{flex:1;height:5px;border-radius:5px;background:var(--line)}
+.steps i.on{background:var(--t)}
+h2{margin:0 0 4px;font-size:20px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.bcard{border:2px solid var(--line);background:#fff;border-radius:18px;padding:14px 12px;text-align:start;position:relative;min-height:86px;transition:.15s}
+.bcard:active{transform:scale(.98)}
+.bcard b{display:block;font-size:16px}
+.bcard span{display:block;color:var(--mut);font-size:13px;font-family:Tajawal,sans-serif}
+.bcard.red{border-color:var(--red);background:var(--redbg)}
+.badge{position:absolute;top:8px;inset-inline-end:8px;background:var(--red);color:#fff;border-radius:20px;font-size:12px;font-weight:700;padding:1px 8px}
+.ulist{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
+.unit{border:2px solid var(--line);background:#fff;border-radius:14px;height:58px;font-weight:700;font-size:17px;position:relative;font-family:Tajawal,sans-serif}
+.unit.red{border-color:var(--red);background:var(--redbg);color:var(--red)}
+.unit.amb{border-color:var(--amb);background:var(--ambbg);color:#9a5d00}
+.unit.sel{background:var(--t);border-color:var(--t);color:#fff}
+.unit.wide{grid-column:1/-1;font-size:15px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:10px 0 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:4px;vertical-align:middle;margin-inline-end:4px}
+.people{display:grid;gap:8px}
+.person{display:flex;align-items:center;gap:12px;border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px;text-align:start;font-weight:600}
+.person .av{width:40px;height:40px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-family:Tajawal;font-weight:800}
+.cats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.cat{border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px 10px;display:flex;gap:10px;align-items:center;text-align:start;font-weight:600;font-size:14px;line-height:1.3}
+.cat .e{font-size:24px}
+.cat.sel,.pri.sel{border-color:var(--t);background:#e6f6f5;box-shadow:0 0 0 3px rgba(42,157,155,.15)}
+.pris{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pri{border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px;font-weight:700}
+.pri.u.sel{border-color:var(--red);background:var(--redbg);color:var(--red);box-shadow:0 0 0 3px rgba(214,69,69,.15)}
+label.lb{display:block;font-weight:700;margin:16px 0 8px;font-size:15px}
+textarea{width:100%;border:2px solid var(--line);border-radius:16px;padding:12px;font:inherit;min-height:96px;resize:vertical;background:#fff}
+textarea:focus{outline:0;border-color:var(--t)}
+.photo{border:2px dashed var(--t);border-radius:18px;padding:18px;text-align:center;color:var(--td);font-weight:700;background:#f0faf9;display:block;cursor:pointer}
+.photo img{max-width:100%;max-height:260px;border-radius:12px;display:block;margin:0 auto 8px}
+.photo input{display:none}
+.summary{background:#f0faf9;border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:6px 14px}
+.summary b{color:var(--td)}
+.bar{position:fixed;bottom:0;left:0;right:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(243,250,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.bar .in{max-width:640px;margin:auto;display:flex;gap:10px}
+.btn{border:0;border-radius:16px;height:54px;font-weight:700;font-size:16px;padding:0 18px}
+.btn.p{flex:1;background:var(--td);color:#fff;box-shadow:0 8px 20px rgba(21,94,92,.3)}
+.btn.p:disabled{opacity:.45;box-shadow:none}
+.btn.g{background:#fff;border:2px solid var(--line)}
+.done{text-align:center;padding:30px 18px}
+.done .ck{width:86px;height:86px;border-radius:50%;background:var(--ok);color:#fff;font-size:46px;display:grid;place-items:center;margin:0 auto 14px;animation:pop .4s}
+@keyframes pop{0%{transform:scale(.4)}80%{transform:scale(1.1)}100%{transform:scale(1)}}
+.num{font-size:34px;font-weight:800;color:var(--td);font-family:Tajawal}
+.open{display:grid;gap:8px;margin-top:6px}
+.oi{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px;font-size:14px;background:#fff}
+.oi .s{margin-inline-start:auto;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px}
+.s.new{background:var(--redbg);color:var(--red)}.s.progress{background:var(--ambbg);color:#9a5d00}
+.empty{color:var(--mut);text-align:center;padding:16px;font-size:14px;background:#f7fbfb;border-radius:14px}
+.load{text-align:center;padding:40px;color:var(--mut)}
+.spin{width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--t);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.demo{background:#fff3d6;color:#5a3d00;border:1px solid var(--acc);border-radius:12px;padding:8px 12px;font-size:12px;margin-bottom:12px;text-align:center;font-family:Tajawal}
+.foot{text-align:center;color:var(--mut);font-size:12px;margin-top:18px;font-family:Tajawal}
+.err{color:var(--red);font-weight:700;text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="top"><div class="row">
+  <div class="logo"><img src="logo.png" alt="Nassayem Salalah"></div>
+  <div><h1 id="ttl"></h1><small id="ttl2"></small></div>
+  <div class="langs"><button data-l="bn">বাংলা</button><button data-l="ar">عربي</button><button data-l="en">EN</button></div>
+</div></header>
+<main>
+  <div id="demo" class="demo" hidden>وضع تجريبي – البلاغات تُحفظ على هذا الجهاز فقط حتى يتم ربط قاعدة البيانات</div>
+  <div id="app"><div class="card load"><div class="spin"></div></div></div>
+  <div class="foot">نسائم صلالة · Nassayem Salalah — نظام الصيانة</div>
+</main>
+<div class="bar" id="bar" hidden><div class="in"><button class="btn g" id="back"></button><button class="btn p" id="next"></button></div></div>
+
+<script src="mx-core.js"></script>
+<script>
+const T = {
+  bn: { t:"রক্ষণাবেক্ষণ রিপোর্ট", t2:"নাসায়েম সালালাহ – সমস্যা জানান", s1:"আপনার বিল্ডিং বেছে নিন", s1d:"লাল বিল্ডিংয়ে খোলা সমস্যা আছে", s2:"আপনি কে?", s2d:"আপনার নাম বেছে নিন", s3:"কোন অ্যাপার্টমেন্ট?", s3d:"লাল = সমস্যা আছে · কমলা = কাজ চলছে", common:"কমন এরিয়া (সিঁড়ি, লিফট, ছাদ, রিসেপশন)", s4:"সমস্যার বিবরণ", cat:"সমস্যার ধরন", pri:"অগ্রাধিকার", urgent:"🔴 জরুরি", normal:"🟢 সাধারণ", photo:"📷 সমস্যার ছবি তুলুন", photoCh:"ছবি পরিবর্তন করুন", desc:"সংক্ষেপে সমস্যাটি লিখুন", descPh:"যেমন: বাথরুমের কলে পানি পড়ছে…", next:"পরবর্তী", back:"পেছনে", send:"রিপোর্ট পাঠান", sending:"পাঠানো হচ্ছে…", ok:"রিপোর্ট পাঠানো হয়েছে", okd:"রক্ষণাবেক্ষণ দল আপনার রিপোর্ট পেয়েছে। ধন্যবাদ!", no:"রিপোর্ট নম্বর", again:"আরেকটি সমস্যা জানান", noRep:"এই বিল্ডিংয়ের জন্য এখনো কোনো নাম যোগ করা হয়নি। রক্ষণাবেক্ষণ সুপারভাইজার মহিউদ্দিনের সাথে যোগাযোগ করুন।", noUnits:"এই বিল্ডিংয়ের অ্যাপার্টমেন্ট তালিকা এখনো যোগ করা হয়নি — শুধু কমন এরিয়া বেছে নিতে পারবেন।", openH:"এই বিল্ডিংয়ের খোলা সমস্যা", none:"কোনো খোলা সমস্যা নেই ✅", new:"নতুন", progress:"কাজ চলছে", err:"পাঠানো যায়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন।", apt:"অ্যাপার্টমেন্ট", bld:"বিল্ডিং", by:"রিপোর্টকারী", open:"খোলা", legR:"সমস্যা আছে", legA:"কাজ চলছে", legN:"ঠিক আছে", needPhoto:"ধরন বেছে নিন" },
+  ar: { t:"بلاغ صيانة", t2:"نسائم صلالة – أبلغ عن مشكلة", s1:"اختر البناية", s1d:"البناية الحمراء فيها بلاغات مفتوحة", s2:"من أنت؟", s2d:"اختر اسمك", s3:"أي شقة؟", s3d:"أحمر = فيها مشكلة · برتقالي = قيد الإصلاح", common:"المرافق العامة (درج، مصعد، سطح، استقبال)", s4:"تفاصيل المشكلة", cat:"نوع العطل", pri:"الأولوية", urgent:"🔴 عاجل", normal:"🟢 عادي", photo:"📷 صوّر المشكلة", photoCh:"تغيير الصورة", desc:"اكتب المشكلة باختصار", descPh:"مثال: تسريب في حنفية الحمام…", next:"التالي", back:"رجوع", send:"إرسال البلاغ", sending:"جاري الإرسال…", ok:"تم إرسال البلاغ", okd:"وصل بلاغك لفريق الصيانة. شكراً لك!", no:"رقم البلاغ", again:"بلاغ جديد", noRep:"لم تُضف أسماء لهذه البناية بعد. تواصل مع مشرف الصيانة محي الدين.", noUnits:"لم تُضف قائمة الشقق لهذه البناية بعد — يمكنك اختيار المرافق العامة فقط.", openH:"البلاغات المفتوحة في البناية", none:"لا توجد بلاغات مفتوحة ✅", new:"جديد", progress:"قيد الإصلاح", err:"تعذر الإرسال. تأكد من الإنترنت وحاول مرة أخرى.", apt:"الشقة", bld:"البناية", by:"المبلّغ", open:"مفتوح", legR:"فيها مشكلة", legA:"قيد الإصلاح", legN:"سليمة", needPhoto:"اختر نوع العطل" },
+  en: { t:"Maintenance Report", t2:"Nassayem Salalah – report a problem", s1:"Choose your building", s1d:"Red buildings have open problems", s2:"Who are you?", s2d:"Choose your name", s3:"Which apartment?", s3d:"Red = problem · Orange = being fixed", common:"Common area (stairs, lift, roof, reception)", s4:"Problem details", cat:"Problem type", pri:"Priority", urgent:"🔴 Urgent", normal:"🟢 Normal", photo:"📷 Take a photo of the problem", photoCh:"Change photo", desc:"Describe the problem briefly", descPh:"e.g. bathroom tap is leaking…", next:"Next", back:"Back", send:"Send report", sending:"Sending…", ok:"Report sent", okd:"The maintenance team received your report. Thank you!", no:"Report no.", again:"Report another problem", noRep:"No names added for this building yet. Contact maintenance supervisor Mohiuddin.", noUnits:"Apartment list not added yet — you can choose the common area only.", openH:"Open problems in this building", none:"No open problems ✅", new:"New", progress:"In progress", err:"Could not send. Check the internet and try again.", apt:"Apartment", bld:"Building", by:"Reported by", open:"open", legR:"Problem", legA:"Being fixed", legN:"OK", needPhoto:"Choose a type" }
+};
+let LANG = localStorage.getItem("mx-lang") || "bn";
+let CFG = null, step = 1, busy = false;
+const S = JSON.parse(localStorage.getItem("mx-me") || "{}"); // remembers branch + reporter
+const F = { unit: "", category: "", priority: "normal", description: "", photo: "" };
+const $ = s => document.querySelector(s), E = MX.esc;
+const L = () => T[LANG];
+const bName = b => LANG === "ar" ? b.name_ar : (LANG === "bn" ? b.name_bn : b.name_ar);
+const bSub = b => LANG === "ar" ? b.name_bn : b.name_ar;
+const catName = c => (MX.CATS.find(x => x.id === c) || {})[LANG] || c;
+const unitLabel = u => u === MX.COMMON ? L().common : u;
+
+function setLang(l) {
+  LANG = l; localStorage.setItem("mx-lang", l);
+  document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll(".langs button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+  $("#ttl").textContent = L().t; $("#ttl2").textContent = L().t2; render();
+}
+document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLang(b.dataset.l));
+
+async function load() {
+  try { CFG = await MX.api("config"); } catch (e) { CFG = null; }
+  if (!CFG || !CFG.ok) { $("#app").innerHTML = '<div class="card err">' + L().err + '<br><br><button class="btn g" onclick="load()">↻</button></div>'; return; }
+  CFG.branches.sort((a, b) => a.order - b.order);
+  if (S.branchId && !CFG.branches.some(b => b.id === S.branchId)) { delete S.branchId; delete S.reporterId; step = 1; }
+  if (S.reporterId && !CFG.reporters.some(r => r.id === S.reporterId && r.branchId === S.branchId)) { delete S.reporterId; if (step > 2) step = S.branchId ? 2 : 1; }
+  render();
+}
+const openIn = (bid, unit) => CFG.open.filter(t => t.branchId === bid && (unit === undefined || String(t.unit) === String(unit)));
+const branch = () => CFG.branches.find(b => b.id === S.branchId);
+
+function stepsBar() { return '<div class="steps">' + [1, 2, 3, 4].map(i => '<i class="' + (i <= step ? "on" : "") + '"></i>').join("") + "</div>"; }
+
+function render() {
+  if (!CFG) return;
+  const l = L(); let h = "";
+  if (step === 5) {
+    h = '<div class="card done"><div class="ck">✓</div><h2>' + l.ok + '</h2><p class="sub">' + l.okd + '</p><div class="sub">' + l.no + '</div><div class="num">#' + F.serial + '</div></div>';
+  } else if (step === 1) {
+    h = '<div class="card">' + stepsBar() + "<h2>" + l.s1 + '</h2><p class="sub">' + l.s1d + '</p><div class="grid">' +
+      CFG.branches.map(b => { const n = openIn(b.id).length;
+        return '<button class="bcard' + (n ? " red" : "") + '" data-b="' + b.id + '">' + (n ? '<span class="badge">' + n + "</span>" : "") + "<b>" + E(bName(b)) + "</b><span>" + E(bSub(b)) + "</span></button>"; }).join("") + "</div></div>";
+  } else if (step === 2) {
+    const reps = CFG.reporters.filter(r => r.branchId === S.branchId);
+    h = '<div class="card">' + stepsBar() + "<h2>" + l.s2 + '</h2><p class="sub">' + E(bName(branch())) + " · " + l.s2d + "</p>" +
+      (reps.length ? '<div class="people">' + reps.map(r => '<button class="person" data-r="' + r.id + '"><span class="av">' + E(r.name.trim()[0] || "?") + "</span>" + E(r.name) + "</button>").join("") + "</div>" : '<div class="empty">' + l.noRep + "</div>") + "</div>";
+  } else if (step === 3) {
+    const units = CFG.units.filter(u => u.branchId === S.branchId).sort(MX.unitSort);
+    const cls = u => { const o = openIn(S.branchId, u); if (String(F.unit) === String(u)) return " sel"; if (!o.length) return ""; return o.some(t => t.status === "new") ? " red" : " amb"; };
+    h = '<div class="card">' + stepsBar() + "<h2>" + l.s3 + '</h2><p class="sub">' + E(bName(branch())) + " · " + l.s3d + '</p><div class="ulist">' +
+      '<button class="unit wide' + cls(MX.COMMON) + '" data-u="' + MX.COMMON + '">🏢 ' + l.common + "</button>" +
+      units.map(u => '<button class="unit' + cls(u.unit) + '" data-u="' + E(u.unit) + '">' + E(u.unit) + "</button>").join("") + "</div>" +
+      (units.length ? "" : '<div class="empty" style="margin-top:10px">' + l.noUnits + "</div>") +
+      '<div class="legend"><span><i style="background:var(--red)"></i>' + l.legR + '</span><span><i style="background:var(--amb)"></i>' + l.legA + '</span><span><i style="background:var(--line)"></i>' + l.legN + "</span></div></div>" + openList();
+  } else if (step === 4) {
+    h = '<div class="card">' + stepsBar() + "<h2>" + l.s4 + '</h2><div class="summary"><span>' + l.bld + ": <b>" + E(bName(branch())) + "</b></span><span>" + l.apt + ": <b>" + E(unitLabel(F.unit)) + "</b></span><span>" + l.by + ": <b>" + E(S.reporterName) + "</b></span></div>" +
+      '<label class="lb">' + l.cat + '</label><div class="cats">' + MX.CATS.map(c => '<button class="cat' + (F.category === c.id ? " sel" : "") + '" data-c="' + c.id + '"><span class="e">' + c.ic + "</span>" + c[LANG] + "</button>").join("") + "</div>" +
+      '<label class="lb">' + l.pri + '</label><div class="pris"><button class="pri u' + (F.priority === "urgent" ? " sel" : "") + '" data-p="urgent">' + l.urgent + '</button><button class="pri' + (F.priority === "normal" ? " sel" : "") + '" data-p="normal">' + l.normal + "</button></div>" +
+      '<label class="lb">' + l.desc + '</label><textarea id="desc" placeholder="' + l.descPh + '">' + E(F.description) + "</textarea>" +
+      '<label class="lb"></label><label class="photo">' + (F.photo ? '<img src="' + F.photo + '">' + l.photoCh : l.photo) + '<input type="file" accept="image/*" capture="environment" id="ph"></label>' +
+      '<div class="err" id="err"></div></div>';
+  }
+  $("#app").innerHTML = h;
+  bind(); bar();
+}
+
+function openList() {
+  const o = openIn(S.branchId).sort((a, b) => b.serial - a.serial), l = L();
+  return '<div class="card"><h2 style="font-size:16px">' + l.openH + "</h2>" + (o.length ? '<div class="open">' + o.map(t =>
+    '<div class="oi"><b>#' + t.serial + "</b><span>" + E(unitLabel(t.unit)) + " · " + catName(t.category) + (t.priority === "urgent" ? " 🔴" : "") + '</span><span class="s ' + t.status + '">' + l[t.status] + "</span></div>").join("") + "</div>" : '<div class="empty">' + l.none + "</div>") + "</div>";
+}
+
+function bind() {
+  document.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { if (S.branchId !== b.dataset.b) { delete S.reporterId; } S.branchId = b.dataset.b; save(); F.unit = ""; go(2); });
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { const r = CFG.reporters.find(x => x.id === b.dataset.r); S.reporterId = r.id; S.reporterName = r.name; save(); go(3); });
+  document.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { F.unit = b.dataset.u; go(4); });
+  document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { F.category = b.dataset.c; keepDesc(); render(); });
+  document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { F.priority = b.dataset.p; keepDesc(); render(); });
+  const ph = $("#ph"); if (ph) ph.onchange = async () => { if (!ph.files[0]) return; keepDesc(); F.photo = await MX.compress(ph.files[0]); render(); };
+}
+const keepDesc = () => { const d = $("#desc"); if (d) F.description = d.value; };
+const save = () => localStorage.setItem("mx-me", JSON.stringify(S));
+function go(n) { keepDesc(); step = n; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+
+function bar() {
+  const l = L(), b = $("#bar"), nx = $("#next"), bk = $("#back");
+  b.hidden = step === 1;
+  bk.textContent = l.back; bk.hidden = step === 5;
+  if (step === 5) { nx.textContent = l.again; nx.disabled = false; nx.onclick = () => { Object.assign(F, { unit: "", category: "", priority: "normal", description: "", photo: "" }); go(3); }; return; }
+  bk.onclick = () => go(step - 1);
+  if (step === 4) { nx.textContent = busy ? l.sending : l.send; nx.disabled = busy || !F.category; nx.onclick = submit; }
+  else { nx.textContent = l.next; nx.disabled = (step === 2 && !S.reporterId) || (step === 3 && !F.unit) || step === 1;
+         nx.onclick = () => go(step + 1); }
+}
+
+async function submit() {
+  keepDesc(); if (!F.category || busy) return;
+  busy = true; bar();
+  try {
+    const r = await MX.api("report", { branchId: S.branchId, unit: F.unit, reporterId: S.reporterId, reporterName: S.reporterName,
+      category: F.category, priority: F.priority, description: F.description, photo: F.photo });
+    if (!r.ok) throw new Error(r.error);
+    F.serial = r.serial; busy = false; step = 5; render();
+    MX.api("config").then(c => { if (c.ok) CFG = c; });
+  } catch (e) { busy = false; bar(); const er = $("#err"); if (er) er.textContent = L().err; }
+}
+
+// open straight to the remembered building / name
+if (S.branchId) step = S.reporterId ? 3 : 2;
+$("#demo").hidden = !MX.demo;
+setLang(LANG); load();
+</script>
+</body>
+</html>
