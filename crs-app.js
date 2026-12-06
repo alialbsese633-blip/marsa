@@ -68,8 +68,10 @@ window.CRSApp = (function () {
   function close() { $('#dlg').close(); }
 
   /* ---------- الصلاحيات ---------- */
-  const NAV = [['today', 'لوحة اليوم', '📋'], ['inbox', 'صندوق واتساب', '💬'], ['leads', 'متابعة العملاء', '🎯'], ['calls', 'المكالمات', '📞'], ['avail', 'التوفر والأسعار', '🗓️'], ['bookings', 'الحجوزات', '🧾'], ['units', 'الوحدات', '🏢'], ['tickets', 'الشكاوى والطلبات', '🛠️'], ['outbox', 'الرسائل التلقائية', '📨'], ['customers', 'العملاء والولاء', '⭐'], ['reports', 'التقارير', '📊'], ['settings', 'الإعدادات', '⚙️']];
-  const PERM = { today: '*', inbox: 'gm admin cc', leads: 'gm admin cc rcp', calls: 'gm admin cc rcp', avail: 'gm admin cc rcp acc', bookings: 'gm admin cc rcp acc', units: 'gm admin rcp sup cc', tickets: '*', outbox: 'gm admin cc rcp', customers: 'gm admin cc', reports: 'gm admin acc', settings: 'gm admin' };
+  const NAV = [['today', 'لوحة اليوم'], ['inbox', 'واتساب'], ['clients', 'العملاء'], ['avail', 'التوفر والأسعار'], ['bookings', 'الحجوزات'], ['units', 'الوحدات'], ['tickets', 'الشكاوى'], ['reports', 'التقارير'], ['settings', 'الإعدادات']];
+  /* أقسام مدمجة: تُفتح كتبويب داخل قسمها */
+  const ALIAS = { leads: ['clients', 'leads'], calls: ['clients', 'calls'], customers: ['clients', 'customers'], outbox: ['bookings', 'outbox'] };
+  const PERM = { clients: 'gm admin cc rcp', today: '*', inbox: 'gm admin cc', leads: 'gm admin cc rcp', calls: 'gm admin cc rcp', avail: 'gm admin cc rcp acc', bookings: 'gm admin cc rcp acc', units: 'gm admin rcp sup cc', tickets: '*', outbox: 'gm admin cc rcp', customers: 'gm admin cc', reports: 'gm admin acc', settings: 'gm admin' };
   const ACT = { checkin: 'gm admin rcp', pay: 'gm admin rcp acc cc', approve: 'gm', decide: 'gm', book: 'gm admin cc rcp', settings: 'gm admin', units: 'gm admin rcp sup' };
   const has = (p) => p === '*' || (' ' + p + ' ').indexOf(' ' + A.ROLE + ' ') >= 0;
   const can = k => has(PERM[k] || ''), act = k => has(ACT[k] || '');
@@ -114,16 +116,17 @@ window.CRSApp = (function () {
   }
   function nav() {
     const c = counts();
-    const G = { today: 'العمل اليومي', avail: 'الحجوزات والتشغيل', customers: 'الإدارة' };
-    $('#nav').innerHTML = NAV.filter(n => can(n[0])).map(n => (G[n[0]] ? '<div class="grp">' + G[n[0]] + '</div>' : '') + `<button type="button" data-p="${n[0]}" class="${A.PAGE === n[0] ? 'on' : ''}">${ic(n[0])}<span>${n[1]}</span>${c[n[0]] ? '<span class="n">' + c[n[0]] + '</span>' : ''}</button>`).join('');
+    c.clients = c.leads + c.calls;
+    $('#nav').innerHTML = NAV.filter(n => can(n[0])).map(n => `<button type="button" data-p="${n[0]}" class="${A.PAGE === n[0] ? 'on' : ''}">${ic(n[0] === 'clients' ? 'leads' : n[0])}<span>${n[1]}</span>${c[n[0]] ? '<span class="n">' + c[n[0]] + '</span>' : ''}</button>`).join('');
   }
-  function go(p, f) { if (!can(p)) p = 'today'; A.PAGE = p; if (f) A.F[p] = Object.assign(A.F[p] || {}, f); render(); window.scrollTo(0, 0); }
+  function go(p, f) { if (ALIAS[p]) { const al = ALIAS[p]; if (f) A.F[p] = Object.assign(A.F[p] || {}, f); A.F[al[0]] = Object.assign(A.F[al[0]] || {}, { tab: al[1] }); p = al[0]; f = null; } if (!can(p)) p = 'today'; A.PAGE = p; if (f) A.F[p] = Object.assign(A.F[p] || {}, f); render(); window.scrollTo(0, 0); }
   function render() {
     A.S = ST.get(); nav();
     const m = $('#main'); let html = '';
-    if (A.S.settings.demo) html += '<div class="banner noprint">' + ic('alert') + 'وضع تجريبي: الفروع والأسعار والعملاء هنا أمثلة للتجربة فقط. أدخل البيانات الحقيقية من الإعدادات، ثم اربط الخادم ليعمل النظام لكل الموظفين.</div>';
+    if (A.S.settings.demo && !A._bn) html += '<div class="banner noprint">' + ic('alert') + '<span class="grow">بيانات تجريبية للتجربة فقط</span><button class="btn sm ghost" id="bnX" type="button">إخفاء</button></div>';
     m.innerHTML = html + '<div id="pg"></div>';
     (A.PAGES[A.PAGE] || A.PAGES.today)($('#pg'));
+    if ($('#bnX')) $('#bnX').onclick = () => { A._bn = 1; render(); };
   }
 
 
@@ -152,42 +155,35 @@ window.CRSApp = (function () {
     const S = A.S, T = R.today(), now = Date.now(), B = S.bookings;
     const arr = B.filter(k => k.from === T && (k.status === 'confirmed' || k.status === 'hold'));
     const dep = B.filter(k => k.to <= T && k.status === 'in');
-    const inh = B.filter(k => k.status === 'in');
-    const holds = B.filter(k => k.status === 'hold').sort((a, b) => a.holdUntil - b.holdUntil);
-    const late = S.leads.filter(l => R.leadLate(S, l, now));
-    const missed = S.calls.filter(c => c.res === 'missed' && !c.done);
-    const tko = S.tickets.filter(x => x.status !== 'resolved' && x.status !== 'closed'), tke = tko.filter(x => R.escalated(S, x, now));
-    const appr = B.filter(k => k.approval === 'pending'), dec = B.filter(k => k.depDecision === 'pending');
+    const holds = B.filter(k => k.status === 'hold');
     let freeN = 0, capN = 0; S.settings.branches.forEach(b => b.types.forEach(t => { const f = R.free(S, b.id, t.id, T, R.add(T, 1)); freeN += Math.max(0, f.min); capN += f.cap; }));
     const kp = (n, l, cls, p, f, i, sub) => `<div class="kpi ${cls || ''}" data-go="${p}" data-f='${f ? JSON.stringify(f) : ''}'><div class="k-t"><span class="k-i">${ic(i)}</span>${l}</div><b class="num"${typeof n === 'number' ? ' data-cu="' + n + '"' : ''}>${n}</b>${sub ? '<small>' + sub + '</small>' : ''}</div>`;
-    const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-    const hr = new Date().getHours(), greet = hr < 12 ? 'صباح الخير' : 'مساء الخير';
-    let h = `<div class="hero"><span class="sun"></span>${cityScene(S)}<div class="mist"><div></div></div><div class="txt"><h2>${greet}، ${esc((A.USER.name || '').split(' ')[0])}</h2><p>${days[new Date().getDay()]} ${dmy(T)} — ${S.settings.branches.length} فروع، الإشغال الليلة ${capN ? Math.round((capN - freeN) / capN * 100) : 0}%</p><div class="chips"><span>${arr.length} وصول</span><span>${dep.length} مغادرة</span><span>${holds.length} بانتظار العربون</span></div>${act('book') ? '<div class="act"><button class="btn" id="tNew" type="button">' + ic('plus') + 'حجز جديد</button></div>' : ''}</div></div><div class="kpis">`
-      + kp(arr.length, 'وصول اليوم', 'info', 'bookings', { st: 'arr' }, 'arr') + kp(dep.length, 'مغادرة اليوم', dep.length ? 'warn' : '', 'bookings', { st: 'dep' }, 'dep')
-      + kp(inh.length, 'مقيمون الآن', 'good', 'bookings', { st: 'in' }, 'key') + kp(freeN, 'فاضي الليلة', '', 'avail', null, 'bed', 'من ' + capN + ' وحدة — إشغال ' + (capN ? Math.round((capN - freeN) / capN * 100) : 0) + '%')
-      + kp(holds.length, 'بانتظار العربون', holds.some(k => k.holdUntil - now < 6 * 36e5) ? 'warn' : '', 'bookings', { st: 'hold' }, 'clock')
-      + kp(late.length, 'عملاء بلا متابعة', late.length ? 'bad' : '', 'leads', { st: 'late' }, 'leads') + kp(missed.length, 'مكالمات فائتة', missed.length ? 'bad' : '', 'calls', null, 'calls')
-      + kp(tko.length, 'شكاوى مفتوحة', tke.length ? 'bad' : '', 'tickets', null, 'tickets', tke.length ? tke.length + ' متصعدة للمدير' : '') + '</div>';
-    if (act('approve') && (appr.length || dec.length)) {
-      h += '<div class="card" style="border-color:var(--warn)"><h3 style="margin-top:0">' + ic('alert') + ' تحتاج قرارك</h3>' + table(appr.concat(dec), k => [k.code, k.name, bn(k.branch), k.approval === 'pending' ? 'سعر أقل من الحد الأدنى: ' + m3(k.total) + ' (الأدنى ' + m3(k.minTotal) + ')' : 'مصير العربون ' + m3(R.paid(k)) + ' ر.ع — ' + R.STATUS[k.status]], ['الرمز', 'العميل', 'الفرع', 'المطلوب']) + '</div>';
+    /* قائمة واحدة لكل ما يحتاج تصرفاً */
+    const todo = [];
+    const add = (lvl, icn, txt, p, f, id, kind) => todo.push({ lvl, icn, txt, p, f, id, kind });
+    if (act('approve')) {
+      B.filter(k => k.approval === 'pending').forEach(k => add(0, 'alert', `اعتماد سعر ${k.name}: ${m3(k.total)} أقل من الحد الأدنى ${m3(k.minTotal)}`, null, null, k.id));
+      B.filter(k => k.depDecision === 'pending').forEach(k => add(0, 'alert', `قرار عربون ${k.name} (${m3(R.paid(k))} ر.ع) — ${R.STATUS[k.status]}`, null, null, k.id));
     }
-    h += '<div class="grid2"><div class="card"><h3 style="margin-top:0">الوصول اليوم</h3>' + (arr.length ? table(arr, k => [k.name, bn(k.branch) + ' — ' + tn(k.branch, k.type), sp(k), m3(R.due(k))], ['العميل', 'الوحدة', 'الحالة', 'المتبقي'], 1) : '<div class="empty">لا يوجد وصول اليوم</div>') + '</div>'
-      + '<div class="card"><h3 style="margin-top:0">المغادرة اليوم</h3>' + (dep.length ? table(dep, k => [k.name, bn(k.branch) + ' — ' + (k.unit || ''), m3(R.due(k))], ['العميل', 'الوحدة', 'المتبقي'], 1) : '<div class="empty">لا توجد مغادرة اليوم</div>') + '</div></div>';
-    h += '<div class="card"><h3 style="margin-top:0">بانتظار العربون</h3>' + (holds.length ? table(holds, k => [k.name, bn(k.branch), rng(k.from, k.to), m3(k.dep), k.holdUntil - now < 6 * 36e5 ? pill('late', left(k.holdUntil)) : '<b>' + left(k.holdUntil) + '</b>'], ['العميل', 'الفرع', 'التواريخ', 'العربون', 'باقي على الإلغاء'], 1) : '<div class="empty">لا توجد حجوزات مؤقتة</div>') + '</div>';
-    h += '<div class="card"><h3 style="margin-top:0">الفاضي الليلة حسب الفرع</h3>' + freeMatrix(T) + '</div>';
+    S.tickets.filter(x => R.escalated(S, x, now)).forEach(x => add(0, 'tickets', `شكوى متصعدة: ${x.cat} — ${bn(x.branch)}${x.unit ? ' ' + x.unit : ''}`, null, null, x.id, 'tickets'));
+    holds.filter(k => k.holdUntil - now < 6 * 36e5).forEach(k => add(1, 'clock', `عربون ${k.name} ينتهي خلال ${left(k.holdUntil)}`, null, null, k.id));
+    S.leads.filter(l => R.leadLate(S, l, now)).forEach(l => add(1, 'leads', `متابعة متأخرة: ${l.name || l.phone}`, null, null, l.id, 'leads'));
+    S.calls.filter(c => c.res === 'missed' && !c.done).forEach(c => add(1, 'calls', `مكالمة فائتة ${ago(c.at)}: ${c.name || c.phone}`, 'calls'));
+    dep.forEach(k => add(2, 'dep', `مغادرة اليوم: ${k.name} — ${bn(k.branch)} ${k.unit || ''}`, null, null, k.id));
+    const ob = outbox().length; if (ob) add(2, 'outbox', `${ob} رسالة جاهزة للإرسال للعملاء`, 'outbox');
+    todo.sort((a, b) => a.lvl - b.lvl);
+    const hr = new Date().getHours(), greet = hr < 12 ? 'صباح الخير' : 'مساء الخير', days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    let h = `<div class="hero"><span class="sun"></span>${cityScene(S)}<div class="mist"><div></div></div><div class="txt"><h2>${greet}، ${esc((A.USER.name || '').split(' ')[0])}</h2><p>${days[new Date().getDay()]} ${dmy(T)}</p>${act('book') ? '<div class="act"><button class="btn" id="tNew" type="button">' + ic('plus') + 'حجز جديد</button></div>' : ''}</div></div><div class="kpis">`
+      + kp(arr.length, 'وصول اليوم', 'info', 'bookings', { st: 'arr' }, 'arr') + kp(dep.length, 'مغادرة اليوم', dep.length ? 'warn' : '', 'bookings', { st: 'dep' }, 'dep')
+      + kp(freeN, 'فاضي الليلة', '', 'avail', null, 'bed', 'الإشغال ' + (capN ? Math.round((capN - freeN) / capN * 100) : 0) + '%')
+      + kp(holds.length, 'بانتظار العربون', '', 'bookings', { st: 'hold' }, 'clock') + '</div>';
+    h += `<div class="card"><h3 style="margin-top:0">المطلوب منك الآن <span class="mute">${todo.length}</span></h3>` + (todo.length ? '<div class="todo">' + todo.map((x, i) => `<div class="td l${x.lvl}" data-i="${i}">${ic(x.icn)}<span class="grow">${esc(x.txt)}</span><span class="mute">فتح ‹</span></div>`).join('') + '</div>' : '<div class="empty">لا يوجد شيء متأخر — كل شيء تحت السيطرة 👌</div>') + '</div>';
     m.innerHTML = h;
     $$('.kpi', m).forEach(e => e.onclick = () => go(e.dataset.go, e.dataset.f ? JSON.parse(e.dataset.f) : null));
+    $$('.td', m).forEach(e => e.onclick = () => { const x = todo[+e.dataset.i]; if (x.id) open(x.kind || 'bookings', x.id); else go(x.p, x.f); });
     if ($('#tNew', m)) $('#tNew', m).onclick = () => bookingForm({});
     countUp(m);
-    bindRows(m);
   };
-  function freeMatrix(T) {
-    const S = A.S, types = allTypes();
-    return '<div class="tw"><table><thead><tr><th>الفرع</th>' + types.map(t => '<th>' + esc(t[1]) + '</th>').join('') + '</tr></thead><tbody>' + S.settings.branches.map(b => '<tr><td>' + esc(b.n) + '</td>' + types.map(t => {
-      if (!R.type(S, b.id, t[0])) return '<td class="mute">—</td>';
-      const f = R.free(S, b.id, t[0], T, R.add(T, 1)); return `<td class="num ${f.min < 1 ? 'c0' : f.min < 3 ? 'c1' : 'c2'}">${f.min} / ${f.cap}</td>`;
-    }).join('') + '</tr>').join('') + '</tbody></table></div>';
-  }
   /* جدول قابل للنقر: كل صف يفتح الحجز/السجل */
   function table(list, cells, heads, clickable, kind) {
     return '<div class="tw"><table><thead><tr>' + heads.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + list.map(o => '<tr class="click" data-k="' + (kind || 'bookings') + '" data-id="' + esc(o.id) + '">' + cells(o).map(c => '<td>' + (typeof c === 'string' && c.indexOf('<') === 0 ? c : esc(c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
@@ -265,7 +261,9 @@ window.CRSApp = (function () {
 
   /* ---------- الحجوزات ---------- */
   A.PAGES.bookings = function (m) {
-    const S = A.S, F = A.F.bookings = A.F.bookings || { st: 'active' }, T = R.today();
+    const BT = A.F.bookings = A.F.bookings || { st: 'active' };
+    if (can('outbox')) { const n = outbox().length; m.insertAdjacentHTML('beforeend', `<div class="tabs"><button type="button" data-bt="list" class="${BT.tab !== 'outbox' ? 'on' : ''}">الحجوزات</button><button type="button" data-bt="outbox" class="${BT.tab === 'outbox' ? 'on' : ''}">الرسائل التلقائية${n ? ' (' + n + ')' : ''}</button></div><div id="bpg"></div>`); $$('[data-bt]', m).forEach(b => b.onclick = () => { BT.tab = b.dataset.bt; render(); }); m = $('#bpg', m); if (BT.tab === 'outbox') return A.PAGES.outbox(m); }
+    const S = A.S, F = BT, T = R.today();
     const sts = [['active', 'الحالية (مؤقت، مؤكد، مقيم)'], ['arr', 'وصول اليوم'], ['dep', 'مغادرة اليوم'], ['hold', 'بانتظار العربون'], ['confirmed', 'مؤكد'], ['in', 'مقيم'], ['out', 'غادر'], ['due', 'عليه مبلغ متبقٍ'], ['cancel', 'ملغى / لم يحضر / انتهت المهلة'], ['all', 'الكل']];
     let h = ph('الحجوزات', 'كل الحجوزات من كل القنوات في مكان واحد', `<button class="btn" id="bx" type="button">${ic('down')}تصدير</button>${act('book') ? '<button class="btn pri" id="nb" type="button">' + ic('plus') + 'حجز جديد</button>' : ''}`)
       + `<div class="filters"><label class="f">الحالة<select id="fS">${opt(sts, F.st)}</select></label><label class="f">الفرع<select id="fB">${branchOpts(F.b || '', 'كل الفروع')}</select></label><label class="f">القناة<select id="fC">${opt(Object.entries(R.CHANNELS), F.c || '', 'كل القنوات')}</select></label><label class="f">بحث<input id="fQ" value="${esc(F.q || '')}" placeholder="اسم، رقم، رمز، وحدة"></label></div><div id="bl"></div>`;

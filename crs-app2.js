@@ -4,6 +4,17 @@
   const R = CRSR, ST = CRSStore, { $, $$, esc, m3, dm, dmy, dt, ago, toast, bn, tn, opt, branchOpts, typeOpts, allTypes, pill, sp, wa, tel, copy, logA, clone, save, byId, val, csv, modal, close, act, table, bindRows, render, go, LEADST } = A;
   const S = () => A.S;
 
+  /* ======================= العملاء: متابعة + مكالمات + ولاء ======================= */
+  A.PAGES.clients = function (m) {
+    const F = A.F.clients = A.F.clients || { tab: 'leads' };
+    const T = [['leads', 'متابعة العملاء'], ['calls', 'المكالمات'], ['customers', 'العملاء والولاء']].filter(x => A.can(x[0]));
+    if (!T.find(x => x[0] === F.tab)) F.tab = T[0][0];
+    const late = S().leads.filter(l => R.leadLate(S(), l, Date.now())).length, missed = S().calls.filter(c => c.res === 'missed' && !c.done).length, cnt = { leads: late, calls: missed };
+    m.innerHTML = '<div class="tabs">' + T.map(x => `<button type="button" data-ct="${x[0]}" class="${F.tab === x[0] ? 'on' : ''}">${x[1]}${cnt[x[0]] ? ' (' + cnt[x[0]] + ')' : ''}</button>`).join('') + '</div><div id="cpg"></div>';
+    $$('[data-ct]', m).forEach(b => b.onclick = () => { F.tab = b.dataset.ct; render(); });
+    A.PAGES[F.tab]($('#cpg', m));
+  };
+
   /* ======================= متابعة العملاء ======================= */
   A.PAGES.leads = function (m) {
     const F = A.F.leads = A.F.leads || { st: 'open' }, now = Date.now();
@@ -183,7 +194,7 @@
   A.PAGES.inbox = function (m) {
     const F = A.F.inbox = A.F.inbox || { num: '', st: 'open' };
     const nums = S().settings.waNumbers;
-    m.innerHTML = `<h2>صندوق واتساب الموحد</h2><div class="note w noprint">الربط المباشر بأرقام واتساب (الشات بوت، الإدارة، الفروع) يُفعَّل بعد اشتراك WhatsApp Business API بخاصية Coexistence. حتى ذلك الحين: الرد يفتح واتساب برسالة جاهزة ويُسجَّل هنا.</div>
+    m.innerHTML = `<h2>صندوق واتساب الموحد</h2><p class="mute" style="margin-top:-8px">الرد يفتح واتساب برسالة جاهزة حتى يُفعَّل الربط المباشر.</p>
       <div class="row" style="margin-bottom:8px"><select id="iN" style="width:auto">${opt(nums.map(n => [n.id, n.n]), F.num, 'كل الأرقام')}</select><select id="iS" style="width:auto">${opt([['open', 'المفتوحة'], ['waiting', 'بانتظار العميل'], ['closed', 'المغلقة'], ['all', 'الكل']], F.st)}</select><span class="grow"></span><button class="btn" id="iNew" type="button">+ محادثة</button></div>
       <div class="inbox"><div class="cl" id="cl"></div><div class="th" id="th"><div class="empty hero-img"><img src="crs-img/agent.webp" alt=""><b>صندوق واحد لكل أرقام الشركة</b><span>اختر محادثة من القائمة لتبدأ الرد</span></div></div></div>`;
     const L = () => S().convs.filter(c => (!F.num || c.num === F.num) && (F.st === 'all' || c.status === F.st)).sort((a, b) => (b.unread || 0) - (a.unread || 0) || b.at - a.at);
@@ -224,7 +235,7 @@
   /* ======================= الرسائل التلقائية ======================= */
   A.PAGES.outbox = function (m) {
     const L = A.outbox();
-    m.innerHTML = `<h2>الرسائل التلقائية</h2><div class="note">هذه الرسائل يجهزها النظام وحده في وقتها: استلام الحجز ورابط العربون، التذكير قبل انتهاء المهلة، التأكيد، الموقع قبل الوصول، وطلب التقييم. بعد ربط واتساب API تُرسل تلقائياً بدون ضغط. الآن: اضغط «إرسال» فتفتح واتساب جاهزة.</div>
+    m.innerHTML = `<p class="mute">يجهزها النظام في وقتها، واضغط «إرسال» لتفتح في واتساب جاهزة.</p>
       ${L.length ? table(L.map((x, i) => ({ id: i, x })), o => [A.MSG[o.x[1]].n, o.x[0].name, '<span class="num">' + esc(o.x[0].phone) + '</span>', bn(o.x[0].branch), dm(o.x[0].from) + ' – ' + dm(o.x[0].to), sp(o.x[0]), `<button class="btn sm wa" data-s="${o.id}" type="button">إرسال</button> <button class="btn sm" data-c="${o.id}" type="button">نسخ</button>`], ['الرسالة', 'العميل', 'الرقم', 'الفرع', 'التواريخ', 'الحالة', ''], 0, 'none') : '<div class="card empty hero-img"><img src="crs-img/agent.webp" alt=""><b>كل الرسائل أُرسلت</b><span>لا توجد رسائل بانتظار الإرسال</span></div>'}`;
     $$('[data-s]', m).forEach(b => b.onclick = e => { e.stopPropagation(); const x = L[+b.dataset.s]; A.sendMsg(x[0], x[1]); });
     $$('[data-c]', m).forEach(b => b.onclick = e => { e.stopPropagation(); const x = L[+b.dataset.c]; copy(A.MSG[x[1]].f(x[0])); });
@@ -272,39 +283,41 @@
 
   /* ======================= التقارير ======================= */
   A.PAGES.reports = function (m) {
-    const F = A.F.reports = A.F.reports || { from: R.add(R.today(), -30), to: R.add(R.today(), 30) };
+    const F = A.F.reports = A.F.reports || { from: R.add(R.today(), -30), to: R.add(R.today(), 30), b: '' };
     const s = S(), from = F.from, to = F.to, days = R.nights(from, R.add(to, 1)), now = Date.now();
+    const inB = x => !F.b || x.branch === F.b, BR = s.settings.branches.filter(b => !F.b || b.id === F.b);
     const sold = ['confirmed', 'in', 'out'];
     const inR = k => k.from <= to && k.to > from;
-    const B = s.bookings.filter(inR);
+    const B = s.bookings.filter(k => inR(k) && inB(k));
     const bars = (rows, fmt) => { const mx = Math.max(1, ...rows.map(r => r[1])); return '<div class="bars">' + rows.map(r => `<div class="b"><span>${esc(r[0])}</span><span class="t"><i style="width:${Math.round(r[1] / mx * 100)}%"></i></span><span class="num">${fmt ? fmt(r[1]) : r[1]}</span></div>`).join('') + '</div>'; };
     // الإشغال
-    const occ = s.settings.branches.map(b => { let cap = 0, used = 0; b.types.forEach(t => { const c = R.capacity(s, b.id, t.id); days.forEach(d => { cap += c; used += Math.min(c, s.bookings.filter(k => sold.indexOf(k.status) >= 0 && k.branch === b.id && k.type === t.id && k.from <= d && d < k.to).length); }); }); return [b.n, cap ? Math.round(used / cap * 100) : 0, used, cap]; });
+    const occ = BR.map(b => { let cap = 0, used = 0; b.types.forEach(t => { const c = R.capacity(s, b.id, t.id); days.forEach(d => { cap += c; used += Math.min(c, s.bookings.filter(k => sold.indexOf(k.status) >= 0 && k.branch === b.id && k.type === t.id && k.from <= d && d < k.to).length); }); }); return [b.n, cap ? Math.round(used / cap * 100) : 0, used, cap]; });
     const totCap = occ.reduce((a, x) => a + x[3], 0), totUsed = occ.reduce((a, x) => a + x[2], 0);
     // الإيراد (حسب ليالي الفترة)
     const rev = {}, ch = {}; B.filter(k => sold.indexOf(k.status) >= 0).forEach(k => { const n = R.nn(k.from, k.to) || 1, inside = R.nights(k.from, k.to).filter(d => d >= from && d <= to).length, v = (+k.total || 0) * inside / n; rev[k.branch] = (rev[k.branch] || 0) + v; ch[k.channel] = (ch[k.channel] || 0) + v; });
     const revT = Object.values(rev).reduce((a, x) => a + x, 0);
-    const pays = {}; let payT = 0; s.bookings.forEach(k => (k.pays || []).forEach(p => { const d = R.today(p.at); if (d >= from && d <= to) { pays[p.m] = (pays[p.m] || 0) + (+p.amt || 0); payT += +p.amt || 0; } }));
-    const recv = s.bookings.filter(k => (k.status === 'in' || k.status === 'out') && R.due(k) > 0.0005);
+    const pays = {}; let payT = 0; s.bookings.filter(inB).forEach(k => (k.pays || []).forEach(p => { const d = R.today(p.at); if (d >= from && d <= to) { pays[p.m] = (pays[p.m] || 0) + (+p.amt || 0); payT += +p.amt || 0; } }));
+    const recv = s.bookings.filter(inB).filter(k => (k.status === 'in' || k.status === 'out') && R.due(k) > 0.0005);
     const canc = { cancelled: 0, noshow: 0, expired: 0 }; B.forEach(k => { if (canc[k.status] != null) canc[k.status]++; });
     const fromMs = R.pd(from) - 4 * 36e5, toMs = R.pd(R.add(to, 1)) - 4 * 36e5, inMs = x => x.at >= fromMs && x.at < toMs;
-    const leads = s.leads.filter(inMs), lost = {}; leads.filter(l => l.status === 'lost').forEach(l => { lost[l.lost] = (lost[l.lost] || 0) + 1; });
-    const tks = s.tickets.filter(inMs), cats = {}; tks.forEach(x => { cats[x.cat] = (cats[x.cat] || 0) + 1; });
+    const leads = s.leads.filter(l => inMs(l) && inB(l)), lost = {}; leads.filter(l => l.status === 'lost').forEach(l => { lost[l.lost] = (lost[l.lost] || 0) + 1; });
+    const tks = s.tickets.filter(x => inMs(x) && inB(x)), cats = {}; tks.forEach(x => { cats[x.cat] = (cats[x.cat] || 0) + 1; });
     const solved = tks.filter(x => x.done), avgRes = solved.length ? solved.reduce((a, x) => a + (x.done - x.at), 0) / solved.length / 36e5 : 0;
     const staff = {}; const st = n => staff[n] || (staff[n] = { b: 0, l: 0, w: 0, c: 0, fr: [] });
-    s.bookings.filter(inMs).forEach(k => { if (k.by && k.by !== 'تجريبي') st(k.by).b++; });
+    s.bookings.filter(k => inMs(k) && inB(k)).forEach(k => { if (k.by && k.by !== 'تجريبي') st(k.by).b++; });
     leads.forEach(l => { const n = l.to || l.by; if (!n || n === 'تجريبي') return; st(n).l++; if (l.status === 'won') st(n).w++; if (l.first) st(n).fr.push((l.first - l.at) / 6e4); });
-    s.calls.filter(inMs).forEach(c => { const n = c.by || c.doneBy; if (n && n !== 'تجريبي') st(n).c++; });
-    const rv = s.reviews.filter(inMs), rAvg = rv.length ? rv.reduce((a, x) => a + (+x.score || 0), 0) / rv.length : 0;
+    if (!F.b) s.calls.filter(inMs).forEach(c => { const n = c.by || c.doneBy; if (n && n !== 'تجريبي') st(n).c++; });
+    const rv = s.reviews.filter(x => inMs(x) && inB(x)), rAvg = rv.length ? rv.reduce((a, x) => a + (+x.score || 0), 0) / rv.length : 0;
     const chLeads = {}; leads.forEach(l => { const c = chLeads[l.channel] || (chLeads[l.channel] = [0, 0]); c[0]++; if (l.status === 'won') c[1]++; });
-    m.innerHTML = `<div class="row noprint" style="margin-bottom:10px"><h2 class="grow" style="margin:0">التقارير</h2><label class="f" style="flex-direction:row;align-items:center;gap:6px">من<input type="date" id="rF" value="${from}" style="width:auto"></label><label class="f" style="flex-direction:row;align-items:center;gap:6px">إلى<input type="date" id="rT" value="${to}" style="width:auto"></label><button class="btn" id="rP" type="button">طباعة</button></div>
+    m.innerHTML = `<div class="row noprint" style="margin-bottom:10px"><h2 class="grow" style="margin:0">التقارير</h2><select id="rB" style="width:auto">${branchOpts(F.b || '', 'كل الفروع')}</select><label class="f" style="flex-direction:row;align-items:center;gap:6px">من<input type="date" id="rF" value="${from}" style="width:auto"></label><label class="f" style="flex-direction:row;align-items:center;gap:6px">إلى<input type="date" id="rT" value="${to}" style="width:auto"></label><button class="btn" id="rP" type="button">طباعة</button></div>
+      <div class="report"><div class="rhead"><b>تقرير الحجوزات وخدمة العملاء — ${esc(F.b ? bn(F.b) : 'كل الفروع')}</b><span>الفترة: ${dmy(from)} إلى ${dmy(to)}</span></div>
       <div class="kpis"><div class="kpi"><b class="num">${totCap ? Math.round(totUsed / totCap * 100) : 0}%</b><span>الإشغال (${totUsed} من ${totCap} ليلة)</span></div><div class="kpi"><b class="num">${m3(revT)}</b><span>إيراد ليالي الفترة (ر.ع)</span></div><div class="kpi"><b class="num">${m3(payT)}</b><span>المحصّل في الفترة</span></div><div class="kpi ${recv.length ? 'warn' : ''}"><b class="num">${m3(recv.reduce((a, k) => a + R.due(k), 0))}</b><span>مديونية العملاء (${recv.length})</span></div><div class="kpi"><b class="num">${leads.length ? Math.round(leads.filter(l => l.status === 'won').length / leads.length * 100) : 0}%</b><span>تحويل الاستفسارات لحجوزات (${leads.length})</span></div><div class="kpi"><b class="num">${rAvg ? rAvg.toFixed(1) : '—'}</b><span>متوسط التقييم من 5 (${rv.length})</span></div></div>
-      <div class="grid2"><div class="card"><h3 style="margin-top:0">الإشغال حسب الفرع</h3>${bars(occ.map(x => [x[0], x[1]]), v => v + '%')}</div><div class="card"><h3 style="margin-top:0">الإيراد حسب الفرع (ر.ع)</h3>${bars(s.settings.branches.map(b => [b.n, R.r3(rev[b.id] || 0)]), m3)}</div>
+      <div class="grid2">${F.b ? '' : `<div class="card"><h3 style="margin-top:0">الإشغال حسب الفرع</h3>${bars(occ.map(x => [x[0], x[1]]), v => v + '%')}</div><div class="card"><h3 style="margin-top:0">الإيراد حسب الفرع (ر.ع)</h3>${bars(BR.map(b => [b.n, R.r3(rev[b.id] || 0)]), m3)}</div>`}
       <div class="card"><h3 style="margin-top:0">الإيراد حسب القناة</h3>${bars(Object.keys(ch).map(c => [R.CHANNELS[c] || c, R.r3(ch[c])]), m3)}</div><div class="card"><h3 style="margin-top:0">المحصّل حسب طريقة الدفع</h3>${bars(Object.keys(pays).map(p => [(A.PM.find(x => x[0] === p) || [, p])[1], R.r3(pays[p])]), m3)}</div>
       <div class="card"><h3 style="margin-top:0">لماذا لم يحجزوا؟</h3>${Object.keys(lost).length ? bars(Object.entries(lost).sort((a, b) => b[1] - a[1])) : '<div class="empty">لا يوجد</div>'}</div><div class="card"><h3 style="margin-top:0">الشكاوى حسب التصنيف</h3>${Object.keys(cats).length ? bars(Object.entries(cats).sort((a, b) => b[1] - a[1])) : '<div class="empty">لا يوجد</div>'}<p class="mute">متوسط وقت الحل: ${avgRes ? avgRes.toFixed(1) + ' ساعة' : '—'} — المتصعدة: ${tks.filter(x => R.escalated(s, x, now) || x.escalated).length}</p></div>
       <div class="card"><h3 style="margin-top:0">الإلغاء وعدم الحضور</h3><dl class="kv"><dt>ملغى</dt><dd>${canc.cancelled}</dd><dt>لم يحضر</dt><dd>${canc.noshow}</dd><dt>انتهت مهلة العربون</dt><dd>${canc.expired}</dd></dl></div><div class="card"><h3 style="margin-top:0">التحويل حسب القناة</h3>${Object.keys(chLeads).length ? '<div class="tw"><table><thead><tr><th>القناة</th><th>استفسارات</th><th>حجزوا</th><th>النسبة</th></tr></thead><tbody>' + Object.entries(chLeads).map(([c, v]) => `<tr><td>${esc(R.CHANNELS[c] || c)}</td><td>${v[0]}</td><td>${v[1]}</td><td>${Math.round(v[1] / v[0] * 100)}%</td></tr>`).join('') + '</tbody></table></div>' : '<div class="empty">لا يوجد</div>'}</div></div>
-      <div class="card"><h3 style="margin-top:0">أداء الموظفين</h3>${Object.keys(staff).length ? '<div class="tw"><table><thead><tr><th>الموظف</th><th>حجوزات أنشأها</th><th>عملاء محتملون</th><th>حجزوا</th><th>نسبة التحويل</th><th>متوسط أول رد</th><th>مكالمات</th></tr></thead><tbody>' + Object.entries(staff).map(([n, v]) => `<tr><td>${esc(n)}</td><td>${v.b}</td><td>${v.l}</td><td>${v.w}</td><td>${v.l ? Math.round(v.w / v.l * 100) + '%' : '—'}</td><td>${v.fr.length ? Math.round(v.fr.reduce((a, x) => a + x, 0) / v.fr.length) + ' دقيقة' : '—'}</td><td>${v.c}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="empty">تظهر هنا عند استخدام النظام بأسماء الموظفين</div>'}</div>`;
-    $('#rF').onchange = e => { F.from = e.target.value; render(); }; $('#rT').onchange = e => { F.to = e.target.value; render(); }; $('#rP').onclick = () => print();
+      <div class="card"><h3 style="margin-top:0">أداء الموظفين</h3>${Object.keys(staff).length ? '<div class="tw"><table><thead><tr><th>الموظف</th><th>حجوزات أنشأها</th><th>عملاء محتملون</th><th>حجزوا</th><th>نسبة التحويل</th><th>متوسط أول رد</th><th>مكالمات</th></tr></thead><tbody>' + Object.entries(staff).map(([n, v]) => `<tr><td>${esc(n)}</td><td>${v.b}</td><td>${v.l}</td><td>${v.w}</td><td>${v.l ? Math.round(v.w / v.l * 100) + '%' : '—'}</td><td>${v.fr.length ? Math.round(v.fr.reduce((a, x) => a + x, 0) / v.fr.length) + ' دقيقة' : '—'}</td><td>${v.c}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="empty">تظهر هنا عند استخدام النظام بأسماء الموظفين</div>'}${F.b ? '<p class="mute">المكالمات لا ترتبط بفرع، لذلك تظهر فقط في تقرير كل الفروع.</p>' : ''}</div></div>`;
+    $('#rF').onchange = e => { F.from = e.target.value; render(); }; $('#rT').onchange = e => { F.to = e.target.value; render(); }; $('#rP').onclick = () => print(); $('#rB').onchange = e => { F.b = e.target.value; render(); };
   };
 
   /* ======================= الإعدادات ======================= */

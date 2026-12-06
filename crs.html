@@ -201,6 +201,10 @@ nav.side .n{animation:pulse 2s infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .hero-img{display:flex;flex-direction:column;align-items:center;gap:4px;padding:30px 10px;text-align:center}.hero-img img{width:230px;max-width:70%;mix-blend-mode:multiply;animation:pop .6s cubic-bezier(.2,1.3,.4,1) both}.hero-img b{color:var(--ink);font-size:15px}
 @media (prefers-color-scheme:dark){.hero-img img,.loader img{mix-blend-mode:normal;border-radius:50%;background:#fff;padding:10px}}
+.todo{display:flex;flex-direction:column;gap:6px}.td{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);cursor:pointer;transition:background .12s}.td:hover{background:var(--surface-2)}
+.td.l0{border-color:color-mix(in srgb,var(--bad) 40%,var(--border));background:var(--bad-soft);color:var(--bad)}.td.l1 svg{color:var(--warn)}.td.l2 svg{color:var(--brand)}
+.hero{min-height:132px}.hero .txt{padding:16px 20px}
+.kpis{grid-template-columns:repeat(4,1fr)}
 @media print{.bar,nav.side,.noprint,.banner{display:none!important}.layout{display:block;padding:0}body{background:#fff;font-size:12px}.card,.tw,.kpi{box-shadow:none;break-inside:avoid}}
 </style>
 </head>
