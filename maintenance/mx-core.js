@@ -1,7 +1,7 @@
 /* نظام الصيانة – نسائم صلالة | shared core (API + demo mode + i18n helpers) */
 (function () {
   // ضع رابط Web app من Apps Script هنا (ينتهي بـ /exec). إذا تُرك فارغاً يعمل النظام بوضع تجريبي على هذا الجهاز فقط.
-  const API_URL = "";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxgKAl8hBs6naslCr8HZ_WALE413Xu90n1iBTCjVilqB-Bx9qlm3NE5NrRld_dtCP-dPg/exec";
 
   const CATS = [
     { id: "elec",  ic: "⚡", ar: "كهرباء",           bn: "বিদ্যুৎ",                    en: "Electrical" },
