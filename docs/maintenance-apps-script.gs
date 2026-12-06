@@ -16,6 +16,7 @@
 var TABLES = {
   Branches:  ['id', 'name_ar', 'name_bn', 'order'],
   Units:     ['id', 'branchId', 'unit', 'order'],
+  Areas:     ['id', 'branchId', 'name_ar', 'name_bn', 'order'],   // المرافق: ممرات، سطح، استقبال، مدخل…
   Reporters: ['id', 'branchId', 'name', 'phone', 'active'],
   Team:      ['id', 'name', 'phone', 'location', 'specialty', 'active'],
   Tickets:   ['id', 'serial', 'createdAt', 'branchId', 'unit', 'reporterId', 'reporterName',
@@ -80,6 +81,7 @@ function doPost(e) {
     if (a === 'upsert') return out_(upsert_(req.table, req.row));
     if (a === 'remove') return out_(remove_(req.table, req.id));
     if (a === 'addUnits') return out_(addUnits_(req.branchId, req.units));
+    if (a === 'bulk') return out_(bulkAdd_(req.table, req.rows));
     if (a === 'setPin') { if (!/^\d{4,8}$/.test(String(req.newPin))) return out_({ ok: false, error: 'pin_format' }); setSetting_('pin', String(req.newPin)); return out_({ ok: true }); }
     return out_({ ok: false, error: 'unknown_action' });
   } catch (err) {
@@ -93,7 +95,7 @@ function publicConfig_() {
   return {
     ok: true,
     branches: rows_('Branches'),
-    units: rows_('Units'),
+    units: rows_('Units'), areas: rows_('Areas'),
     // المبلّغون = فريق الصيانة (الأسماء فقط، بدون أرقام)
     reporters: rows_('Team').filter(function (r) { return String(r.active) !== 'false'; })
       .map(function (r) { return { id: r.id, branchId: '', name: r.name }; }),
@@ -107,7 +109,7 @@ function publicConfig_() {
 function adminData_() {
   return {
     ok: true,
-    branches: rows_('Branches'), units: rows_('Units'), reporters: rows_('Reporters'),
+    branches: rows_('Branches'), units: rows_('Units'), areas: rows_('Areas'),
     team: rows_('Team'), tickets: rows_('Tickets')
   };
 }
@@ -156,7 +158,7 @@ function updateTicket_(r) {
 }
 
 function upsert_(table, row) {
-  if (['Branches', 'Units', 'Reporters', 'Team'].indexOf(table) < 0) return { ok: false, error: 'table' };
+  if (['Branches', 'Units', 'Areas', 'Reporters', 'Team'].indexOf(table) < 0) return { ok: false, error: 'table' };
   var sh = sheet_(table); var data = sh.getDataRange().getValues(); var h = data[0];
   if (!row.id) row.id = table.charAt(0).toLowerCase() + Date.now().toString(36);
   for (var i = 1; i < data.length; i++) {
@@ -171,7 +173,7 @@ function upsert_(table, row) {
 }
 
 function remove_(table, id) {
-  if (['Branches', 'Units', 'Reporters', 'Team', 'Tickets'].indexOf(table) < 0) return { ok: false, error: 'table' };
+  if (['Branches', 'Units', 'Areas', 'Reporters', 'Team', 'Tickets'].indexOf(table) < 0) return { ok: false, error: 'table' };
   var sh = sheet_(table); var data = sh.getDataRange().getValues();
   for (var i = data.length - 1; i >= 1; i--) if (String(data[i][0]) === String(id)) sh.deleteRow(i + 1);
   return { ok: true };
@@ -185,8 +187,31 @@ function addUnits_(branchId, units) {
     u = String(u).trim();
     if (u && existing.indexOf(u) < 0) { existing.push(u); add.push(['u' + Date.now().toString(36) + add.length, branchId, u, ++n]); }
   });
-  if (add.length) { var sh = sheet_('Units'); sh.getRange(sh.getLastRow() + 1, 1, add.length, 4).setValues(add); }
+  if (add.length) { var sh = sheet_('Units'); var r0 = sh.getLastRow() + 1; sh.getRange(r0, 3, add.length, 1).setNumberFormat('@'); sh.getRange(r0, 1, add.length, 4).setValues(add); }
   return { ok: true, added: add.length };
+}
+
+/* إضافة جماعية (استيراد قوائم الشقق والمرافق) – تتجاهل المكرر */
+function bulkAdd_(table, rows) {
+  if (['Units', 'Areas'].indexOf(table) < 0) return { ok: false, error: 'table' };
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var head = TABLES[table], sh = sheet_(table), data = sh.getDataRange().getValues(), h = data[0];
+    var key = function (o) { return o.branchId + '|' + (table === 'Units' ? o.unit : o.name_ar); };
+    var exist = {}; for (var i = 1; i < data.length; i++) exist[key(toObj_(h, data[i]))] = 1;
+    var add = [], base = Date.now().toString(36);
+    (rows || []).forEach(function (o, i) {
+      var k = key(o); if (exist[k]) return; exist[k] = 1;
+      o.id = table.charAt(0).toLowerCase() + base + i;
+      add.push(head.map(function (c) { return o[c] === undefined ? '' : o[c]; }));
+    });
+    if (add.length) {
+      var r0 = sh.getLastRow() + 1;
+      if (table === 'Units') sh.getRange(r0, 3, add.length, 1).setNumberFormat('@');
+      sh.getRange(r0, 1, add.length, head.length).setValues(add);
+    }
+    return { ok: true, added: add.length };
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- helpers ---------- */
@@ -198,7 +223,14 @@ function savePhoto_(dataUrl, name) {
   f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return f.getId();
 }
-function sheet_(n) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(n); }
+function sheet_(n) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(n);
+  if (!sh && TABLES[n]) {   // ينشئ الورقة تلقائياً إذا لم تكن موجودة (مثل ورقة المرافق)
+    sh = ss.insertSheet(n); sh.appendRow(TABLES[n]);
+    sh.getRange(1, 1, 1, TABLES[n].length).setFontWeight('bold').setBackground('#155e5c').setFontColor('#ffffff'); sh.setFrozenRows(1);
+  }
+  return sh;
+}
 function toObj_(h, r) { var o = {}; h.forEach(function (k, i) { o[k] = r[i] instanceof Date ? r[i].toISOString() : r[i]; }); return o; }
 function rows_(n) { var d = sheet_(n).getDataRange().getValues(); var h = d.shift(); return d.filter(function (r) { return r[0] !== ''; }).map(function (r) { return toObj_(h, r); }); }
 function appendObj_(n, o) { sheet_(n).appendRow(TABLES[n].map(function (k) { return o[k] === undefined ? '' : o[k]; })); }

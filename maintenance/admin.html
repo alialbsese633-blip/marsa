@@ -67,11 +67,14 @@ h2 .back{border:1px solid var(--line);background:#fff;border-radius:10px;padding
 .pill.r{background:var(--redbg);color:var(--red)}.pill.a{background:var(--ambbg);color:#9a5d00}.pill.g{background:var(--okbg);color:var(--ok)}
 .bc .ico{position:absolute;top:14px;inset-inline-end:14px;font-size:22px}
 .pulse{animation:pr 1.6s infinite}@keyframes pr{50%{opacity:.35}}
-.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px}
 .u{height:62px;border:2px solid var(--line);border-radius:14px;background:#fff;font-weight:800;font-size:16px;position:relative}
 .u.red{border-color:var(--red);background:var(--redbg);color:var(--red)}
 .u.amb{border-color:var(--amb);background:var(--ambbg);color:#9a5d00}
-.u.wide{grid-column:span 2;font-size:13px}
+.u.wide{grid-column:span 2;font-size:13px;line-height:1.2;padding:0 4px}
+.u{font-size:14px;padding:0 3px;overflow-wrap:anywhere;line-height:1.2}
+.seg{display:flex;gap:6px;background:#e3f1f0;border-radius:16px;padding:4px;margin:0 0 12px;max-width:420px}.seg button{flex:1;border:0;background:none;border-radius:12px;padding:10px 6px;font-weight:800}.seg button.on{background:#fff;color:var(--td);box-shadow:0 2px 8px rgba(21,94,92,.15)}.seg i{font-style:normal;background:var(--red);color:#fff;border-radius:20px;font-size:11px;padding:0 6px;margin-inline-start:4px}
+.gh{font-weight:800;color:var(--td);margin:14px 2px 6px;font-size:14px}
 .u sup{position:absolute;top:4px;inset-inline-end:6px;font-size:11px}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:10px 4px;flex-wrap:wrap}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:4px;vertical-align:middle;margin-inline-end:4px}
@@ -158,21 +161,22 @@ select:focus,input:focus,textarea:focus{outline:0;border-color:var(--t)}
 <div id="modal"></div>
 
 <script src="mx-core.js"></script>
+<script src="seed.js"></script>
 <script>
 const T = {
   ar: { lt:"لوحة مشرف الصيانة", lp:"أدخل الرمز السري", wrong:"رمز غير صحيح", sw:"বাংলা", ht:"نظام الصيانة", hs:"نسائم صلالة · مشرف الصيانة محي الدين", upd:"محدّث", tB:"البنايات", tT:"البلاغات", tTeam:"الفريق", tR:"المبلّغون", tU:"الشقق", tS:"الإعدادات",
     kNew:"بلاغات جديدة", kProg:"قيد الإصلاح", kUrg:"عاجلة مفتوحة", kDone:"أُنجزت اليوم", new:"جديد", progress:"قيد الإصلاح", done:"تم الإصلاح", all:"الكل", open:"المفتوحة", urgent:"عاجل", normal:"عادي",
     common:"المرافق العامة", allB:"كل البنايات", noT:"لا توجد بلاغات هنا ✅", units:"الشقق", unitsNone:"لم تُضف شقق لهذه البناية – أضفها من تبويب الشقق", back:"→ رجوع", legR:"بلاغ جديد", legA:"قيد الإصلاح", legN:"سليمة",
-    tk:"بلاغ", bld:"البناية", apt:"الشقة", cat:"نوع العطل", pri:"الأولوية", by:"المبلّغ", at:"وقت البلاغ", st:"الحالة", asg:"تكليف فني", none:"— بدون —", note:"ملاحظة المشرف", fix:"📷 صورة بعد الإصلاح", save:"حفظ", saved:"تم الحفظ ✓", wa:"إرسال للفني واتساب", call:"اتصال بالمبلّغ", del:"حذف البلاغ", delQ:"حذف هذا البلاغ نهائياً؟", closedAt:"تاريخ الإغلاق", noPhoto:"بدون صورة", desc:"الوصف",
+    tk:"بلاغ", bld:"البناية", apt:"الموقع", cat:"نوع العطل", pri:"الأولوية", by:"المبلّغ", at:"وقت البلاغ", st:"الحالة", asg:"تكليف فني", none:"— بدون —", note:"ملاحظة المشرف", fix:"📷 صورة بعد الإصلاح", save:"حفظ", saved:"تم الحفظ ✓", wa:"إرسال للفني واتساب", call:"اتصال بالمبلّغ", del:"حذف البلاغ", delQ:"حذف هذا البلاغ نهائياً؟", closedAt:"تاريخ الإغلاق", noPhoto:"بدون صورة", desc:"الوصف",
     teamH:"فريق الصيانة (يبلّغون ويصلحون)", name:"الاسم", phone:"رقم الجوال", loc:"مكان التواجد / السكن", spec:"التخصص", add:"إضافة", edit:"تعديل", active:"نشط", openJobs:"مهام مفتوحة", repH:"أسماء المبلّغين في الفروع", repD:"هذه الأسماء تظهر للفرع عند إرسال البلاغ – لا يستطيع أحد الإبلاغ إلا من هذه القائمة", branch:"البناية",
-    unitsH:"قوائم الشقق", unitsD:"اكتب أرقام الشقق مفصولة بفاصلة، أو نطاقاً مثل 101-120 ، 201-220 ، M1-M6", addU:"إضافة الشقق", pinH:"تغيير الرمز السري", newPin:"الرمز الجديد (4–8 أرقام)", linkH:"رابط البلاغ للفروع", linkD:"أرسل هذا الرابط لكل الفروع – يفتح باللغة البنغالية", copy:"نسخ الرابط", share:"مشاركة واتساب", copied:"تم النسخ", demo:"وضع تجريبي – البيانات على هذا الجهاز فقط حتى يتم ربط Google Sheet", del2:"حذف", sure:"تأكيد الحذف؟", err:"تعذر الاتصال – حاول مرة أخرى", marsa:"العودة إلى مرسى", newAlert:"🔔 بلاغ جديد", ago:"", printB:"طباعة",
-    tX:"التصدير", exH:"تصدير البيانات (Excel / CSV / PDF)", exT:"كل البلاغات", exTd:"سجل البلاغات كاملاً بالتواريخ والحالة والفني", exU:"قاعدة الشقق", exUd:"كل شقة: عدد بلاغاتها، المفتوح منها، وآخر عطل", exD:"الإنجازات", exDd:"البلاغات التي تم إصلاحها + ملخص لكل فني ولكل بناية", from:"من تاريخ", to:"إلى تاريخ", exNone:"لا توجد بيانات للتصدير بهذه الخيارات", exNote:"الفلاتر (البناية والتاريخ) تنطبق على البلاغات والإنجازات. قاعدة الشقق تنطبق عليها فلتر البناية فقط.", inv:"أرسل الرابط عبر واتساب" },
+    unitsH:"قوائم الشقق", unitsD:"اكتب أرقام الشقق مفصولة بفاصلة، أو نطاقاً مثل 101-120 ، 201-220 ، M1-M6", addU:"إضافة الشقق", pinH:"تغيير الرمز السري", newPin:"الرمز الجديد (4–8 أرقام)", linkH:"رابط البلاغ للفروع", linkD:"أرسل هذا الرابط لكل الفروع – يفتح باللغة البنغالية", copy:"نسخ الرابط", share:"مشاركة واتساب", copied:"تم النسخ", demo:"وضع تجريبي – البيانات على هذا الجهاز فقط حتى يتم ربط Google Sheet", del2:"حذف", sure:"تأكيد الحذف؟", err:"تعذر الاتصال – حاول مرة أخرى", marsa:"العودة إلى مرسى", newAlert:"🔔 بلاغ جديد", ago:"", printB:"طباعة", tUnits:"الوحدات", tAreas:"المرافق", areasH:"المرافق (ممرات، سطح، استقبال، مدخل…)", areasD:"تظهر للفرع في تبويب المرافق عند إرسال البلاغ", nameAr:"الاسم بالعربي", nameBn:"الاسم بالبنغالي", imp:"استيراد قوائم الشقق والمرافق الجاهزة", impD:"يضيف شقق كل البنايات (من ملفات NetSuite) والمرافق الافتراضية. لا يكرر الموجود.", impQ:"استيراد القوائم الجاهزة لكل البنايات؟ لن يتكرر ما هو موجود.", impOk:"تمت الإضافة:", noAreas:"لا توجد مرافق – استورد القوائم الجاهزة أو أضف يدوياً",
+    tX:"التصدير", exH:"تصدير البيانات (Excel / CSV / PDF)", exT:"كل البلاغات", exTd:"سجل البلاغات كاملاً بالتواريخ والحالة والفني", exU:"قاعدة الشقق والمرافق", exUd:"كل شقة ومرفق: عدد بلاغاتها، المفتوح منها، وآخر عطل", exD:"الإنجازات", exDd:"البلاغات التي تم إصلاحها + ملخص لكل فني ولكل بناية", from:"من تاريخ", to:"إلى تاريخ", exNone:"لا توجد بيانات للتصدير بهذه الخيارات", exNote:"الفلاتر (البناية والتاريخ) تنطبق على البلاغات والإنجازات. قاعدة الشقق تنطبق عليها فلتر البناية فقط.", inv:"أرسل الرابط عبر واتساب" },
   bn: { lt:"রক্ষণাবেক্ষণ সুপারভাইজার প্যানেল", lp:"গোপন পিন দিন", wrong:"ভুল পিন", sw:"عربي", ht:"রক্ষণাবেক্ষণ ব্যবস্থা", hs:"নাসায়েম সালালাহ · সুপারভাইজার মহিউদ্দিন", upd:"আপডেট", tB:"বিল্ডিং", tT:"রিপোর্ট", tTeam:"টিম", tR:"রিপোর্টকারী", tU:"অ্যাপার্টমেন্ট", tS:"সেটিংস",
     kNew:"নতুন রিপোর্ট", kProg:"কাজ চলছে", kUrg:"জরুরি খোলা", kDone:"আজ সম্পন্ন", new:"নতুন", progress:"কাজ চলছে", done:"ঠিক করা হয়েছে", all:"সব", open:"খোলা", urgent:"জরুরি", normal:"সাধারণ",
     common:"কমন এরিয়া", allB:"সব বিল্ডিং", noT:"এখানে কোনো রিপোর্ট নেই ✅", units:"অ্যাপার্টমেন্ট", unitsNone:"এই বিল্ডিংয়ে অ্যাপার্টমেন্ট যোগ করা হয়নি – অ্যাপার্টমেন্ট ট্যাব থেকে যোগ করুন", back:"← পেছনে", legR:"নতুন রিপোর্ট", legA:"কাজ চলছে", legN:"ঠিক আছে",
-    tk:"রিপোর্ট", bld:"বিল্ডিং", apt:"অ্যাপার্টমেন্ট", cat:"সমস্যার ধরন", pri:"অগ্রাধিকার", by:"রিপোর্টকারী", at:"রিপোর্টের সময়", st:"অবস্থা", asg:"টেকনিশিয়ান নিয়োগ", none:"— কেউ না —", note:"সুপারভাইজারের নোট", fix:"📷 মেরামতের পরের ছবি", save:"সংরক্ষণ", saved:"সংরক্ষিত ✓", wa:"টেকনিশিয়ানকে হোয়াটসঅ্যাপে পাঠান", call:"রিপোর্টকারীকে কল", del:"রিপোর্ট মুছুন", delQ:"এই রিপোর্টটি স্থায়ীভাবে মুছবেন?", closedAt:"বন্ধের তারিখ", noPhoto:"ছবি নেই", desc:"বিবরণ",
+    tk:"রিপোর্ট", bld:"বিল্ডিং", apt:"জায়গা", cat:"সমস্যার ধরন", pri:"অগ্রাধিকার", by:"রিপোর্টকারী", at:"রিপোর্টের সময়", st:"অবস্থা", asg:"টেকনিশিয়ান নিয়োগ", none:"— কেউ না —", note:"সুপারভাইজারের নোট", fix:"📷 মেরামতের পরের ছবি", save:"সংরক্ষণ", saved:"সংরক্ষিত ✓", wa:"টেকনিশিয়ানকে হোয়াটসঅ্যাপে পাঠান", call:"রিপোর্টকারীকে কল", del:"রিপোর্ট মুছুন", delQ:"এই রিপোর্টটি স্থায়ীভাবে মুছবেন?", closedAt:"বন্ধের তারিখ", noPhoto:"ছবি নেই", desc:"বিবরণ",
     teamH:"রক্ষণাবেক্ষণ টিম (রিপোর্ট ও মেরামত)", name:"নাম", phone:"মোবাইল নম্বর", loc:"অবস্থান / থাকার জায়গা", spec:"দক্ষতা", add:"যোগ করুন", edit:"সম্পাদনা", active:"সক্রিয়", openJobs:"খোলা কাজ", repH:"শাখার রিপোর্টকারীদের নাম", repD:"এই নামগুলো শাখায় রিপোর্ট পাঠানোর সময় দেখা যায় – শুধু এই তালিকার মানুষ রিপোর্ট করতে পারবে", branch:"বিল্ডিং",
-    unitsH:"অ্যাপার্টমেন্ট তালিকা", unitsD:"কমা দিয়ে নম্বর লিখুন, অথবা রেঞ্জ যেমন 101-120 , 201-220 , M1-M6", addU:"অ্যাপার্টমেন্ট যোগ করুন", pinH:"পিন পরিবর্তন", newPin:"নতুন পিন (৪–৮ সংখ্যা)", linkH:"শাখার জন্য রিপোর্ট লিংক", linkD:"এই লিংকটি সব শাখায় পাঠান – বাংলায় খুলবে", copy:"লিংক কপি", share:"হোয়াটসঅ্যাপে শেয়ার", copied:"কপি হয়েছে", demo:"ডেমো মোড – Google Sheet যুক্ত না হওয়া পর্যন্ত ডেটা শুধু এই ডিভাইসে", del2:"মুছুন", sure:"মুছে ফেলবেন?", err:"সংযোগ হয়নি – আবার চেষ্টা করুন", marsa:"মারসায় ফিরে যান", newAlert:"🔔 নতুন রিপোর্ট", printB:"প্রিন্ট",
+    unitsH:"অ্যাপার্টমেন্ট তালিকা", unitsD:"কমা দিয়ে নম্বর লিখুন, অথবা রেঞ্জ যেমন 101-120 , 201-220 , M1-M6", addU:"অ্যাপার্টমেন্ট যোগ করুন", pinH:"পিন পরিবর্তন", newPin:"নতুন পিন (৪–৮ সংখ্যা)", linkH:"শাখার জন্য রিপোর্ট লিংক", linkD:"এই লিংকটি সব শাখায় পাঠান – বাংলায় খুলবে", copy:"লিংক কপি", share:"হোয়াটসঅ্যাপে শেয়ার", copied:"কপি হয়েছে", demo:"ডেমো মোড – Google Sheet যুক্ত না হওয়া পর্যন্ত ডেটা শুধু এই ডিভাইসে", del2:"মুছুন", sure:"মুছে ফেলবেন?", err:"সংযোগ হয়নি – আবার চেষ্টা করুন", marsa:"মারসায় ফিরে যান", newAlert:"🔔 নতুন রিপোর্ট", printB:"প্রিন্ট", tUnits:"অ্যাপার্টমেন্ট", tAreas:"কমন এরিয়া", areasH:"কমন এরিয়া (করিডর, ছাদ, রিসেপশন, প্রবেশদ্বার…)", areasD:"রিপোর্ট পাঠানোর সময় শাখায় কমন এরিয়া ট্যাবে দেখা যায়", nameAr:"আরবি নাম", nameBn:"বাংলা নাম", imp:"তৈরি অ্যাপার্টমেন্ট ও কমন এরিয়া তালিকা আমদানি", impD:"সব বিল্ডিংয়ের অ্যাপার্টমেন্ট (NetSuite ফাইল থেকে) ও ডিফল্ট কমন এরিয়া যোগ করে। যা আছে তা দ্বিতীয়বার যোগ হয় না।", impQ:"সব বিল্ডিংয়ের তৈরি তালিকা আমদানি করবেন? যা আছে তা পুনরাবৃত্তি হবে না।", impOk:"যোগ হয়েছে:", noAreas:"কোনো কমন এরিয়া নেই – তৈরি তালিকা আমদানি করুন বা নিজে যোগ করুন",
     tX:"এক্সপোর্ট", exH:"ডেটা এক্সপোর্ট (Excel / CSV / PDF)", exT:"সব রিপোর্ট", exTd:"তারিখ, অবস্থা ও টেকনিশিয়ানসহ পূর্ণ তালিকা", exU:"অ্যাপার্টমেন্ট ডেটাবেস", exUd:"প্রতিটি অ্যাপার্টমেন্ট: মোট রিপোর্ট, খোলা, সর্বশেষ সমস্যা", exD:"সম্পন্ন কাজ", exDd:"মেরামত হওয়া রিপোর্ট + টেকনিশিয়ান ও বিল্ডিং অনুযায়ী সারসংক্ষেপ", from:"শুরুর তারিখ", to:"শেষ তারিখ", exNone:"এই অপশনে এক্সপোর্টের মতো ডেটা নেই", exNote:"বিল্ডিং ও তারিখ ফিল্টার রিপোর্ট ও সম্পন্ন কাজে প্রযোজ্য। অ্যাপার্টমেন্ট ডেটাবেসে শুধু বিল্ডিং ফিল্টার প্রযোজ্য।", inv:"হোয়াটসঅ্যাপে লিংক পাঠান" }
 };
 let LANG = localStorage.getItem("mx-admin-lang") || "ar";
@@ -182,7 +186,7 @@ const cat = id => MX.CATS.find(c => c.id === id) || { ic: "🛠️", ar: id, bn:
 const bById = id => (D.branches.find(b => b.id === id) || { name_ar: "?", name_bn: "?" });
 const bName = b => LANG === "bn" ? b.name_bn : b.name_ar;
 const bAlt = b => LANG === "bn" ? b.name_ar : b.name_bn;
-const uLbl = u => u === MX.COMMON ? L().common : u;
+const uLbl = u => MX.unitLabel(D && D.areas, u, LANG, L().common);
 const tech = id => D.team.find(t => t.id === id);
 const color = t => t.status === "done" ? "var(--ok)" : t.status === "progress" ? "var(--amb)" : "var(--red)";
 const toast = m => { const d = document.createElement("div"); d.className = "toast"; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2000); };
@@ -270,17 +274,24 @@ function viewBuildings() {
 }
 
 function viewBranch(bid) {
-  const l = L(), b = bById(bid);
-  const units = D.units.filter(u => u.branchId === bid).sort(MX.unitSort).map(u => u.unit);
+  const l = L(), b = bById(bid), tab = VIEW.tab || "u";
+  const units = D.units.filter(u => u.branchId === bid).map(u => String(u.unit));
+  const areas = (D.areas || []).filter(a => a.branchId === bid).sort((x, y) => x.order - y.order).map(a => "@" + a.name_ar);
   const open = D.tickets.filter(t => t.branchId === bid && t.status !== "done");
   const cls = u => { const o = open.filter(t => String(t.unit) === String(u)); return !o.length ? "" : o.some(t => t.status === "new") ? "red" : "amb"; };
   const cnt = u => open.filter(t => String(t.unit) === String(u)).length;
   const tile = (u, wide) => '<button class="u ' + cls(u) + (wide ? " wide" : "") + '" data-unit="' + E(u) + '">' + (cnt(u) ? "<sup>" + cnt(u) + "</sup>" : "") + E(uLbl(u)) + "</button>";
+  const nU = open.filter(t => units.includes(String(t.unit))).length, nA = open.length - nU;
+  const badge = n => n ? " <i>" + n + "</i>" : "";
+  const extra = open.filter(t => t.unit === MX.COMMON).length ? [MX.COMMON] : [];   // بلاغات قديمة على "المرافق العامة"
+  const body = tab === "u"
+    ? (units.length ? MX.groupUnits(units).map(g => '<div class="gh">' + MX.floorName(g.floor, LANG) + ' <small style="color:var(--mut)">(' + g.items.length + ')</small></div><div class="ugrid">' + g.items.map(u => tile(u)).join("") + "</div>").join("") : '<div class="empty">' + l.unitsNone + "</div>")
+    : ((areas.length || extra.length) ? '<div class="ugrid">' + areas.concat(extra).map(u => tile(u, true)).join("") + "</div>" : '<div class="empty">' + l.noAreas + "</div>");
   const list = D.tickets.filter(t => t.branchId === bid && (VIEW.unit ? String(t.unit) === String(VIEW.unit) : t.status !== "done")).sort(sortT);
   return '<h2><button class="back" data-home>' + l.back + "</button>🏢 " + E(bName(b)) + "</h2>" +
-    '<div class="ugrid">' + tile(MX.COMMON, true) + units.map(u => tile(u)).join("") + "</div>" + (units.length ? "" : '<div class="empty" style="margin-top:8px">' + l.unitsNone + "</div>") +
+    '<div class="seg"><button data-tab3="u" class="' + (tab === "u" ? "on" : "") + '">🚪 ' + l.tUnits + " (" + units.length + ")" + badge(nU) + '</button><button data-tab3="a" class="' + (tab === "a" ? "on" : "") + '">🏢 ' + l.tAreas + " (" + areas.length + ")" + badge(nA) + "</button></div>" + body +
     '<div class="legend"><span><i style="background:var(--red)"></i>' + l.legR + '</span><span><i style="background:var(--amb)"></i>' + l.legA + '</span><span><i style="background:var(--line)"></i>' + l.legN + "</span></div>" +
-    "<h2>📋 " + (VIEW.unit ? l.apt + " " + E(uLbl(VIEW.unit)) + ' <button class="back" data-allu>✕</button>' : l.tT + " · " + l.open) + "</h2>" + tickets(list);
+    "<h2>📋 " + (VIEW.unit ? E(uLbl(VIEW.unit)) + ' <button class="back" data-allu>✕</button>' : l.tT + " · " + l.open) + "</h2>" + tickets(list);
 }
 
 const sortT = (a, b) => (a.status === "done") - (b.status === "done") || (b.priority === "urgent") - (a.priority === "urgent") || new Date(b.createdAt) - new Date(a.createdAt);
@@ -320,9 +331,14 @@ function viewTeam() {
 
 function viewUnits() {
   const l = L(), bid = VIEW.ub || D.branches[0].id, us = D.units.filter(u => u.branchId === bid).sort(MX.unitSort);
-  return '<div class="panel"><h2>🚪 ' + l.unitsH + '</h2><select id="ub" class="full">' + D.branches.map(b => '<option value="' + b.id + '"' + (bid === b.id ? " selected" : "") + ">" + E(bName(b)) + " (" + D.units.filter(u => u.branchId === b.id).length + ")</option>").join("") + "</select>" +
-    '<div class="uchips">' + (us.length ? us.map(u => '<span class="uchip">' + E(u.unit) + '<button data-del="Units" data-id="' + u.id + '">×</button></span>').join("") : '<small style="color:var(--mut)">' + l.unitsNone + "</small>") + "</div>" +
-    '<label class="lb">' + l.addU + '</label><p style="color:var(--mut);margin:-4px 0 6px;font-size:13px">' + l.unitsD + '</p><textarea id="ut" class="full" rows="3" dir="ltr" placeholder="101-110, 201-210, M1-M6"></textarea><div class="btns"><button class="btn" id="uadd">➕ ' + l.addU + "</button></div></div>";
+  const ars = (D.areas || []).filter(a => a.branchId === bid).sort((x, y) => x.order - y.order);
+  return '<div class="panel"><h2>📥 ' + l.imp + '</h2><p style="color:var(--mut);margin:-6px 0 8px;font-size:13px">' + l.impD + '</p><div class="btns" style="margin-top:0"><button class="btn" id="impbtn">📥 ' + l.imp + "</button></div></div>" +
+    '<div class="panel"><select id="ub" class="full">' + D.branches.map(b => '<option value="' + b.id + '"' + (bid === b.id ? " selected" : "") + ">" + E(bName(b)) + " — " + D.units.filter(u => u.branchId === b.id).length + " / " + (D.areas || []).filter(a => a.branchId === b.id).length + "</option>").join("") + "</select></div>" +
+    '<div class="panel"><h2>🚪 ' + l.unitsH + " (" + us.length + ")" + '</h2><div class="uchips">' + (us.length ? us.map(u => '<span class="uchip">' + E(u.unit) + '<button data-del="Units" data-id="' + u.id + '">×</button></span>').join("") : '<small style="color:var(--mut)">' + l.unitsNone + "</small>") + "</div>" +
+    '<label class="lb">' + l.addU + '</label><p style="color:var(--mut);margin:-4px 0 6px;font-size:13px">' + l.unitsD + '</p><textarea id="ut" class="full" rows="3" dir="ltr" placeholder="101-110, 201-210, M1-M6"></textarea><div class="btns"><button class="btn" id="uadd">➕ ' + l.addU + "</button></div></div>" +
+    '<div class="panel"><h2>🏢 ' + l.areasH + " (" + ars.length + ')</h2><p style="color:var(--mut);margin:-6px 0 8px;font-size:13px">' + l.areasD + '</p><div class="uchips">' +
+    (ars.length ? ars.map(a => '<span class="uchip">' + E(LANG === "bn" ? (a.name_bn || a.name_ar) : a.name_ar) + '<button data-del="Areas" data-id="' + a.id + '">×</button></span>').join("") : '<small style="color:var(--mut)">' + l.noAreas + "</small>") + "</div>" +
+    '<div class="row2"><input type="text" id="an" placeholder="' + l.nameAr + '"><input type="text" id="ab" placeholder="' + l.nameBn + '"></div><div class="btns"><button class="btn" id="aadd">➕ ' + l.add + "</button></div></div>";
 }
 
 function viewSettings() {
@@ -349,6 +365,17 @@ function bindCommon() {
   document.querySelectorAll("[data-edteam]").forEach(b => b.onclick = () => { VIEW.edit = b.dataset.edteam; render(); });
   const ts = $("#tsave"); if (ts) ts.onclick = async () => { const name = $("#tn").value.trim(); if (!name) return $("#tn").focus();
     await call("upsert", { table: "Team", row: { id: VIEW.edit || "", name, phone: $("#tp").value.trim(), location: $("#tl").value.trim(), specialty: $("#ts").value.trim(), active: true } }); VIEW = {}; render(); };
+  document.querySelectorAll("[data-tab3]").forEach(b => b.onclick = () => { VIEW.tab = b.dataset.tab3; delete VIEW.unit; render(); });
+  const aa = $("#aadd"); if (aa) aa.onclick = async () => { const n = $("#an").value.trim(); if (!n) return $("#an").focus(); VIEW.ub = $("#ub").value;
+    const mx = Math.max(0, ...(D.areas || []).filter(x => x.branchId === VIEW.ub).map(x => Number(x.order) || 0));
+    await call("upsert", { table: "Areas", row: { branchId: VIEW.ub, name_ar: n, name_bn: $("#ab").value.trim() || n, order: mx + 1 } }); };
+  const ib = $("#impbtn"); if (ib) ib.onclick = async () => { if (!confirm(l.impQ)) return; ib.disabled = true;
+    try {
+      const S = window.MX_SEED, U = [], A = [];
+      Object.keys(S.units).forEach(b => { S.units[b].forEach((u, i) => U.push({ branchId: b, unit: u, order: i + 1 })); S.defaultAreas(S.floors[b] || 0).forEach(x => A.push(Object.assign({ branchId: b }, x))); });
+      const r1 = await MX.api("bulk", { pin: PIN, table: "Units", rows: U }), r2 = await MX.api("bulk", { pin: PIN, table: "Areas", rows: A });
+      if (!r1.ok || !r2.ok) throw 0; toast(l.impOk + " " + r1.added + " / " + r2.added); await refresh();
+    } catch (e) { toast(l.err); ib.disabled = false; } };
   const ub = $("#ub"); if (ub) ub.onchange = () => { VIEW.ub = ub.value; render(); };
   const ua = $("#uadd"); if (ua) ua.onclick = async () => { const units = MX.parseUnits($("#ut").value); if (!units.length) return; VIEW.ub = $("#ub").value; await call("addUnits", { branchId: VIEW.ub, units }); };
   document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { const [k, f] = b.dataset.ex.split("|"); VIEW.x = { br: $("#xbr").value, from: $("#xf").value, to: $("#xt").value }; doExport(k, f); });
@@ -428,16 +455,17 @@ function buildExport(kind) {
   const sub = [br ? bn(br) : l.allB, (X.from || X.to) ? (X.from || "…") + " → " + (X.to || "…") : ""].filter(Boolean).join(" · ");
   if (kind === "u") {
     const map = {};
-    D.units.filter(u => !br || u.branchId === br).forEach(u => { map[u.branchId + "|" + u.unit] = { b: u.branchId, u: String(u.unit), n: 0, o: 0, last: "", cat: "" }; });
+    D.units.filter(u => !br || u.branchId === br).forEach(u => { map[u.branchId + "|" + u.unit] = { b: u.branchId, u: String(u.unit), n: 0, o: 0, last: "", cat: "", k: 0 }; });
+    (D.areas || []).filter(x => !br || x.branchId === br).forEach(x => { map[x.branchId + "|@" + x.name_ar] = { b: x.branchId, u: "@" + x.name_ar, n: 0, o: 0, last: "", cat: "", k: 1 }; });
     D.tickets.filter(t => !br || t.branchId === br).forEach(t => {
-      const k = t.branchId + "|" + t.unit, m = map[k] || (map[k] = { b: t.branchId, u: String(t.unit), n: 0, o: 0, last: "", cat: "" });
+      const k = t.branchId + "|" + t.unit, m = map[k] || (map[k] = { b: t.branchId, u: String(t.unit), n: 0, o: 0, last: "", cat: "", k: String(t.unit).charAt(0) === "@" || t.unit === MX.COMMON ? 1 : 0 });
       m.n++; if (t.status !== "done") m.o++;
       if (!m.last || new Date(t.createdAt) > new Date(m.last)) { m.last = t.createdAt; m.cat = cat(t.category)[LANG]; }
     });
     const order = Object.fromEntries(D.branches.map(b => [b.id, b.order]));
-    const rows = Object.values(map).sort((x, y) => (order[x.b] - order[y.b]) || MX.unitSort({ unit: x.u }, { unit: y.u }))
-      .map(m => [bn(m.b), m.u === MX.COMMON ? l.common : m.u, m.n, m.o, fdt(m.last), m.cat]);
-    return { title: tr("قاعدة الشقق", "অ্যাপার্টমেন্ট ডেটাবেস"), sub, head: [l.bld, l.apt, tr("إجمالي البلاغات", "মোট রিপোর্ট"), tr("المفتوحة", "খোলা"), tr("آخر بلاغ", "সর্বশেষ রিপোর্ট"), tr("آخر نوع عطل", "সর্বশেষ সমস্যার ধরন")], rows };
+    const rows = Object.values(map).sort((x, y) => (order[x.b] - order[y.b]) || ((x.k || 0) - (y.k || 0)) || MX.unitSort({ unit: x.u }, { unit: y.u }))
+      .map(m => [bn(m.b), (m.k ? tr("مرفق: ", "কমন এরিয়া: ") : "") + uLbl(m.u), m.n, m.o, fdt(m.last), m.cat]);
+    return { title: tr("قاعدة الشقق والمرافق", "অ্যাপার্টমেন্ট ও কমন এরিয়া ডেটাবেস"), sub, head: [l.bld, tr("الوحدة / المرفق", "ইউনিট / কমন এরিয়া"), tr("إجمالي البلاغات", "মোট রিপোর্ট"), tr("المفتوحة", "খোলা"), tr("آخر بلاغ", "সর্বশেষ রিপোর্ট"), tr("آخر نوع عطل", "সর্বশেষ সমস্যার ধরন")], rows };
   }
   const head = ["#", tr("تاريخ البلاغ", "রিপোর্টের তারিখ"), l.bld, l.apt, l.cat, l.pri, l.st, l.by, tr("الفني", "টেকনিশিয়ান"), tr("الوصف", "বিবরণ"), l.note, tr("تاريخ الإغلاق", "বন্ধের তারিখ"), tr("مدة الإصلاح (ساعة)", "মেরামতের সময় (ঘণ্টা)")];
   const row = t => [t.serial, fdt(t.createdAt), bn(t.branchId), uLbl(t.unit), cat(t.category)[LANG], prLbl(t.priority), l[t.status], t.reporterName, tn(t.assignedTo), t.description, t.adminNote, fdt(t.closedAt), hrs(t)];

@@ -16,7 +16,7 @@
   const COMMON = "__common";
 
   /* ---------------- demo store (localStorage) ---------------- */
-  const DK = "mx-demo-v1";
+  const DK = "mx-demo-v2";
   function demoLoad() {
     try { const d = JSON.parse(localStorage.getItem(DK)); if (d && d.branches) return d; } catch (e) {}
     const B = [
@@ -29,6 +29,7 @@
     const now = Date.now(), iso = m => new Date(now - m * 60000).toISOString();
     const d = {
       pin: "1234", serial: 3, branches: B, units,
+      areas: ["مدخل البناية|বিল্ডিংয়ের প্রবেশদ্বার", "ممر الدور 1|১ম তলার করিডর", "السطح|ছাদ"].map((s, i) => ({ id: "a" + i, branchId: "b7", name_ar: s.split("|")[0], name_bn: s.split("|")[1], order: i + 1 })),
       reporters: [
         { id: "r1", branchId: "b1", name: "جلشان", phone: "", active: true },
         { id: "r2", branchId: "b7", name: "باسل", phone: "", active: true },
@@ -47,13 +48,13 @@
     demoSave(d); return d;
   }
   function demoSave(d) { try { localStorage.setItem(DK, JSON.stringify(d)); } catch (e) {} }
-  const TBL = { Branches: "branches", Units: "units", Reporters: "reporters", Team: "team", Tickets: "tickets" };
+  const TBL = { Branches: "branches", Units: "units", Areas: "areas", Reporters: "reporters", Team: "team", Tickets: "tickets" };
 
   async function demoApi(a, req) {
     await new Promise(r => setTimeout(r, 250));
     const d = demoLoad();
     if (a === "config") return {
-      ok: true, branches: d.branches, units: d.units,
+      ok: true, branches: d.branches, units: d.units, areas: d.areas,
       reporters: d.team.filter(r => r.active !== false).map(r => ({ id: r.id, branchId: "", name: r.name })),
       open: d.tickets.filter(t => t.status !== "done").map(t => ({ id: t.id, serial: t.serial, branchId: t.branchId, unit: t.unit, category: t.category, priority: t.priority, status: t.status, createdAt: t.createdAt }))
     };
@@ -64,7 +65,7 @@
     }
     if (String(req.pin) !== String(d.pin)) return { ok: false, error: "pin" };
     if (a === "login") return { ok: true };
-    if (a === "admin") return { ok: true, branches: d.branches, units: d.units, reporters: d.reporters, team: d.team, tickets: d.tickets };
+    if (a === "admin") return { ok: true, branches: d.branches, units: d.units, areas: d.areas, reporters: d.reporters, team: d.team, tickets: d.tickets };
     if (a === "update") {
       const t = d.tickets.find(x => x.id === req.id); if (!t) return { ok: false, error: "not_found" };
       ["status", "assignedTo", "adminNote"].forEach(k => { if (req[k] !== undefined) t[k] = req[k]; });
@@ -81,6 +82,12 @@
     if (a === "addUnits") {
       const ex = d.units.filter(u => u.branchId === req.branchId).map(u => u.unit); let n = 0;
       req.units.forEach(u => { u = String(u).trim(); if (u && !ex.includes(u)) { ex.push(u); d.units.push({ id: "u" + Date.now() + n, branchId: req.branchId, unit: u, order: d.units.length }); n++; } });
+      demoSave(d); return { ok: true, added: n };
+    }
+    if (a === "bulk") {
+      const arr = d[TBL[req.table]]; let n = 0; const key = o => o.branchId + "|" + (req.table === "Units" ? o.unit : o.name_ar);
+      const ex = new Set(arr.map(key));
+      req.rows.forEach((o, i) => { if (ex.has(key(o))) return; ex.add(key(o)); arr.push(Object.assign({ id: req.table[0].toLowerCase() + Date.now() + i }, o)); n++; });
       demoSave(d); return { ok: true, added: n };
     }
     if (a === "setPin") { d.pin = String(req.newPin); demoSave(d); return { ok: true }; }
@@ -138,5 +145,23 @@
     return out;
   }
 
-  window.MX = { api, demo: !API_URL, CATS, COMMON, photoUrl, compress, ago, esc, unitSort, parseUnits };
+  /* ---- floors / areas helpers ---- */
+  const floorOf = u => { const m = String(u).match(/(?:^|[^\d])(\d)\d\d(?:[^\d]|$)/); return m ? m[1] : ""; };
+  const nat = (a, b) => String(a).localeCompare(String(b), "en", { numeric: true });
+  function groupUnits(list) {
+    const g = {}; list.forEach(u => { const f = floorOf(u); (g[f] = g[f] || []).push(u); });
+    return Object.keys(g).sort((a, b) => a === "" ? 1 : b === "" ? -1 : a - b).map(f => ({ floor: f, items: g[f].sort(nat) }));
+  }
+  const ORD = ["", "১ম", "২য়", "৩য়", "৪র্থ", "৫ম", "৬ষ্ঠ", "৭ম", "৮ম", "৯ম"];
+  function floorName(f, lang) {
+    if (f === "") return { ar: "وحدات أخرى", bn: "অন্যান্য ইউনিট", en: "Other units" }[lang];
+    return lang === "ar" ? "الدور " + f : lang === "bn" ? ORD[f] + " তলা" : "Floor " + f;
+  }
+  // facility is stored on a ticket as "@" + Arabic name
+  function unitLabel(areas, u, lang, commonLabel) {
+    if (u === COMMON) return commonLabel;
+    if (String(u).charAt(0) === "@") { const n = String(u).slice(1), a = (areas || []).find(x => x.name_ar === n); return a ? (lang === "bn" ? (a.name_bn || a.name_ar) : a.name_ar) : n; }
+    return u;
+  }
+  window.MX = { api, demo: !API_URL, CATS, COMMON, photoUrl, compress, ago, esc, unitSort, parseUnits, floorOf, groupUnits, floorName, unitLabel, nat };
 })();
