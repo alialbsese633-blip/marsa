@@ -54,7 +54,7 @@
     const d = demoLoad();
     if (a === "config") return {
       ok: true, branches: d.branches, units: d.units,
-      reporters: d.reporters.filter(r => r.active !== false).map(r => ({ id: r.id, branchId: r.branchId, name: r.name })),
+      reporters: d.team.filter(r => r.active !== false).map(r => ({ id: r.id, branchId: "", name: r.name })),
       open: d.tickets.filter(t => t.status !== "done").map(t => ({ id: t.id, serial: t.serial, branchId: t.branchId, unit: t.unit, category: t.category, priority: t.priority, status: t.status, createdAt: t.createdAt }))
     };
     if (a === "report") {

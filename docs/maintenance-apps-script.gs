@@ -94,8 +94,9 @@ function publicConfig_() {
     ok: true,
     branches: rows_('Branches'),
     units: rows_('Units'),
-    reporters: rows_('Reporters').filter(function (r) { return String(r.active) !== 'false'; })
-      .map(function (r) { return { id: r.id, branchId: r.branchId, name: r.name }; }),
+    // المبلّغون = فريق الصيانة (الأسماء فقط، بدون أرقام)
+    reporters: rows_('Team').filter(function (r) { return String(r.active) !== 'false'; })
+      .map(function (r) { return { id: r.id, branchId: '', name: r.name }; }),
     open: tickets.map(function (t) {
       return { id: t.id, serial: t.serial, branchId: t.branchId, unit: t.unit, category: t.category,
                priority: t.priority, status: t.status, createdAt: t.createdAt };
@@ -115,6 +116,9 @@ function createTicket_(r) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     if (!r.branchId || !r.unit || !r.category) return { ok: false, error: 'missing' };
+    var rep = rows_('Team').filter(function (m) { return m.id === r.reporterId && String(m.active) !== 'false'; })[0];
+    if (!rep) return { ok: false, error: 'reporter' };   // لا يُقبل بلاغ إلا من اسم موجود في الفريق
+    r.reporterName = rep.name;
     var serial = Number(getSetting_('serial') || 0) + 1;
     setSetting_('serial', String(serial));
     var photoId = r.photo ? savePhoto_(r.photo, 'MX-' + serial) : '';

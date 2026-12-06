@@ -131,7 +131,7 @@ async function load() {
   if (!CFG || !CFG.ok) { $("#app").innerHTML = '<div class="card err">' + L().err + '<br><br><button class="btn g" onclick="load()">↻</button></div>'; return; }
   CFG.branches.sort((a, b) => a.order - b.order);
   if (S.branchId && !CFG.branches.some(b => b.id === S.branchId)) { delete S.branchId; delete S.reporterId; step = 1; }
-  if (S.reporterId && !CFG.reporters.some(r => r.id === S.reporterId && r.branchId === S.branchId)) { delete S.reporterId; if (step > 2) step = S.branchId ? 2 : 1; }
+  if (S.reporterId && !CFG.reporters.some(r => r.id === S.reporterId)) { delete S.reporterId; if (step > 2) step = S.branchId ? 2 : 1; }
   render();
 }
 const openIn = (bid, unit) => CFG.open.filter(t => t.branchId === bid && (unit === undefined || String(t.unit) === String(unit)));
@@ -149,7 +149,7 @@ function render() {
       CFG.branches.map(b => { const n = openIn(b.id).length;
         return '<button class="bcard' + (n ? " red" : "") + '" data-b="' + b.id + '">' + (n ? '<span class="badge">' + n + "</span>" : "") + "<b>" + E(bName(b)) + "</b><span>" + E(bSub(b)) + "</span></button>"; }).join("") + "</div></div>";
   } else if (step === 2) {
-    const reps = CFG.reporters.filter(r => r.branchId === S.branchId);
+    const reps = CFG.reporters;
     h = '<div class="card">' + stepsBar() + "<h2>" + l.s2 + '</h2><p class="sub">' + E(bName(branch())) + " · " + l.s2d + "</p>" +
       (reps.length ? '<div class="people">' + reps.map(r => '<button class="person" data-r="' + r.id + '"><span class="av">' + E(r.name.trim()[0] || "?") + "</span>" + E(r.name) + "</button>").join("") + "</div>" : '<div class="empty">' + l.noRep + "</div>") + "</div>";
   } else if (step === 3) {
@@ -179,7 +179,7 @@ function openList() {
 }
 
 function bind() {
-  document.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { if (S.branchId !== b.dataset.b) { delete S.reporterId; } S.branchId = b.dataset.b; save(); F.unit = ""; go(2); });
+  document.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { S.branchId = b.dataset.b; save(); F.unit = ""; go(S.reporterId ? 3 : 2); });
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { const r = CFG.reporters.find(x => x.id === b.dataset.r); S.reporterId = r.id; S.reporterName = r.name; save(); go(3); });
   document.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { F.unit = b.dataset.u; go(4); });
   document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { F.category = b.dataset.c; keepDesc(); render(); });
