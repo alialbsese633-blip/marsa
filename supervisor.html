@@ -353,7 +353,7 @@ body.rptOn{overflow:hidden}body.rptOn #rpt{display:block}
 #mtm.warn{background:#8a6d1f}#mtm.over{background:#b3261e;animation:mtb 1s infinite}
 @keyframes mtb{50%{opacity:.75}}
 #mtm.min .br,#mtm.min .bt,#mtm.min .lb{display:none}#mtm.min .mtv{font-size:18px}
-@media print{#mtm{display:none!important}}
+@media print{#mtm{display:none!important}.noprint{display:none!important}}
 @media print{#wkWrap,#backBar,nav#tabs{display:none!important}}
 </style>
 </head>
@@ -449,7 +449,7 @@ const V={};
 /* ---- 1. TODAY ---- */
 const RATE=['','ممتاز','جيد','مقبول','ضعيف'];
 const OFF=4; // الجمعة إجازة
-const ACT_ST=['لم يبدأ','جارٍ','تم','متأخر'];
+const ACT_ST=['لم يبدأ','جارٍ','تم','متأخر','مؤجل'];
 const ACT_B=['عوقد الشمالية','الوادي','صلالة الوسطى / المعتزة','الحي التجاري','السعادة','السعادة نستو','الحصيلة','الإدارة العامة'];
 const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const SCHED={0:['الحي التجاري','التنظيم الإداري','الاجتماع الأسبوعي 4:00 م'],1:['عوقد الشمالية','صلالة الوسطى / المعتزة','الوادي'],2:['السعادة','السعادة نستو','الحصيلة'],3:['الحي التجاري','التنظيم الإداري'],4:[],5:['عوقد الشمالية','صلالة الوسطى / المعتزة','الوادي'],6:['السعادة','السعادة نستو','الحصيلة']};
@@ -465,7 +465,7 @@ V.today=el=>{const w=W();
  if(!D.units.length)schedB(dayIdx).forEach(x=>D.units.push({b:x,ready:0,cleaning:0,maint:0,note:''}));
  el.innerHTML=`<div class="tip">التقرير اليومي للمشرف العام – يُعبّأ <b>نهاية كل يوم</b>. اضغط على أي قسم لفتحه.</div>${dh}
  <div class="card" style="padding:10px 16px"><b style="color:var(--teal-d)">جدول اليوم:</b> ${SCHED[dayIdx].map(x=>`<span class="pill" style="font-size:13px;padding:2px 10px">${x}</span>`).join(' ')}</div>
- ${(()=>{const dv=iso(addD(wk,dayIdx)),L=S.actions.filter(a=>a.date===dv||(dv===iso(TODAY)&&isLate(a)));return `<div class="card"><h2>مهام اليوم من خطة المعلقات (${L.length})</h2><p class="hint">علّم ✓ عند الإنجاز، أو انقل المهمة ليوم آخر.</p>${L.length?L.map(a=>tcard(a,isLate(a))).join(''):'<p class="empty">لا توجد مهام لهذا اليوم</p>'}<div class="row"><button class="btn s" id="addSideD">+ مهمة جانبية لهذا اليوم</button></div></div>`})()}
+ ${(()=>{const dv=iso(addD(wk,dayIdx)),L=VIS().filter(a=>a.date===dv||(dv===iso(TODAY)&&isLate(a)));return `<div class="card"><h2>مهام اليوم من خطة المعلقات (${L.length})</h2><p class="hint">علّم ✓ عند الإنجاز، أو انقل المهمة ليوم آخر.</p>${L.length?L.map(a=>tcard(a,isLate(a))).join(''):'<p class="empty">لا توجد مهام لهذا اليوم</p>'}<div class="row"><button class="btn s" id="addSideD">+ مهمة جانبية لهذا اليوم</button></div></div>`})()}
  <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
   <div class="kpi"><b id="kPct">0%</b><span>نسبة إنجاز اليوم</span></div>
   <div class="kpi"><b id="kTime">0</b><span>وقت العمل</span></div>
@@ -570,21 +570,23 @@ function nextWork(d){d=addD(d,1);if(((d.getDay()+6)%7)===OFF)d=addD(d,1);return 
 function newAct(date,b){const a={id:uid(),b:b||'الإدارة العامة',t:'',d:'',who:USER?USER.name:'عبدالسلام حامد',exec:[],date:date,s:'لم يبدأ',kind:'جانبية',note:''};S.actions.push(a);OPEN=a.id;mark();return a}
 
 /* ---- الرئيسية: اليوم ---- */
-V.home=el=>{const ti=(TODAY.getDay()+6)%7,td=iso(TODAY),A=S.actions,hr=new Date().getHours(),nm=(USER&&USER.name||'').split(' ')[0];
+V.home=el=>{const ti=(TODAY.getDay()+6)%7,td=iso(TODAY),A=VIS(),hr=new Date().getHours(),nm=(USER&&USER.name||'').split(' ')[0];
  const L=A.filter(a=>a.date===td||(a.to&&a.date<td&&a.to>=td&&a.s!=='تم')),late=A.filter(isLate),done=L.filter(a=>a.s==='تم').length,pct=L.length?Math.round(done/L.length*100):0;
  const nx=nextWork(TODAY),N=A.filter(a=>a.date===iso(nx));if(N.some(a=>a.id===OPEN))nxOpen=true;
  el.innerHTML=`<div class="hero"><div class="hi">${hr<12?'صباح الخير':'مساء الخير'}${nm?'، '+esc(nm):''}</div><div class="dt">${DAYN[ti]} ${fmt(TODAY)}</div>
  ${ti==OFF?'<div class="sch"><span>اليوم إجازة</span></div>':`<div class="sch">${SCHED[ti].map(x=>`<span>${esc(x)}</span>`).join('')}</div>`}
  <div class="prg"><div class="pb"><i style="width:${pct}%"></i></div><b>أنجزت ${done} من ${L.length}</b></div></div>
- ${ti===0?'<button class="addbig" id="goDeck" style="border-style:solid;background:#c9a96e;color:#123f3e;border-color:#c9a96e;margin-top:10px">📄 تجهيز تقرير اجتماع الاثنين</button><button class="addbig" id="goTm" style="border-style:solid">⏱ بدء مؤقت الاجتماع (45 دقيقة)</button>':''}
- ${(M=>M.length?`<h3 class="hd" style="color:#6a4fb3">📥 المهام الموجهة لك <small>(${M.length})</small></h3>${M.map(a=>tcard(a,true)).join('')}`:'')(USER?A.filter(a=>a.s!=='تم'&&a.exec.includes(USER.name)):[])}
+ ${isAdmin()?'<button class="addbig" id="goMg" style="border-style:solid;background:#123f3e;color:#fff;border-color:#123f3e;margin-top:10px">📊 متابعة الإدارة – التقرير الأسبوعي</button>':''}
+ ${ti===0&&isAdmin()?'<button class="addbig" id="goDeck" style="border-style:solid;background:#c9a96e;color:#123f3e;border-color:#c9a96e;margin-top:10px">📄 تجهيز تقرير اجتماع الاثنين</button><button class="addbig" id="goTm" style="border-style:solid">⏱ بدء مؤقت الاجتماع (45 دقيقة)</button>':''}
+ ${(M=>M.length?`<h3 class="hd" style="color:#6a4fb3">📥 المهام الموجهة لك <small>(${M.length})</small></h3>${M.map(a=>tcard(a,true)).join('')}`:'')(USER?A.filter(a=>a.s!=='تم'&&toMe(a)):[])}
  <h3 class="hd">مهام الإشراف اليوم <small>(${L.length})</small></h3>
  ${L.length?L.map(a=>tcard(a)).join(''):'<div class="emp">لا توجد مهام مسجلة لليوم</div>'}
  <button class="addbig" id="addT">+ إضافة مهمة لليوم</button>
  ${late.length?`<h3 class="hd red">متأخرة من أيام سابقة <small>(${late.length})</small></h3>${late.map(a=>tcard(a,true)).join('')}`:''}
- ${USER&&USER.role!=='supervisor'&&hr>=15?'<button class="addbig" id="goEod" style="border-style:solid;background:#123f3e;color:#fff;border-color:#123f3e">🌙 تنبيهات نهاية اليوم</button>':''}
+ ${USER&&isAdmin()&&hr>=15?'<button class="addbig" id="goEod" style="border-style:solid;background:#123f3e;color:#fff;border-color:#123f3e">🌙 تنبيهات نهاية اليوم</button>':''}
  ${N.length?`<details class="nx"${nxOpen?' open':''}><summary>مهام ${dLabel(iso(nx))} <small>(${N.length})</small></summary>${N.map(a=>tcard(a)).join('')}</details>`:''}`;
  const rr=()=>V.home(el);bindCards(el,rr);
+ const gm=el.querySelector('#goMg');if(gm)gm.onclick=()=>go('mgmt');
  const gd=el.querySelector('#goDeck');if(gd)gd.onclick=()=>rptOpen();const gt=el.querySelector('#goTm');if(gt)gt.onclick=mtOpen;
  const ge=el.querySelector('#goEod');if(ge)ge.onclick=()=>go('eod');
  const nd=el.querySelector('details.nx');if(nd)nd.ontoggle=()=>{nxOpen=nd.open};
@@ -593,7 +595,7 @@ V.home=el=>{const ti=(TODAY.getDay()+6)%7,td=iso(TODAY),A=S.actions,hr=new Date(
 function focusOpen(el){setTimeout(()=>{const t=el.querySelector('.tc.open textarea[data-f2="t"]');if(t){t.focus();t.scrollIntoView({block:'center',behavior:'smooth'})}},60)}
 
 /* ---- مهامي: كل المهام ---- */
-V.acts=el=>{const A=S.actions,late=A.filter(isLate);if(actP===''&&!V._pinit&&USER&&A.some(a=>a.exec.includes(USER.name))){actP=USER.name}V._pinit=1;
+V.acts=el=>{const A=VIS(),late=A.filter(isLate);if(actP===''&&!V._pinit&&USER&&!isAdmin()&&A.some(a=>a.exec.includes(USER.name))){actP=USER.name}V._pinit=1;
  const PP=[...new Set(A.flatMap(a=>a.exec))];if(actP&&!PP.includes(actP))actP='';
  const SETS={open:A.filter(a=>a.s!=='تم'),late:late,done:A.filter(a=>a.s==='تم'),all:A},F=SETS[actF].filter(a=>!actP||a.exec.includes(actP));
  let body='';
@@ -613,13 +615,13 @@ V.acts=el=>{const A=S.actions,late=A.filter(isLate);if(actP===''&&!V._pinit&&USE
 };
 
 /* ---- الأسبوع ---- */
-V.week=el=>{const A=S.actions;
+V.week=el=>{const A=VIS();
  el.innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=addD(wk,i),v=iso(d),isT=v===iso(TODAY);
   if(i==OFF)return `<div class="dayc off"><div class="dh" style="margin:0"><b>${DAYN[i]} ${d.getDate()}/${d.getMonth()+1}</b><span>إجازة</span></div></div>`;
   const L=A.filter(a=>a.date===v),dn=L.filter(a=>a.s==='تم').length;
   return `<div class="dayc${isT?' today':''}"><div class="dh"><b>${DAYN[i]} ${d.getDate()}/${d.getMonth()+1}${isT?' – اليوم':''}</b><span>${SCHED[i].map(SHORT).join(' · ')}</span>${L.length?`<small>${dn}/${L.length}</small>`:''}</div>
   ${L.map(a=>tcard(a)).join('')}<button class="addsm" data-addd="${v}" data-di="${i}">+ مهمة لهذا اليوم</button></div>`}).join('')+
-  `<div class="tiles" style="margin-top:6px"><button class="tile" data-go="rpt"><i>📄</i><b>تقرير الاجتماع الرسمي</b><small>PDF رسمي بكل المهام</small></button><button class="tile" data-go="deck"><i>🎬</i><b>عرض الاجتماع</b><small>عرض تلقائي لما تم في الأسبوع</small></button><button class="tile" data-go="plan"><i>🗓</i><b>اجتماع الاثنين والأهداف</b><small>ما طرحه المشرف وأهداف الأسبوع</small></button><button class="tile" data-go="report"><i>🖨</i><b>تقرير المدير PDF</b><small>تقرير هذا الأسبوع</small></button></div>`;
+  (!isAdmin()?'':`<div class="tiles" style="margin-top:6px"><button class="tile" data-go="rpt"><i>📄</i><b>تقرير الاجتماع الرسمي</b><small>PDF رسمي بكل المهام</small></button><button class="tile" data-go="deck"><i>🎬</i><b>عرض الاجتماع</b><small>عرض تلقائي لما تم في الأسبوع</small></button><button class="tile" data-go="plan"><i>🗓</i><b>اجتماع الاثنين والأهداف</b><small>ما طرحه المشرف وأهداف الأسبوع</small></button><button class="tile" data-go="report"><i>🖨</i><b>تقرير المدير PDF</b><small>تقرير هذا الأسبوع</small></button></div>`);
  const rr=()=>V.week(el);bindCards(el,rr);
  el.querySelectorAll('[data-addd]').forEach(x=>x.onclick=()=>{newAct(x.dataset.addd,schedB(+x.dataset.di)[0]);rr();focusOpen(el)});
  el.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>go(x.dataset.go));
@@ -628,7 +630,7 @@ V.week=el=>{const A=S.actions;
 
 /* ---- تنبيهات نهاية اليوم ---- */
 let eodDay=null;
-V.eod=el=>{const A=S.actions,d=eodDay||iso(TODAY),dd=pd(d),nx=iso(nextWork(dd)),me=USER?USER.name:'الإدارة';
+V.eod=el=>{const A=VIS(),d=eodDay||iso(TODAY),dd=pd(d),nx=iso(nextWork(dd)),me=USER?USER.name:'الإدارة';
  const L=A.filter(a=>a.date===d),dn=L.filter(a=>a.s==='تم'),nd=L.filter(a=>a.s!=='تم'),late=A.filter(a=>isLate(a)&&a.date!==d),N=A.filter(a=>a.date===nx&&a.s!=='تم');
  const li=(arr,f)=>arr.map((a,i)=>`${i+1}. ${SHORT(a.b)} – ${a.t}${f?f(a):''}`).join('\n');
  const lastLog=a=>{const g=(a.log||[]).slice(-1)[0];return g?` (آخر تحديث: ${g.by.split(' ')[0]}: ${g.t})`:(a.note?` (ملاحظة: ${a.note})`:'')};
@@ -796,9 +798,39 @@ function mtTick(){const o=mtGet(),el=document.getElementById('mtm');if(!o){el.cl
   mtTick()});
 }
 if(mtGet()){setTimeout(()=>{mtTick();MT.t=setInterval(mtTick,500)},300)}
+/* ===== متابعة الإدارة (لاجتماع الإشراف) ===== */
+let mgWk=null;
+V.mgmt=el=>{const w0=mgWk||monday(TODAY),w1=addD(w0,6),a=iso(w0),b=iso(w1),t0=pd(a).getTime()-43200000,t1=pd(b).getTime()+43200000;
+ const A=S.actions.filter(x=>String(x.t||'').trim()),H=(S.hist||[]).filter(h=>h.at>=t0&&h.at<=t1).sort((x,y)=>y.at-x.at);
+ const inW=x=>x.date&&(x.to||x.date)>=a&&x.date<=b;
+ const old=A.filter(x=>x.s!=='تم'&&x.date&&(x.to||x.date)<a),WK=A.filter(inW),done=WK.filter(x=>x.s==='تم'),late=WK.concat(old).filter(isLate);
+ const P=new Map();H.forEach(h=>{if((h.type==='date'&&h.from&&(!h.to||h.to>h.from))||(h.type==='status'&&h.to==='مؤجل'))if(!P.has(h.id))P.set(h.id,h)});
+ A.filter(x=>x.s==='مؤجل').forEach(x=>{if(!P.has(x.id))P.set(x.id,{id:x.id,t:x.t,b:x.b,type:'status',to:'مؤجل'})});
+ const PP=[...P.values()],cur=h=>A.find(x=>x.id===h.id),nm=h=>(cur(h)||h).t||'(بدون عنوان)';
+ const pct=WK.length?Math.round(done.length/WK.length*100):0;
+ const why=x=>{const g=(x&&x.log||[]).slice(-1)[0];return g?g.by.split(' ')[0]+': '+g.t:(x&&x.note)||'—'};
+ const T=(h,rows)=>rows.length?`<div style="overflow-x:auto"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="empty">لا يوجد</p>';
+ const ex=x=>x&&x.exec.length?x.exec.join('، '):'—';
+ const mvTxt=h=>h.type==='date'?`من ${dLabel(h.from)} إلى ${dLabel(h.to)}`:'وُضعت «مؤجل»';
+ const mv=h=>({new:'أضاف مهمة',deleted:'حذف مهمة',status:`غيّر الحالة: ${h.from||'—'} ← ${h.to||'—'}`,date:`نقل الموعد: ${dLabel(h.from)} ← ${dLabel(h.to)}`,exec:`غيّر المنفّذ: ${h.from||'—'} ← ${h.to||'—'}`})[h.type]||h.type;
+ const names=[...new Set(WK.concat(old).flatMap(x=>x.exec))];
+ el.innerHTML=`<div class="seg sm noprint"><button id="mgP">› الأسبوع السابق</button><button class="on">${fmt(w0)} – ${fmt(w1)}</button><button id="mgN">الأسبوع التالي ‹</button></div>
+ <div class="kpis"><div class="kpi"><b>${WK.length}</b><span>مهام الأسبوع</span></div><div class="kpi"><b>${done.length}</b><span>منجزة (${pct}%)</span></div><div class="kpi"><b>${late.length}</b><span>متأخرة</span></div><div class="kpi"><b>${PP.length}</b><span>مؤجلة</span></div></div>
+ <div class="card"><h2>حسب الشخص</h2>${T(['الاسم','مهام الأسبوع','المنجز','المتأخر'],names.map(n=>[n,WK.filter(x=>x.exec.includes(n)).length,done.filter(x=>x.exec.includes(n)).length,late.filter(x=>x.exec.includes(n)).length]))}</div>
+ <div class="card"><h2>المتأخرة</h2>${T(['البناية','المهمة','المنفّذ','موعدها','آخر تحديث'],late.map(x=>[SHORT(x.b),x.t,ex(x),dLabel(x.date),why(x)]))}</div>
+ <div class="card"><h2>المؤجلة</h2>${T(['المهمة','التأجيل','من أجّل','المنفّذ','السبب / آخر تحديث'],PP.map(h=>[nm(h),mvTxt(h),h.by||'—',ex(cur(h)),why(cur(h))]))}</div>
+ <div class="card"><h2>المنجزة</h2>${T(['البناية','المهمة','المنفّذ'],done.map(x=>[SHORT(x.b),x.t,ex(x)]))}</div>
+ <div class="card"><h2>سجل الحركات (${H.length})</h2>${T(['الوقت','من','الحركة','المهمة'],H.map(h=>[tAgo(h.at),h.by,mv(h),nm(h)]))}</div>
+ <div class="row noprint"><button class="btn p" id="mgC">نسخ ملخص واتساب</button><button class="btn s" id="mgPr">🖨 طباعة / PDF</button></div>`;
+ const list=(L,f)=>L.length?L.map((x,i)=>`${i+1}. ${f(x)}`).join('\n'):'—';
+ const txt=`*تقرير اجتماع الإشراف*\nأسبوع ${fmt(w0)} – ${fmt(w1)}\n\nالمهام: ${WK.length} · المنجز: ${done.length} (${pct}%) · المتأخر: ${late.length} · المؤجل: ${PP.length}\n\n*المتأخرة:*\n${list(late,x=>`${SHORT(x.b)} – ${x.t} (${ex(x)})`)}\n\n*المؤجلة:*\n${list(PP,h=>`${nm(h)} – ${mvTxt(h)}`)}`;
+ el.querySelector('#mgP').onclick=()=>{mgWk=addD(w0,-7);render()};el.querySelector('#mgN').onclick=()=>{mgWk=addD(w0,7);render()};
+ el.querySelector('#mgC').onclick=()=>navigator.clipboard.writeText(txt).then(()=>toast('تم نسخ الملخص')).catch(()=>toast('تعذّر النسخ'));
+ el.querySelector('#mgPr').onclick=()=>window.print()};
+
 /* ---- المزيد ---- */
-const MORE=[['xo','📥','تصدير المهام غير المنجزة','ملف Excel للتعديل وإعادة الرفع'],['timer','⏱','مؤقت الاجتماع','45 دقيقة مع تنبيه قبل النهاية بـ10 دقائق'],['rpt','📄','تقرير الاجتماع الرسمي','صفحات PDF: كل مهمة، إنجازها، تأخيرها وملاحظاتها'],['deck','🎬','عرض اجتماع الاثنين','عرض تلقائي لما تم في الأسبوع'],['eod','🌙','تنبيهات نهاية اليوم','ملخص اليوم ورسائل التذكير الجاهزة'],['today','📝','التقرير اليومي المفصّل','الشقق، النظافة، الموظفين، الشكاوى'],['plan','🗓','اجتماع الاثنين والأهداف','ما طرحه المشرف وأهداف الأسبوع'],['msgs','✉','رسائل الموظفين','رسالة واتساب جاهزة لكل موظف'],['staff','👥','قائمة الموظفين','أسماء المنفذين وأرقامهم'],['tasks','📌','المهام الثابتة','مهام المشرف المتكررة والوقت'],['review','📊','التحليل والمتابعة','نسب الإنجاز والوقت'],['report','🖨','تقرير المدير PDF','تقرير أسبوعي جاهز للطباعة']];
-V.more=el=>{el.innerHTML=`<div class="tiles">${MORE.map(([k,ic,t,s])=>`<button class="tile" data-go="${k}"><i>${ic}</i><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
+const MORE=[['mgmt','📊','متابعة الإدارة','المنجز والمتأخر والمؤجل وسجل الحركات'],['xo','📥','تصدير المهام غير المنجزة','ملف Excel للتعديل وإعادة الرفع'],['timer','⏱','مؤقت الاجتماع','45 دقيقة مع تنبيه قبل النهاية بـ10 دقائق'],['rpt','📄','تقرير الاجتماع الرسمي','صفحات PDF: كل مهمة، إنجازها، تأخيرها وملاحظاتها'],['deck','🎬','عرض اجتماع الاثنين','عرض تلقائي لما تم في الأسبوع'],['eod','🌙','تنبيهات نهاية اليوم','ملخص اليوم ورسائل التذكير الجاهزة'],['today','📝','التقرير اليومي المفصّل','الشقق، النظافة، الموظفين، الشكاوى'],['plan','🗓','اجتماع الاثنين والأهداف','ما طرحه المشرف وأهداف الأسبوع'],['msgs','✉','رسائل الموظفين','رسالة واتساب جاهزة لكل موظف'],['staff','👥','قائمة الموظفين','أسماء المنفذين وأرقامهم'],['tasks','📌','المهام الثابتة','مهام المشرف المتكررة والوقت'],['review','📊','التحليل والمتابعة','نسب الإنجاز والوقت'],['report','🖨','تقرير المدير PDF','تقرير أسبوعي جاهز للطباعة']];
+V.more=el=>{el.innerHTML=`<div class="tiles">${MORE.filter(m=>allowed(m[0])).map(([k,ic,t,s])=>`<button class="tile" data-go="${k}"><i>${ic}</i><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
  el.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>go(x.dataset.go))};
 V.staff=el=>{const r=()=>{el.innerHTML=`<div class="card"><h2>قائمة الموظفين</h2><p class="hint">الأسماء التي تظهر في خانة المنفّذ. رقم الواتساب اختياري (مثال 96891234567) لفتح الرسالة مباشرة.</p>${listTable(S.staff,[{k:'name',label:'الاسم',w:'150px'},{k:'role',label:'العمل / البناية',w:'150px'},{k:'phone',label:'رقم الواتساب',w:'130px'}],'إضافة موظف')}</div>`;bindList(el,S.staff,()=>({name:'',role:'',phone:''}),r)};r()};
 V.msgs=el=>{const A=S.actions,today=iso(TODAY),names=[...new Set(A.flatMap(a=>a.exec))];
@@ -920,8 +952,10 @@ function xoRun(){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
  const h=['م','المعرّف','المبنى/القسم','المهمة','التفاصيل','المنفذ','تاريخ التنفيذ','الموعد النهائي','الحالة','ملاحظة'];
  const csv='\ufeff'+[h,...rows].map(r=>r.map(q).join(',')).join('\r\n');
  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const l=document.createElement('a');l.href=u;l.download='المهام-غير-المنجزة.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
-function go(t){if(t==='xo'){xoRun();return}if(t==='timer'){mtOpen();return}if(t==='deck'){deckOpen();return}if(t==='rpt'){rptOpen();return}tab=t;OPEN=null;render();window.scrollTo(0,0)}
-function render(){demoBar();document.getElementById('weekLbl').textContent=`أسبوع ${fmt(wk)} – ${fmt(addD(wk,6))}`;
+function go(t){if(!allowed(t))return;if(t==='xo'){xoRun();return}if(t==='timer'){mtOpen();return}if(t==='deck'){deckOpen();return}if(t==='rpt'){rptOpen();return}tab=t;OPEN=null;render();window.scrollTo(0,0)}
+function render(){if(!allowed(tab))tab='home';
+ document.querySelector('#tabs [data-t="more"]').style.display=allowed('more')?'':'none';
+ if(isAdmin())demoBar();document.getElementById('weekLbl').textContent=`أسبوع ${fmt(wk)} – ${fmt(addD(wk,6))}`;
  const nt=MAIN.includes(tab)?tab:'more';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt));
  document.getElementById('wkWrap').style.display=WKV.includes(tab)?'':'none';
  const m=MORE.find(x=>x[0]===tab),bb=document.getElementById('backBar');
@@ -931,11 +965,57 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.
 document.getElementById('prevW').onclick=()=>{wk=addD(wk,-7);render()};
 document.getElementById('nextW').onclick=()=>{wk=addD(wk,7);render()};
 
+/* ===== الصلاحيات: الإدارة ترى الكل، وغيرها يرى مهامه فقط ===== */
+const isAdmin=()=>!API||!!(USER&&(USER.role==='admin'||USER.role==='manager'));
+const myNames=()=>!USER?[]:USER.role==='admin'?[USER.name,'علي محسن']:[USER.name];
+const toMe=a=>execs(a).some(n=>myNames().includes(n));
+const canSee=a=>isAdmin()||(!!USER&&(toMe(a)||(myNames().includes(a.who)&&(!execs(a).length||a.kind==='جانبية'))));
+const VIS=()=>S.actions.filter(canSee);
+const allowed=t=>isAdmin()||['home','acts','week','timer'].includes(t)||(!!USER&&USER.role==='supervisor'&&['more','today','tasks'].includes(t));
+
+/* ===== دمج التعديلات عند عمل شخصين في نفس الوقت ===== */
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const keyOf=x=>isObj(x)?(x.id||(x.at&&x.by?x.by+'|'+x.at+'|'+(x.type||x.t||''):x.name)||null):null;
+function merge3(base,mine,theirs){
+ if(same(mine,theirs))return mine;
+ if(same(mine,base))return theirs;
+ if(same(theirs,base))return mine;
+ if(Array.isArray(mine)&&Array.isArray(theirs)){
+  const B=Array.isArray(base)?base:[],all=B.concat(mine,theirs);
+  if(all.every(x=>typeof x==='string')){const out=theirs.filter(x=>!(B.includes(x)&&!mine.includes(x)));mine.forEach(x=>{if(!B.includes(x)&&!out.includes(x))out.push(x)});return out}
+  if(all.every(x=>keyOf(x))){const mp=a=>new Map(a.map(x=>[keyOf(x),x])),bm=mp(B),mm=mp(mine),tm=mp(theirs),out=[];
+   theirs.forEach(t=>{const k=keyOf(t),m=mm.get(k),b=bm.get(k);if(m)out.push(merge3(b,m,t));else if(!b||!same(b,t))out.push(t)});
+   mine.forEach(m=>{const k=keyOf(m);if(!tm.has(k)){const b=bm.get(k);if(!b||!same(b,m))out.push(m)}});return out}
+  return mine}
+ if(isObj(mine)&&isObj(theirs)){const B=isObj(base)?base:{},o={};
+  new Set([...Object.keys(theirs),...Object.keys(mine)]).forEach(k=>{const v=merge3(B[k],mine[k],theirs[k]);if(v!==undefined)o[k]=v});return o}
+ return mine}
+
+/* ===== سجل الحركات (من عمل ماذا ومتى) ===== */
+function histFrom(base,cur){const out=[],old=new Map(((base&&base.actions)||[]).map(a=>[a.id,a])),seen=new Set(),at=Date.now(),by=USER?USER.name:'—';
+ const add=(a,type,from,to)=>out.push({at,by,id:a.id,t:a.t||'',b:a.b||'',type,from:from||'',to:to||''});
+ (cur.actions||[]).forEach(a=>{seen.add(a.id);const o=old.get(a.id);if(!o){if(!a.mig)add(a,'new','',a.date);return}
+  if((o.s||'')!==(a.s||''))add(a,'status',o.s,a.s);
+  if((o.date||'')!==(a.date||''))add(a,'date',o.date,a.date);
+  if(!same(execs(o),execs(a)))add(a,'exec',execs(o).join('، '),execs(a).join('، '))});
+ old.forEach((o,id)=>{if(!seen.has(id))add(o,'deleted')});
+ return out}
+const BASE={get(){try{return JSON.parse(LS.get('ns-sup-base')||'null')}catch(e){return null}},set(d){LS.set('ns-sup-base',JSON.stringify(d))}};
+
+/* إعادة الرسم بدون أن يضيع ما يكتبه المستخدم */
+function renderKeep(){const el=document.activeElement;let sel=null,id=null,val,pos;
+ if(el&&/^(TEXTAREA|INPUT)$/.test(el.tagName)){const d=el.dataset;val=el.value;pos=el.selectionStart;
+  if(d.f2){id=S.actions[+d.i]?.id;sel=i=>`[data-f2="${d.f2}"][data-i="${i}"]`}else if(d.logt){id=S.actions[+d.logt]?.id;sel=i=>`[data-logt="${i}"]`}}
+ return()=>{const y=window.scrollY;render();window.scrollTo(0,y);if(!sel)return;const i=S.actions.findIndex(a=>a.id===id),n=i<0?null:document.querySelector('#view '+sel(i));
+  if(n){if(n.dataset.logt!==undefined)n.value=val;n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}}
+function takeServer(data,rev){const again=renderKeep();S=data;normalize();LS.set('ns-sup-cache',JSON.stringify(S));REV=rev||'';LS.set('ns-sup-rev',REV);again()}
+
 /* ===== الحفظ في قاعدة البيانات (Google Sheets) ===== */
-let REV=LS.get('ns-sup-rev')||'',PIN=LS.get('ns-sup-pin')||'',USER=null,saving=false;
+let REV=LS.get('ns-sup-rev')||'',PIN=LS.get('ns-sup-pin')||'',USER=(()=>{try{return JSON.parse(LS.get('ns-sup-user')||'null')}catch(e){return null}})(),saving=false;
 function setSync(cls,t){const s=document.getElementById('syncBar');s.className=cls;document.getElementById('saveInfo').textContent=t}
 async function call(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
-function applyServer(res){if(res.data){S=res.data;normalize();LS.set('ns-sup-cache',JSON.stringify(S))}REV=res.rev||'';LS.set('ns-sup-rev',REV);if(migrate())setTimeout(()=>{mark();render()},50)}
+function applyServer(res){if(res.data){BASE.set(res.data);S=res.data;normalize();LS.set('ns-sup-cache',JSON.stringify(S))}REV=res.rev||'';LS.set('ns-sup-rev',REV);if(migrate())setTimeout(()=>{mark();render()},50)}
 /* تحديث 16/11: ترتيب المهام حسب جدول النزول + المنفذين من ملف علي */
 function migrate(){S.mig=S.mig||[];let ch=false;
  if(!S.mig.includes('m1711')){if(!S.staff.some(s=>s.name==='عبدالسلام البسيسي'))S.staff.push({name:'عبدالسلام البسيسي',role:'التسويق',phone:''});S.mig.push('m1711');ch=true}
@@ -976,32 +1056,44 @@ if(!S.mig.includes('m0712')){const A='عبدالسلام حامد',AB='عبدا�
  S.actions.forEach(a=>{const x=P[a.id];if(!x)return;a.date=x[0];a.exec=x[1].slice();if(a.id==='a11')a.t='تركيب وشراء الإضاءة الخارجية'});
  [[Al,'الإدارة'],[M,'']].forEach(([n,r])=>{if(!S.staff.some(s=>s.name===n))S.staff.push({name:n,role:r,phone:''})});
  S.mig.push('m1611');LS.set('ns-sup-cache',JSON.stringify(S));return true}
+function setUser(u){USER=u;LS.set('ns-sup-user',JSON.stringify(u));showUser()}
 async function load(quiet){if(!API)return;try{if(!quiet)setSync('busy','جارٍ التحميل...');const res=await call({action:'load',pin:PIN});
   if(!res.ok){if(res.error==='pin'){showLogin('رقم الدخول غير صحيح');return}throw new Error(res.error)}
-  USER=res.user;showUser();if(res.data)applyServer(res);else{REV='';await save(true,'إنشاء البيانات الأولى')}
-  dirty=false;setSync('ok','محفوظ ✓');render()}catch(e){setSync('err','غير متصل – البيانات محفوظة على الجهاز')}}
+  setUser(res.user);if(quiet&&(res.rev===REV||dirty||saving))return;
+  if(res.data){const again=renderKeep();applyServer(res);again()}else{REV='';await save(true,'إنشاء البيانات الأولى');render()}
+  dirty=false;setSync('ok','محفوظ ✓')}catch(e){setSync('err','غير متصل – البيانات محفوظة على الجهاز')}}
 async function save(auto,note){if(!API){LS.set('ns-sup-cache',JSON.stringify(S));dirty=false;setSync('ok','محفوظ على هذا الجهاز');if(!auto)toast('تم الحفظ على هذا الجهاز');return}
  if(saving){clearTimeout(window._as);window._as=setTimeout(()=>save(auto,note),1500);return}
- saving=true;setSync('busy','جارٍ الحفظ...');S.savedAt=Date.now();
- try{const res=await call({action:'save',pin:PIN,rev:REV,data:S,note:note||''});
-  if(res.ok){REV=res.rev;LS.set('ns-sup-rev',REV);dirty=false;setSync('ok','محفوظ ✓ '+new Date().toLocaleTimeString('ar-OM',{hour:'2-digit',minute:'2-digit'}));if(!auto)toast('تم الحفظ')}
-  else if(res.error==='conflict'){applyServer(res);dirty=false;render();setSync('ok','تم تحميل آخر نسخة');toast('عُدّلت البيانات من جهاز آخر – تم تحميل آخر نسخة، أعد تعديلك الأخير إن لزم')}
-  else if(res.error==='pin'){showLogin('انتهت الجلسة، أدخل رقم الدخول')}
-  else throw new Error(res.error)}
- catch(e){setSync('err','لم يُحفظ – تحقق من الإنترنت');if(!auto)toast('تعذّر الحفظ – سيُعاد المحاولة')}
+ saving=true;setSync('busy','جارٍ الحفظ...');
+ try{for(let n=0;n<4;n++){
+   S.savedAt=Date.now();
+   const sent=JSON.stringify(S),data=JSON.parse(sent),base=BASE.get();
+   if(base)data.hist=(data.hist||[]).concat(histFrom(base,data)).slice(-600);
+   const res=await call({action:'save',pin:PIN,rev:REV,data,note:note||''});
+   if(res.ok){REV=res.rev;LS.set('ns-sup-rev',REV);BASE.set(data);S.hist=data.hist;
+    dirty=JSON.stringify({...S,hist:0})!==JSON.stringify({...JSON.parse(sent),hist:0});
+    if(dirty)mark();else{LS.set('ns-sup-cache',JSON.stringify(S));setSync('ok','محفوظ ✓ '+new Date().toLocaleTimeString('ar-OM',{hour:'2-digit',minute:'2-digit'}));if(!auto)toast('تم الحفظ')}
+    return}
+   if(res.error==='conflict'&&res.data){/* شخص آخر حفظ قبلنا: ندمج تعديلنا مع تعديله ثم نعيد الحفظ */
+    const merged=merge3(BASE.get()||res.data,S,res.data);BASE.set(res.data);takeServer(merged,res.rev);continue}
+   if(res.error==='pin'){showLogin('انتهت الجلسة، أدخل رقم الدخول');return}
+   throw new Error(res.error)}
+  throw new Error('busy')}
+ catch(e){setSync('err','لم يُحفظ – سيُعاد المحاولة');if(!auto)toast('تعذّر الحفظ – سيُعاد المحاولة');clearTimeout(window._as);window._as=setTimeout(()=>save(true),8000)}
  finally{saving=false}}
 function showUser(){const u=document.getElementById('userBox');if(USER){u.style.display='flex';document.getElementById('userName').textContent=USER.name.split(' ')[0]}}
 function showLogin(err){document.getElementById('login').style.display='flex';document.getElementById('loginErr').textContent=err||'';setTimeout(()=>document.getElementById('pin').focus(),50)}
 document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const p=document.getElementById('pin').value.trim();if(!p)return;
  const btn=document.getElementById('loginBtn');btn.disabled=true;btn.textContent='جارٍ التحقق...';
- try{const res=await call({action:'load',pin:p});if(res.ok){PIN=p;LS.set('ns-sup-pin',p);USER=res.user;document.getElementById('login').style.display='none';showUser();
+ try{const res=await call({action:'load',pin:p});if(res.ok){PIN=p;LS.set('ns-sup-pin',p);setUser(res.user);document.getElementById('login').style.display='none';tab='home';actP='';
    if(res.data)applyServer(res);else{REV='';await save(true,'إنشاء البيانات الأولى')}setSync('ok','محفوظ ✓');render()}
   else document.getElementById('loginErr').textContent=res.error==='pin'?'رقم الدخول غير صحيح':'خطأ: '+res.error}
  catch(e){document.getElementById('loginErr').textContent='تعذّر الاتصال – تحقق من الإنترنت'}
  btn.disabled=false;btn.textContent='دخول'};
-document.getElementById('logout').onclick=()=>{LS.del('ns-sup-pin');LS.del('ns-sup-cache');LS.del('ns-sup-rev');location.reload()};
+document.getElementById('logout').onclick=()=>{LS.del('ns-sup-pin');LS.del('ns-sup-cache');LS.del('ns-sup-rev');LS.del('ns-sup-base');LS.del('ns-sup-user');location.reload()};
 document.getElementById('saveBtn').onclick=()=>{clearTimeout(window._as);save(false)};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+setInterval(()=>{if(document.visibilityState==='visible'&&API&&PIN&&!dirty&&!saving&&!document.activeElement.matches('textarea,input,select'))load(true)},30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&API&&PIN&&!dirty&&!saving)load(true)});
 render();
 if(!API){setSync('','وضع محلي – البيانات على هذا الجهاز فقط')}
