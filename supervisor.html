@@ -596,7 +596,7 @@ function focusOpen(el){setTimeout(()=>{const t=el.querySelector('.tc.open textar
 
 /* ---- مهامي: كل المهام ---- */
 V.acts=el=>{const A=VIS(),late=A.filter(isLate);if(actP===''&&!V._pinit&&USER&&!isAdmin()&&A.some(a=>a.exec.includes(USER.name))){actP=USER.name}V._pinit=1;
- const PP=[...new Set(A.flatMap(a=>a.exec))];if(actP&&!PP.includes(actP))actP='';
+ const PP=isAdmin()?[...new Set(A.flatMap(a=>a.exec))]:[];if(actP&&!PP.includes(actP))actP='';
  const SETS={open:A.filter(a=>a.s!=='تم'),late:late,done:A.filter(a=>a.s==='تم'),all:A},F=SETS[actF].filter(a=>!actP||a.exec.includes(actP));
  let body='';
  if(actView==='day'){const groups={};F.forEach(a=>{const k=isLate(a)?'0late':(a.date||'9none');(groups[k]=groups[k]||[]).push(a)});
@@ -969,7 +969,7 @@ document.getElementById('nextW').onclick=()=>{wk=addD(wk,7);render()};
 const isAdmin=()=>!API||!!(USER&&(USER.role==='admin'||USER.role==='manager'));
 const myNames=()=>!USER?[]:USER.role==='admin'?[USER.name,'علي محسن']:[USER.name];
 const toMe=a=>execs(a).some(n=>myNames().includes(n));
-const canSee=a=>isAdmin()||(!!USER&&(toMe(a)||(myNames().includes(a.who)&&(!execs(a).length||a.kind==='جانبية'))));
+const canSee=a=>isAdmin()||(!!USER&&(toMe(a)||(!execs(a).length&&myNames().includes(a.who))));
 const VIS=()=>S.actions.filter(canSee);
 const allowed=t=>isAdmin()||['home','acts','week','timer'].includes(t)||(!!USER&&USER.role==='supervisor'&&['more','today','tasks'].includes(t));
 
