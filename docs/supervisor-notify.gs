@@ -14,9 +14,9 @@ const NOTIFY = {
   TZ: 'Asia/Muscat',
   /* ضع البريد بين علامتي التنصيص لتفعيل الإشعارات لذلك الشخص. اتركه فارغاً '' لإيقافها. */
   EMAILS: {
-    supervisor: 'bdalslamhfzaldyn@gmail.com,Abdalsalamali68@gmail.com',  // عبدالسلام حامد (بريدان، افصل بينهما بفاصلة)
+    supervisor: 'bdalslamhfzaldyn@gmail.com',  // عبدالسلام حامد (مفعّل للتجربة)
     admin: '',                                   // علي البسيسي (اكتب بريدك لاحقاً)
-    marketing: '',                               // عبدالسلام البسيسي – التسويق (لاحقاً)
+    marketing: 'Abdalsalamali68@gmail.com',      // عبدالسلام البسيسي – التسويق
     manager: 'nssayemsalalah@gmail.com'            // وضاح عبدالرقيب (البريد المشترك مؤقتاً، يُغيَّر لاحقاً)
   }
 };
@@ -158,6 +158,17 @@ function alertRun(isMorning) {
       (isMorning ? '☀ مهامك اليوم – ' : '🔔 تذكير – ') + dayName + (late.length ? ' (متأخر: ' + late.length + ')' : ''),
       wrap(isMorning ? 'صباح الخير، هذه مهامك لليوم' : 'ما زالت هذه المهام لم تُنجز', todayHtml + recHtml + lateHtml));
   }
+  if (isMorning && NOTIFY.EMAILS.marketing) {
+    const MK = 'عبدالسلام البسيسي';
+    const mT = today.filter(function (a) { return (a.exec || []).indexOf(MK) >= 0; }), mL = late.filter(function (a) { return (a.exec || []).indexOf(MK) >= 0; });
+    const mR = rec.filter(function (x) { return String(x.r.who || '').indexOf(MK) >= 0; });
+    if (mT.length || mL.length || mR.length)
+      sendMail('marketing', '☀ مهامك اليوم – ' + dayName + (mL.length ? ' (متأخر: ' + mL.length + ')' : ''),
+        wrap('صباح الخير، هذه مهامك لليوم',
+          (mT.length ? '<h3 style="color:#1a5d5b;margin:16px 0 4px">📋 مهام اليوم (' + mT.length + ')</h3>' + list(mT) : '') +
+          (mR.length ? '<h3 style="color:#2b8c89;margin:16px 0 4px">🔁 مهام دورية (' + mR.length + ')</h3>' + recurHtml(mR) : '') +
+          (mL.length ? '<h3 style="color:#b3261e;margin:16px 0 4px">⚠ متأخرة (' + mL.length + ')</h3>' + list(mL) : '')));
+  }
   if (late.length) {
     ['admin', 'manager'].forEach(function (rc) {
       if (rc === 'manager' && isMorning === false) return;   // المدير: إنذار صباحي فقط
@@ -211,6 +222,13 @@ function eveningReminder() {
   const html = (tasks.length ? '<h3 style="color:#1a5d5b;margin:8px 0 4px">📋 مهام ' + dlabel(next) + ' (' + tasks.length + ')</h3>' + taskHtml(tasks) : '') +
     (rec.length ? '<h3 style="color:#2b8c89;margin:16px 0 4px">🔁 مهام دورية (' + rec.length + ')</h3>' + recurHtml(rec) : '');
   const n = tasks.length + rec.length;
+  const MK = 'عبدالسلام البسيسي';
+  const mkT = tasks.filter(function (a) { return (a.exec || []).indexOf(MK) >= 0; });
+  const mkR = rec.filter(function (x) { return String(x.r.who || '').indexOf(MK) >= 0; });
+  if (NOTIFY.EMAILS.marketing && (mkT.length || mkR.length)) {
+    sendMail('marketing', '⏰ تذكير: ' + (mkT.length + mkR.length) + ' مهام لك تبدأ ' + (add === 2 ? 'السبت' : 'غداً') + ' – ' + dlabel(next),
+      wrap('تذكير مسبق بمهامك', (mkT.length ? '<h3 style="color:#1a5d5b;margin:8px 0 4px">📋 مهام ' + dlabel(next) + '</h3>' + taskHtml(mkT) : '') + (mkR.length ? '<h3 style="color:#2b8c89;margin:16px 0 4px">🔁 مهام دورية</h3>' + recurHtml(mkR) : '')));
+  }
   ['supervisor', 'admin'].forEach(function (rc) {
     if (NOTIFY.EMAILS[rc]) sendMail(rc, '⏰ تذكير: ' + n + ' مهام تبدأ ' + (add === 2 ? 'السبت' : 'غداً') + ' – ' + dlabel(next), wrap('تذكير مسبق بمهام ' + (add === 2 ? 'السبت' : 'الغد'), html));
   });
