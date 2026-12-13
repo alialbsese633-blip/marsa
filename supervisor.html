@@ -399,7 +399,7 @@ const API=(window.SUP_CONFIG&&window.SUP_CONFIG.API_URL)||'';
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const SEED=(()=>{try{return JSON.parse(document.getElementById('seed').textContent)}catch(e){return {}}})();
 let S=(()=>{try{return JSON.parse(LS.get('ns-sup-cache')||'null')||JSON.parse(JSON.stringify(SEED))}catch(e){return JSON.parse(JSON.stringify(SEED))}})();
-function normalize(){S.tasks=S.tasks||[];S.weeks=S.weeks||{};S.actions=S.actions||[];S.staff=S.staff||[];
+function normalize(){S.recur=S.recur||{};['d','w','m'].forEach(k=>S.recur[k]=S.recur[k]||[]);S.tasks=S.tasks||[];S.weeks=S.weeks||{};S.actions=S.actions||[];S.staff=S.staff||[];
  S.actions.forEach(a=>{a.exec=Array.isArray(a.exec)?a.exec:(a.exec?String(a.exec).split(/\s*\+\s*/).filter(x=>x&&x!=='يُحدد'):[]);if(!a.kind)a.kind='من الاجتماع'})}
 normalize();
 
@@ -507,6 +507,7 @@ V.today=el=>{const w=W();
 /* ---- المهام والمعلقات ---- */
 const TODAY=(()=>{const d=new Date();d.setHours(12,0,0,0);return d})();
 const pd=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const shortB=b=>String(b||'').replace('صلالة الوسطى / ','').replace(' الشمالية','');
 const dLabel=s=>{const d=pd(s);return d?DAYN[(d.getDay()+6)%7]+' '+d.getDate()+'/'+(d.getMonth()+1):'بدون موعد'};
 const isLate=a=>a.s!=='تم'&&a.date&&pd(a.to||a.date)<TODAY;
 const execs=a=>Array.isArray(a.exec)?a.exec:(a.exec?String(a.exec).split(/\s*\+\s*/).filter(x=>x&&x!=='يُحدد'):[]);
@@ -581,11 +582,13 @@ V.home=el=>{const ti=(TODAY.getDay()+6)%7,td=iso(TODAY),A=VIS(),hr=new Date().ge
  ${(M=>M.length?`<h3 class="hd" style="color:#6a4fb3">📥 المهام الموجهة لك <small>(${M.length})</small></h3>${M.map(a=>tcard(a,true)).join('')}`:'')(USER?A.filter(a=>a.s!=='تم'&&toMe(a)):[])}
  <h3 class="hd">مهام الإشراف اليوم <small>(${L.length})</small></h3>
  ${L.length?L.map(a=>tcard(a)).join(''):'<div class="emp">لا توجد مهام مسجلة لليوم</div>'}
+ ${(RT=>RT.length?`<h3 class="hd" style="color:#2b8c89">🔁 مهام دورية اليوم <small>(${RT.filter(x=>x.r.done&&x.r.done[td]).length}/${RT.length})</small></h3><div class="card" style="padding:6px 12px">${RT.map((x,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-rc="${i}"${x.r.done&&x.r.done[td]?' checked':''}><span style="flex:1;${x.r.done&&x.r.done[td]?'text-decoration:line-through;color:#888':''}">${esc(x.r.t)} <small style="color:#888">· ${{d:'يومية',w:'أسبوعية',m:'شهرية'}[x.k]} · ${esc(shortB(x.r.b))}${x.r.who?' · '+esc(x.r.who):''}</small></span></label>`).join('')}</div>`:'')(recurOn(td))}
  <button class="addbig" id="addT">+ إضافة مهمة لليوم</button>
  ${late.length?`<h3 class="hd red">متأخرة من أيام سابقة <small>(${late.length})</small></h3>${late.map(a=>tcard(a,true)).join('')}`:''}
  ${USER&&isAdmin()&&hr>=15?'<button class="addbig" id="goEod" style="border-style:solid;background:#123f3e;color:#fff;border-color:#123f3e">🌙 تنبيهات نهاية اليوم</button>':''}
  ${N.length?`<details class="nx"${nxOpen?' open':''}><summary>مهام ${dLabel(iso(nx))} <small>(${N.length})</small></summary>${N.map(a=>tcard(a)).join('')}</details>`:''}`;
  const rr=()=>V.home(el);bindCards(el,rr);
+ {const RT=recurOn(td);el.querySelectorAll('[data-rc]').forEach(c=>c.onchange=()=>{const x=RT[+c.dataset.rc];x.r.done=x.r.done||{};if(c.checked)x.r.done[td]=1;else delete x.r.done[td];mark();rr()})}
  const gm=el.querySelector('#goMg');if(gm)gm.onclick=()=>go('mgmt');
  const gd=el.querySelector('#goDeck');if(gd)gd.onclick=()=>rptOpen();const gt=el.querySelector('#goTm');if(gt)gt.onclick=mtOpen;
  const ge=el.querySelector('#goEod');if(ge)ge.onclick=()=>go('eod');
@@ -829,10 +832,22 @@ V.mgmt=el=>{const w0=mgWk||monday(TODAY),w1=addD(w0,6),a=iso(w0),b=iso(w1),t0=pd
  el.querySelector('#mgPr').onclick=()=>window.print()};
 
 /* ---- المزيد ---- */
-const MORE=[['mgmt','📊','متابعة الإدارة','المنجز والمتأخر والمؤجل وسجل الحركات'],['xo','📥','تصدير المهام غير المنجزة','ملف Excel للتعديل وإعادة الرفع'],['timer','⏱','مؤقت الاجتماع','45 دقيقة مع تنبيه قبل النهاية بـ10 دقائق'],['rpt','📄','تقرير الاجتماع الرسمي','صفحات PDF: كل مهمة، إنجازها، تأخيرها وملاحظاتها'],['deck','🎬','عرض اجتماع الاثنين','عرض تلقائي لما تم في الأسبوع'],['eod','🌙','تنبيهات نهاية اليوم','ملخص اليوم ورسائل التذكير الجاهزة'],['today','📝','التقرير اليومي المفصّل','الشقق، النظافة، الموظفين، الشكاوى'],['plan','🗓','اجتماع الاثنين والأهداف','ما طرحه المشرف وأهداف الأسبوع'],['msgs','✉','رسائل الموظفين','رسالة واتساب جاهزة لكل موظف'],['staff','👥','قائمة الموظفين','أسماء المنفذين وأرقامهم'],['tasks','📌','المهام الثابتة','مهام المشرف المتكررة والوقت'],['review','📊','التحليل والمتابعة','نسب الإنجاز والوقت'],['report','🖨','تقرير المدير PDF','تقرير أسبوعي جاهز للطباعة']];
+const MORE=[['recur','🔁','المهام الدورية','يومية وأسبوعية وشهرية مع تنبيه قبل يوم بالإيميل'],['mgmt','📊','متابعة الإدارة','المنجز والمتأخر والمؤجل وسجل الحركات'],['xo','📥','تصدير المهام غير المنجزة','ملف Excel للتعديل وإعادة الرفع'],['timer','⏱','مؤقت الاجتماع','45 دقيقة مع تنبيه قبل النهاية بـ10 دقائق'],['rpt','📄','تقرير الاجتماع الرسمي','صفحات PDF: كل مهمة، إنجازها، تأخيرها وملاحظاتها'],['deck','🎬','عرض اجتماع الاثنين','عرض تلقائي لما تم في الأسبوع'],['eod','🌙','تنبيهات نهاية اليوم','ملخص اليوم ورسائل التذكير الجاهزة'],['today','📝','التقرير اليومي المفصّل','الشقق، النظافة، الموظفين، الشكاوى'],['plan','🗓','اجتماع الاثنين والأهداف','ما طرحه المشرف وأهداف الأسبوع'],['msgs','✉','رسائل الموظفين','رسالة واتساب جاهزة لكل موظف'],['staff','👥','قائمة الموظفين','أسماء المنفذين وأرقامهم'],['tasks','📌','المهام الثابتة','مهام المشرف المتكررة والوقت'],['review','📊','التحليل والمتابعة','نسب الإنجاز والوقت'],['report','🖨','تقرير المدير PDF','تقرير أسبوعي جاهز للطباعة']];
 V.more=el=>{el.innerHTML=`<div class="tiles">${MORE.filter(m=>allowed(m[0])).map(([k,ic,t,s])=>`<button class="tile" data-go="${k}"><i>${ic}</i><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
  el.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>go(x.dataset.go))};
 V.staff=el=>{const r=()=>{el.innerHTML=`<div class="card"><h2>قائمة الموظفين</h2><p class="hint">الأسماء التي تظهر في خانة المنفّذ. رقم الواتساب اختياري (مثال 96891234567) لفتح الرسالة مباشرة.</p>${listTable(S.staff,[{k:'name',label:'الاسم',w:'150px'},{k:'role',label:'العمل / البناية',w:'150px'},{k:'phone',label:'رقم الواتساب',w:'130px'}],'إضافة موظف')}</div>`;bindList(el,S.staff,()=>({name:'',role:'',phone:''}),r)};r()};
+/* ---- المهام الدورية ---- */
+const RDOW=[[6,'السبت'],[0,'الأحد'],[1,'الاثنين'],[2,'الثلاثاء'],[3,'الأربعاء'],[4,'الخميس']];
+function recurOn(ymd){const d=pd(ymd);if(!d||d.getDay()===5)return[];const R=S.recur,out=[];
+ R.d.forEach(r=>{if(String(r.t||'').trim())out.push({r,k:'d'})});
+ R.w.forEach(r=>{if(String(r.t||'').trim()&&String(r.dow)===String(d.getDay()))out.push({r,k:'w'})});
+ R.m.forEach(r=>{if(!String(r.t||'').trim())return;const dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();let dd=Math.min(Math.max(+r.dom||1,1),dim),x=new Date(d.getFullYear(),d.getMonth(),dd,12);if(x.getDay()===5)x=new Date(d.getFullYear(),d.getMonth(),dd-1,12);if(x.getDate()===d.getDate())out.push({r,k:'m'})});
+ return out}
+V.recur=el=>{const R=S.recur,B=ACT_B.map(b=>[b,b]);
+ const sec=(k,ttl,extra)=>`<div class="card"><h2>${ttl}</h2>${listTable(R[k],[{k:'t',label:'المهمة',w:'200px'},{k:'b',label:'المبنى',type:'select',opts:B,w:'120px'},...extra,{k:'who',label:'المنفّذ',w:'130px'}],'إضافة مهمة')}</div>`;
+ const r=()=>{el.innerHTML=`<p class="hint" style="margin:0 0 10px">كل مهمة تظهر تلقائياً في يومها، ويصلك إيميل تذكير <b>قبلها بيوم</b> وصباح يومها. الجمعة إجازة: المهمة الشهرية التي تصادفها تُنقل للخميس.</p>`
+  +sec('d','🌅 المهام اليومية',[])+sec('w','📅 المهام الأسبوعية',[{k:'dow',label:'اليوم',type:'select',opts:RDOW,w:'90px'}])+sec('m','🗓 المهام الشهرية',[{k:'dom',label:'يوم الشهر',type:'num',step:1,w:'70px'}]);
+  ['d','w','m'].forEach(k=>{const box=[...el.querySelectorAll('.card')][{d:0,w:1,m:2}[k]];bindList(box,R[k],()=>({id:uid(),t:'',b:ACT_B[ACT_B.length-1],who:'',dow:k==='w'?6:undefined,dom:k==='m'?1:undefined,done:{}}),r)})};r()};
 V.msgs=el=>{const A=S.actions,today=iso(TODAY),names=[...new Set(A.flatMap(a=>a.exec))];
  const msgs=names.map(n=>{const mine=A.filter(a=>a.exec.includes(n)&&a.s!=='تم');const td=mine.filter(a=>a.date===today),lt=mine.filter(isLate);if(!td.length&&!lt.length)return null;
   let m=`السلام عليكم ${n}،\n`;if(td.length)m+=`\n*مهامك اليوم ${dLabel(today)}:*\n`+td.map((a,i)=>`${i+1}. ${SHORT(a.b)} – ${a.t}${a.d?' ('+a.d+')':''}`).join('\n')+'\n';
@@ -971,7 +986,7 @@ const myNames=()=>!USER?[]:USER.role==='admin'?[USER.name,'علي محسن']:[US
 const toMe=a=>execs(a).some(n=>myNames().includes(n));
 const canSee=a=>isAdmin()||(!!USER&&(toMe(a)||(!execs(a).length&&myNames().includes(a.who))));
 const VIS=()=>S.actions.filter(canSee);
-const allowed=t=>isAdmin()||['home','acts','week','timer'].includes(t)||(!!USER&&USER.role==='supervisor'&&['more','today','tasks'].includes(t));
+const allowed=t=>isAdmin()||['home','acts','week','timer'].includes(t)||(!!USER&&USER.role==='supervisor'&&['more','today','tasks','recur'].includes(t));
 
 /* ===== دمج التعديلات عند عمل شخصين في نفس الوقت ===== */
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);

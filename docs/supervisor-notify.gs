@@ -6,6 +6,7 @@
  *  1) تحديثات المهام (إضافة / إنجاز / نقل يوم / تغيير منفّذ / حذف) مجمّعة في رسالة واحدة كل ~5 دقائق
  *  2) تنبيه صباحي 8:00: مهام اليوم والمتأخرة
  *  3) تنبيه ظهراً 2:00: ما لم يُنجز من مهام اليوم والمتأخرة
+ *  4) تذكير مسبق 5 مساءً: مهام الغد (والدورية) قبل موعدها بيوم
  *  (لا شيء يُرسل يوم الجمعة)
  */
 const NOTIFY = {
@@ -13,7 +14,7 @@ const NOTIFY = {
   TZ: 'Asia/Muscat',
   /* ضع البريد بين علامتي التنصيص لتفعيل الإشعارات لذلك الشخص. اتركه فارغاً '' لإيقافها. */
   EMAILS: {
-    supervisor: 'bdalslamhfzaldyn@gmail.com',  // عبدالسلام حامد (مفعّل للتجربة)
+    supervisor: 'bdalslamhfzaldyn@gmail.com,Abdalsalamali68@gmail.com',  // عبدالسلام حامد (بريدان، افصل بينهما بفاصلة)
     admin: '',                                   // علي البسيسي (اكتب بريدك لاحقاً)
     marketing: '',                               // عبدالسلام البسيسي – التسويق (لاحقاً)
     manager: 'nssayemsalalah@gmail.com'            // وضاح عبدالرقيب (البريد المشترك مؤقتاً، يُغيَّر لاحقاً)
@@ -149,11 +150,13 @@ function alertRun(isMorning) {
   const lateHtml = late.length ? '<h3 style="color:#b3261e;margin:16px 0 4px">⚠ مهام متأخرة (' + late.length + ')</h3>' + list(late) : '';
   const todayHtml = today.length ? '<h3 style="color:#1a5d5b;margin:16px 0 4px">📋 مهام اليوم (' + today.length + ')</h3>' + list(today) : '';
   const dayName = dlabel(ymd);
+  const rec = isMorning ? recurOn(data, ymd) : [];
+  const recHtml = rec.length ? '<h3 style="color:#2b8c89;margin:16px 0 4px">🔁 مهام دورية اليوم (' + rec.length + ')</h3>' + recurHtml(rec) : '';
 
-  if (NOTIFY.EMAILS.supervisor && (late.length || today.length)) {
+  if (NOTIFY.EMAILS.supervisor && (late.length || today.length || rec.length)) {
     sendMail('supervisor',
       (isMorning ? '☀ مهامك اليوم – ' : '🔔 تذكير – ') + dayName + (late.length ? ' (متأخر: ' + late.length + ')' : ''),
-      wrap(isMorning ? 'صباح الخير، هذه مهامك لليوم' : 'ما زالت هذه المهام لم تُنجز', todayHtml + lateHtml));
+      wrap(isMorning ? 'صباح الخير، هذه مهامك لليوم' : 'ما زالت هذه المهام لم تُنجز', todayHtml + recHtml + lateHtml));
   }
   if (late.length) {
     ['admin', 'manager'].forEach(function (rc) {
@@ -163,13 +166,64 @@ function alertRun(isMorning) {
   }
 }
 
+
+/* ===== المهام الدورية (يومية/أسبوعية/شهرية) ===== */
+function recurOn(data, ymd) {
+  const p = String(ymd).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2], 12);
+  if (d.getDay() === 5) return [];                       // الجمعة إجازة
+  const R = (data && data.recur) || {}, out = [], ok = function (r) { return String(r.t || '').trim(); };
+  (R.d || []).forEach(function (r) { if (ok(r)) out.push({ r: r, k: 'يومية' }); });
+  (R.w || []).forEach(function (r) { if (ok(r) && String(r.dow) === String(d.getDay())) out.push({ r: r, k: 'أسبوعية' }); });
+  (R.m || []).forEach(function (r) {
+    if (!ok(r)) return;
+    const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const dd = Math.min(Math.max(+r.dom || 1, 1), dim);
+    let x = new Date(d.getFullYear(), d.getMonth(), dd, 12);
+    if (x.getDay() === 5) x = new Date(d.getFullYear(), d.getMonth(), dd - 1, 12);   // تصادف الجمعة → الخميس
+    if (x.getDate() === d.getDate()) out.push({ r: r, k: 'شهرية' });
+  });
+  return out;
+}
+function recurHtml(items) {
+  return items.map(function (x) {
+    return '<div style="border:1px solid #dfe9e8;border-radius:10px;padding:8px 12px;margin:6px 0"><b style="color:#1a5d5b">🔁 ' + esc(x.r.t) + '</b>' +
+      '<div style="font-size:13px;color:#444;margin-top:3px">' + esc([x.k, shortB(x.r.b), x.r.who ? 'المنفّذ: ' + x.r.who : ''].filter(Boolean).join(' · ')) + '</div></div>';
+  }).join('');
+}
+function taskHtml(arr) {
+  return arr.map(function (a) {
+    return '<div style="border:1px solid #dfe9e8;border-radius:10px;padding:8px 12px;margin:6px 0"><b style="color:#1a5d5b">' + esc(a.t) + '</b>' +
+      '<div style="font-size:13px;color:#444;margin-top:3px">' + esc(metaOf(a)) + '</div></div>';
+  }).join('');
+}
+
+/* ===== تذكير مسبق: قبل موعد التنفيذ بيوم (يعمل 5 مساءً) ===== */
+function eveningReminder() {
+  const now = new Date();
+  const dow = Utilities.formatDate(now, NOTIFY.TZ, 'u');          // 1=الاثنين … 7=الأحد
+  if (dow === '5') return;                                         // الجمعة: لا إرسال
+  const add = dow === '4' ? 2 : 1;                                 // الخميس: التذكير لأول يوم عمل (السبت)
+  const next = Utilities.formatDate(new Date(now.getTime() + add * 86400000), NOTIFY.TZ, 'yyyy-MM-dd');
+  const data = readData(SpreadsheetApp.getActiveSpreadsheet()).data || {};
+  const tasks = (data.actions || []).filter(function (a) { return a.s !== 'تم' && String(a.t || '').trim() && a.date === next; });
+  const rec = recurOn(data, next);
+  if (!tasks.length && !rec.length) return;
+  const html = (tasks.length ? '<h3 style="color:#1a5d5b;margin:8px 0 4px">📋 مهام ' + dlabel(next) + ' (' + tasks.length + ')</h3>' + taskHtml(tasks) : '') +
+    (rec.length ? '<h3 style="color:#2b8c89;margin:16px 0 4px">🔁 مهام دورية (' + rec.length + ')</h3>' + recurHtml(rec) : '');
+  const n = tasks.length + rec.length;
+  ['supervisor', 'admin'].forEach(function (rc) {
+    if (NOTIFY.EMAILS[rc]) sendMail(rc, '⏰ تذكير: ' + n + ' مهام تبدأ ' + (add === 2 ? 'السبت' : 'غداً') + ' – ' + dlabel(next), wrap('تذكير مسبق بمهام ' + (add === 2 ? 'السبت' : 'الغد'), html));
+  });
+}
+
 /* ===== التشغيل لمرة واحدة: شغّل setup من القائمة ===== */
 function setup() {
-  const mine = ['processQueue', 'morning', 'afternoon', 'thursdayReport'];
+  const mine = ['processQueue', 'morning', 'afternoon', 'thursdayReport', 'eveningReminder'];
   ScriptApp.getProjectTriggers().forEach(function (t) { if (mine.indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('processQueue').timeBased().everyMinutes(5).create();
   ScriptApp.newTrigger('morning').timeBased().atHour(8).nearMinute(0).everyDays(1).inTimezone(NOTIFY.TZ).create();
   ScriptApp.newTrigger('afternoon').timeBased().atHour(14).nearMinute(0).everyDays(1).inTimezone(NOTIFY.TZ).create();
+  ScriptApp.newTrigger('eveningReminder').timeBased().atHour(17).nearMinute(0).everyDays(1).inTimezone(NOTIFY.TZ).create();
   ScriptApp.newTrigger('thursdayReport').timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(18).nearMinute(0).inTimezone(NOTIFY.TZ).create();
   queueSheet();
 }
