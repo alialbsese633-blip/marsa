@@ -316,6 +316,10 @@ body.rptOn{overflow:hidden}body.rptOn #rpt{display:block}
 .rp-bar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}
 .rp-bar button.g{background:#c9a96e;border-color:#c9a96e;color:#123f3e;font-weight:700}.rp-bar .sp{flex:1}
 .rp-page{width:297mm;max-width:none;margin:12px auto;background:#fff;padding:12mm 12mm 10mm;box-shadow:0 4px 18px rgba(0,0,0,.12);color:#111;font-family:Readex,Tahoma,Arial,sans-serif;font-size:10pt;line-height:1.45}
+.rp .ed{outline:none;border-radius:3px;min-height:1em}.rp .ed:hover{background:#f3f8f8}.rp .ed:focus{background:#fffbe6;box-shadow:0 0 0 2px #c9a96e}.rp .ed:empty::before{content:attr(data-ph);color:#aaa;font-weight:400}
+.rp .scr{display:inline-block}.rp .prt{display:none}.rp input.scr,.rp select.scr{font:inherit;font-size:8.5pt;border:1px solid #bfcfcf;border-radius:5px;padding:2px 3px;background:#fff;max-width:100%}
+.rp-add{margin:6px 0 0;border:1px dashed #1a5d5b;background:none;color:#1a5d5b;border-radius:8px;padding:4px 12px;font:inherit;cursor:pointer}
+@media print{.rp .scr{display:none!important}.rp .prt{display:inline!important}.rp .ed:empty::before{content:''}.rp .ed:hover{background:none}}
 .rp-hd{display:flex;align-items:center;gap:14px;border-bottom:2px solid #1a5d5b;padding-bottom:8px;margin-bottom:10px}
 .rp-hd img{height:58px}
 .rp-hd .t{flex:1}.rp-hd h1{font-size:17pt;margin:0;color:#1a5d5b}.rp-hd .s{font-size:10pt;color:#444}
@@ -399,7 +403,7 @@ const API=(window.SUP_CONFIG&&window.SUP_CONFIG.API_URL)||'';
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const SEED=(()=>{try{return JSON.parse(document.getElementById('seed').textContent)}catch(e){return {}}})();
 let S=(()=>{try{return JSON.parse(LS.get('ns-sup-cache')||'null')||JSON.parse(JSON.stringify(SEED))}catch(e){return JSON.parse(JSON.stringify(SEED))}})();
-function normalize(){S.recur=S.recur||{};['d','w','m'].forEach(k=>S.recur[k]=S.recur[k]||[]);S.tasks=S.tasks||[];S.weeks=S.weeks||{};S.actions=S.actions||[];S.staff=S.staff||[];
+function normalize(){S.dec=S.dec||{};S.recur=S.recur||{};['d','w','m'].forEach(k=>S.recur[k]=S.recur[k]||[]);S.tasks=S.tasks||[];S.weeks=S.weeks||{};S.actions=S.actions||[];S.staff=S.staff||[];
  S.actions.forEach(a=>{a.exec=Array.isArray(a.exec)?a.exec:(a.exec?String(a.exec).split(/\s*\+\s*/).filter(x=>x&&x!=='يُحدد'):[]);if(!a.kind)a.kind='من الاجتماع'})}
 normalize();
 
@@ -751,14 +755,16 @@ function rptRender(){const w0=RP.wk,w1=addD(w0,6),mt=addD(w0,7),a=iso(w0),b=iso(
   else{const n=dayDiff(ref,d);if(n>0){late=n+' يوم';lc='bad'}else late='لم يحن'}
   const st=done?'<span class="ok">منجزة</span>':x.s==='جارٍ'?'<span class="wip">جارية</span>':(d&&dayDiff(ref,d)>0?'<span class="bad">متأخرة</span>':'لم تبدأ');
   const lg=(x.log||[]).map(g=>`<div>• ${dd2(new Date(g.at)).slice(0,5)} – ${esc(g.by.split(' ')[0])}: ${esc(g.t)}</div>`).join('');
-  const nt=[x.note?`<div>📝 ${esc(x.note)}</div>`:'',lg].join('')||'<span style="color:#888">لا توجد ملاحظات</span>';
-  return `<tr><td class="c">${i+1}</td><td>${esc(SHORT(x.b))}</td><td><b>${esc(x.t)}</b>${x.d?`<div style="color:#555;font-size:8pt">${esc(x.d)}</div>`:''}</td><td>${esc((x.exec||[]).join('، ')||'—')}</td><td class="c">${d?dd2(d):'—'}</td><td class="c">${dt?dd2(dt):done?'منجزة':'—'}</td><td class="c ${lc}">${late}</td><td class="c">${st}</td><td><div class="lg">${nt}</div></td></tr>`};
+  const nt=`<div class="ed" contenteditable data-e="note" data-id="${esc(x.id)}" data-ph="اضغط لكتابة ملاحظة...">${esc(x.note||'')}</div>${lg}`;
+  const dI=(k,v)=>`<input class="scr" type="date" data-e="${k}" data-id="${esc(x.id)}" value="${v?iso(v):''}">`;
+  const sel=`<select class="scr" data-e="s" data-id="${esc(x.id)}">${[['لم يبدأ','لم تبدأ'],['جارٍ','جارية'],['تم','منجزة']].map(o=>`<option value="${o[0]}"${(x.s===o[0]||(o[0]==='لم يبدأ'&&x.s==='متأخر'))?' selected':''}>${o[1]}</option>`).join('')}</select>`;
+  return `<tr><td class="c">${i+1}</td><td>${esc(SHORT(x.b))}</td><td><b class="ed" contenteditable data-e="t" data-id="${esc(x.id)}">${esc(x.t)}</b>${x.d?`<div style="color:#555;font-size:8pt">${esc(x.d)}</div>`:''}</td><td>${esc((x.exec||[]).join('، ')||'—')}</td><td class="c"><span class="prt">${d?dd2(d):'—'}</span>${dI('due',d)}</td><td class="c"><span class="prt">${dt?dd2(dt):done?'منجزة':'—'}</span>${done?dI('done',dt):'<span class="scr">—</span>'}</td><td class="c ${lc}">${late}</td><td class="c"><span class="prt">${st}</span>${sel}</td><td><div class="lg">${nt}</div></td></tr>`};
  const D=L.filter(x=>x.s==='تم'),LT=L.filter(x=>x.s!=='تم'&&due(x)&&dayDiff(ref,due(x))>0),OP=L.filter(x=>x.s!=='تم'&&!LT.includes(x));
  const pct=L.length?Math.round(D.length/L.length*100):0;
  const NX=A.filter(x=>x.s!=='تم'&&x.date>=iso(mt)&&x.date<=iso(addD(mt,6)));
- const head='<thead><tr><th style="width:3%">#</th><th style="width:8%">البناية</th><th style="width:22%">المهمة</th><th style="width:11%">المنفّذ</th><th style="width:7%">الموعد</th><th style="width:7%">تاريخ الإنجاز</th><th style="width:6%">التأخير</th><th style="width:6%">الحالة</th><th>سير العمل والملاحظات</th></tr></thead>';
+ const head='<thead><tr><th style="width:3%">#</th><th style="width:8%">البناية</th><th style="width:22%">المهمة</th><th style="width:11%">المنفّذ</th><th style="width:9%">الموعد</th><th style="width:9%">تاريخ الإنجاز</th><th style="width:6%">التأخير</th><th style="width:9%">الحالة</th><th>سير العمل والملاحظات</th></tr></thead>';
  const nxRows=NX.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(SHORT(x.b))}</td><td><b>${esc(x.t)}</b></td><td>${esc((x.exec||[]).join('، ')||'—')}</td><td class="c">${dd2(pd(x.date))}${x.to&&x.to!==x.date?' – '+dd2(pd(x.to)):''}</td></tr>`).join('');
- document.getElementById('rpt').innerHTML=`<div class="rp-bar"><button id="rpX">✕ إغلاق</button><button id="rpPw">‹</button><b>أسبوع ${dd2(w0)}</b><button id="rpNw">›</button><span class="sp"></span><button id="rpTm">⏱ مؤقت</button><button class="g" id="rpPr">🖨 حفظ PDF</button></div>
+ document.getElementById('rpt').innerHTML=`<div class="rp-bar"><button id="rpX">✕ إغلاق</button><button id="rpPw">‹</button><b>أسبوع ${dd2(w0)}</b><button id="rpNw">›</button><span class="sp"></span><span style="font-size:12px;opacity:.85">✎ اضغط أي خانة للتعديل · يُحفظ تلقائياً</span><button id="rpTm">⏱ مؤقت</button><button class="g" id="rpPr">🖨 حفظ PDF</button></div>
  <div class="rp-page rp">
   <div class="rp-hd"><img src="icons/logo-full.png" alt="نسائم صلالة"><div class="t"><h1>اجتماع ${dd2(mt)}</h1><div class="s">تقرير متابعة مهام الإشراف العام – الأسبوع من ${dd2(w0)} إلى ${dd2(w1)}</div></div>
   <div class="m">شركة العالمية السعيدة المتحدة<br>نسائم صلالة للشقق المفروشة<br>تاريخ الإصدار: ${dd2(TODAY)}</div></div>
@@ -767,15 +773,31 @@ function rptRender(){const w0=RP.wk,w1=addD(w0,6),mt=addD(w0,7),a=iso(w0),b=iso(
   <table>${head}<tbody>${L.map(row).join('')||'<tr><td colspan="9" class="c">لا توجد مهام مسجلة لهذا الأسبوع</td></tr>'}</tbody></table>
   ${NX.length?`<h2>ثانياً: مهام الأسبوع القادم (${dd2(mt)} – ${dd2(addD(mt,6))})</h2><table><thead><tr><th style="width:3%">#</th><th style="width:12%">البناية</th><th>المهمة</th><th style="width:20%">المنفّذ</th><th style="width:16%">الموعد</th></tr></thead><tbody>${nxRows}</tbody></table>`:''}
   <h2>${NX.length?'ثالثاً':'ثانياً'}: القرارات والتوجيهات</h2>
-  <table><tbody>${[1,2,3,4].map(i=>`<tr><td class="c" style="width:3%">${i}</td><td style="height:22px"></td></tr>`).join('')}</tbody></table>
+  <table><tbody>${(()=>{S.dec=S.dec||{};const K=iso(mt),arr=S.dec[K]=S.dec[K]||[];while(arr.length<4)arr.push('');return arr.map((t,i)=>`<tr><td class="c" style="width:3%">${i+1}</td><td style="height:22px"><div class="ed" contenteditable data-e="dec" data-k="${i}" data-ph="اكتب قراراً أو توجيهاً...">${esc(t)}</div></td></tr>`).join('')})()}</tbody></table><button class="scr rp-add" id="rpAd">+ إضافة سطر</button>
   <div class="sig"><div>المشرف العام<br>عبدالسلام حامد</div><div>إعداد<br>علي البسيسي</div><div>اعتماد المدير العام<br>وضاح عبدالرقيب</div></div>
   <div class="ft"><span>نسائم صلالة · الإشراف العام</span><span>التأخير يُحسب بالأيام من موعد المهمة حتى تاريخ إنجازها، أو حتى ${dd2(ref)} للمهام غير المنجزة</span></div>
  </div>`;
  const r=document.getElementById('rpt');
- r.querySelector('#rpX').onclick=rptClose;r.querySelector('#rpTm').onclick=mtOpen;
+ r.querySelector('#rpX').onclick=rptClose;
+ r.querySelector('#rpAd').onclick=()=>{S.dec[iso(mt)].push('');mark();rptRender()};
+ if(!r._ed){r._ed=1;rptEdit(r)}
+ r.querySelector('#rpTm').onclick=mtOpen;
  r.querySelector('#rpPw').onclick=()=>{RP.wk=addD(RP.wk,-7);rptRender()};r.querySelector('#rpNw').onclick=()=>{RP.wk=addD(RP.wk,7);rptRender()};
  r.querySelector('#rpPr').onclick=()=>{const t0=document.title;document.title='اجتماع '+dd2(mt).replace(/\//g,'-');window.print();setTimeout(()=>document.title=t0,1500)};
 }
+
+function rptEdit(r){const act=id=>S.actions.find(a=>a.id===id);
+ r.addEventListener('paste',e=>{if(e.target.closest&&e.target.closest('.ed')){e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))}});
+ r.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.e==='t'){e.preventDefault();e.target.blur()}});
+ r.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.e;if(!k||t.tagName==='SELECT'||t.type==='date')return;const v=t.innerText.replace(/ /g,' ').trim();
+  if(k==='dec'){S.dec[iso(addD(RP.wk,7))][+t.dataset.k]=v;mark();return}
+  const a=act(t.dataset.id);if(!a)return;if(k==='t')a.t=v;else if(k==='note')a.note=v;mark()});
+ r.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.e;if(!k||!(t.tagName==='SELECT'||t.type==='date'))return;const a=act(t.dataset.id);if(!a)return;
+  if(k==='s'){a.s=t.value;if(t.value==='تم'){if(!a.doneAt)a.doneAt=Date.now()}else delete a.doneAt}
+  else if(k==='due'){if(!t.value)return;if(a.to)a.to=t.value;else a.date=t.value}
+  else if(k==='done'){if(!t.value)return;a.doneAt=pd(t.value).getTime()}
+  mark();const y=r.scrollTop;rptRender();r.scrollTop=y;toast('تم التعديل ✓')})}
+
 
 /* ===== مؤقت الاجتماع (45 دقيقة افتراضياً) ===== */
 const MT={k:'ns-sup-mtimer',t:null};
