@@ -14,6 +14,7 @@ header a{font-size:13px;color:var(--ink);border:1px solid var(--line);border-rad
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;margin:12px 16px;padding:14px}
 .card h2{margin:0 0 8px;font-size:15px}
 .mut{color:var(--mut);font-size:13px}
+input[type=text],select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px;background:#fff;max-width:130px}
 textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:15px;direction:ltr;text-align:left}
 button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:var(--teal-d);color:#fff;font-size:15px}
 button.g{background:#fff;color:var(--teal-d);border:1px solid var(--teal-d)}
@@ -39,131 +40,188 @@ td.wn{background:var(--warnl);color:var(--warn);font-weight:700}
 <header><h1>فحص فواتير الماء (ONEIC)</h1><a href="home.html">الرئيسية</a></header>
 
 <div class="card">
-  <h2>١) الفروع والحسابات</h2>
-  <div class="mut">استورد ملفات الفروع (قالب Excel، تقدر تختار عدة ملفات مرة وحدة). أو الصق أرقام حسابات يدوياً.</div>
-  <div class="row"><button id="imp">استيراد ملفات الفروع</button><button class="g" id="clr">مسح</button></div>
-  <div id="brs" style="margin-top:10px"></div>
-  <textarea id="accs" placeholder="أو الصق أرقام الحسابات هنا، كل رقم في سطر" style="margin-top:10px;min-height:70px"></textarea>
-  <div class="mut" id="cnt" style="margin-top:6px"></div>
+  <h2>١) اختر الفرع</h2>
+  <select id="br" style="max-width:none;width:100%;font-size:16px;padding:10px"></select>
+  <div class="mut" id="brinfo" style="margin-top:6px"></div>
+  <div class="row"><button class="g" id="imp">استيراد قوالب الفروع (مرة وحدة)</button></div>
+  <div class="mut" id="im"></div>
 </div>
 
 <div class="card">
-  <h2>٢) التشغيل</h2>
-  <div class="mut">يفتح ONEIC ويكتب كل حساب في خانة الرقم، ثم يقرأ: السجل (آخر دفع) وإجمالي المستحق، ويفتح أحدث فاتورة. للقراءة فقط ولا يدفع شيئاً. الأفضل تشغّل فرعاً واحداً في كل مرة.</div>
-  <div class="note" id="needSvc" style="display:none">فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول قبل البدء (نفس خطوات شحن الكهرباء).</div>
+  <h2>٢) حالة كل حساب</h2>
+  <div class="mut">اختر نوع الإيجار ومسؤولية السداد لكل شقة، واكتب ملاحظة إن وجدت. تُحفظ تلقائياً وتنزل في ملف Excel.</div>
+  <div class="tw"><table id="st"></table></div>
+</div>
+
+<div class="card">
+  <h2>٣) فحص ONEIC</h2>
+  <div class="mut">يكتب كل حساب في ONEIC ويقرأ: المستحق الكلي وتاريخ آخر دفع، ثم يفتح أحدث فاتورة (قراءة فقط، لا يدفع).</div>
+  <div class="note" id="needSvc" style="display:none">فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول قبل البدء.</div>
   <div class="row"><button id="go">ابدأ الفحص</button><button class="r" id="stop" style="display:none">إيقاف</button></div>
   <div class="bar"><i id="pb"></i></div>
   <div class="mut" id="ps"></div>
 </div>
 
 <div class="card">
-  <h2>٣) النتائج والتصدير</h2>
-  <div class="tw"><table id="tb"><tr><th>م</th><th>الفرع</th><th>الشقة</th><th>الحساب</th><th>المستحق (ر.ع)</th><th>آخر دفع</th><th>مبلغه</th><th>الفاتورة</th><th>ملاحظة</th></tr></table></div>
-  <div class="leg"><span><i style="background:var(--okl)"></i>تم</span><span><i style="background:var(--warnl)"></i>ناقص</span><span><i style="background:var(--badl)"></i>تعذّر</span></div>
-  <div class="row"><button id="xl" disabled>تصدير Excel (ملف لكل فرع)</button><button class="g" id="csv" disabled>تصدير CSV</button></div>
+  <h2>٤) ربط ملفات الفواتير (PDF)</h2>
+  <div class="mut">الفواتير اللي حفظها ONEIC في «الملفات». اختر كل الملفات مرة وحدة، ومنها تُقرأ: رقم الفاتورة، تاريخها، القراءة السابقة والحالية، والفاتورة الحالية.</div>
+  <div class="row"><button class="g" id="pdf">اختيار ملفات الفواتير</button></div>
+  <div class="mut" id="pm" style="margin-top:8px"></div>
+</div>
+
+<div class="card">
+  <h2>٥) النتائج والتصدير</h2>
+  <div class="tw"><table id="tb"></table></div>
+  <div class="leg"><span><i style="background:var(--okl)"></i>مطابق</span><span><i style="background:var(--warnl)"></i>ناقص</span><span><i style="background:var(--badl)"></i>فيه مشكلة</span></div>
+  <div class="row"><button id="xl">تصدير Excel للفرع</button></div>
   <div class="mut" id="xm" style="margin-top:8px"></div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const A=window.Android;
 const LEASE=['شهري','يومي','شركة','شاغر','غير منطبق'];
 const RESP=['العميل','الشركة'];
-let BR=[],RES={},POLL=null,LASTSCAN=[];
-const val=c=>{const v=c&&c.value;if(v&&typeof v==='object'){if('result' in v)return v.result;if(v.richText)return v.richText.map(x=>x.text).join('');if(v instanceof Date)return v}return v===undefined?null:v};
+const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+if(A&&A.autoReady&&!A.autoReady())$('needSvc').style.display='block';
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-$('accs').value=lsGet('w_accs')||'';
-if(A&&A.autoReady&&!A.autoReady())$('needSvc').style.display='block';
 
-function manual(){const s=new Set();return($('accs').value.match(/\d{6,12}/g)||[]).filter(x=>!s.has(x)&&s.add(x))}
-function selected(){const s=new Set(),out=[];BR.filter(b=>b.on).forEach(b=>b.rows.forEach(r=>{if(!s.has(r.acct)){s.add(r.acct);out.push(r.acct)}}));manual().forEach(a=>{if(!s.has(a)){s.add(a);out.push(a)}});return out}
-function upd(){lsSet('w_accs',$('accs').value);const n=selected().length;$('cnt').textContent=n?('سيتم فحص '+n+' حساب'):'';$('go').disabled=!n;renderBr()}
-$('accs').oninput=upd;
-$('clr').onclick=()=>{$('accs').value='';BR=[];RES={};upd();render()};
+let B=null,S={st:{},res:{},inv:{}},POLL=null,SCAN=[];
+const key=r=>String(r.apt)+'|'+r.acct;
+function load(){S={st:{},res:{},inv:{}};try{S=Object.assign(S,JSON.parse(lsGet('w3_'+B.name)||'{}'))}catch(e){}}
+function persist(){lsSet('w3_'+B.name,JSON.stringify(S))}
+function uniq(){const s=new Set();return B.rows.map(r=>r.acct).filter(a=>!s.has(a)&&s.add(a))}
 
-function renderBr(){const d=$('brs');d.innerHTML='';
- BR.forEach((b,i)=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px';
-  const c=document.createElement('input');c.type='checkbox';c.checked=b.on;c.onchange=()=>{b.on=c.checked;upd()};
-  const t=document.createElement('span');const u=new Set(b.rows.map(r=>r.acct)).size;t.textContent=b.name+' — '+b.rows.length+' صف / '+u+' حساب'+(u<b.rows.length?' (فيه حسابات مكررة)':'');
-  l.append(c,t);d.append(l)})}
-
+let BRANCHES=[];try{BRANCHES=JSON.parse(lsGet('w3_tpl')||'[]')}catch(e){}
+function fillBr(){$('br').innerHTML='';BRANCHES.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name+' ('+b.rows.length+')';$('br').append(o)});
+ if(!BRANCHES.length){const o=document.createElement('option');o.textContent='— استورد قوالب الفروع أولاً —';$('br').append(o)}
+ $('br').value=lsGet('w3_last')||0;if(!$('br').value)$('br').value=0}
+fillBr();
+const val=c=>{const v=c&&c.value;if(v&&typeof v==='object'){if('result' in v)return v.result;if(v.richText)return v.richText.map(x=>x.text).join('');if(v instanceof Date){const p=n=>String(n).padStart(2,'0');return p(v.getDate())+'/'+p(v.getMonth()+1)+'/'+v.getFullYear()}}return v===undefined?null:v};
 $('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx';i.multiple=true;
- i.onchange=async()=>{const fs=[...i.files];if(!fs.length)return;
-  try{for(const f of fs){const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
-    wb.worksheets.forEach(ws=>{const title=String(val(ws.getCell('A1'))||f.name),sub=String(val(ws.getCell('A2'))||'');
-     const rows=[];ws.eachRow((r,n)=>{if(n<4)return;const acct=val(r.getCell(5));if(acct==null||!/^\d{6,12}$/.test(String(acct).trim()))return;
-      const g=k=>val(r.getCell(k));
-      rows.push({no:g(1),apt:g(2),type:g(3),resp:g(4),acct:String(acct).trim(),invDate:g(6),month:g(7),meter:g(8),prev:g(9),cur:g(10),bill:g(12),due:g(13),last:g(14)})});
-     if(!rows.length)return;
-     const m=/فرع\s+(.+?)\s+-/.exec(title);const name=m?m[1]:f.name;
-     BR=BR.filter(b=>b.name!==name);BR.push({name,title,sub,rows,on:true})})}
-   $('ps').textContent='تم استيراد '+BR.length+' فرع'}catch(e){$('ps').textContent='تعذّر قراءة الملف: '+e.message}
-  upd()};i.click()};
+ i.onchange=async()=>{const fs=[...i.files];if(!fs.length)return;if(!window.ExcelJS){$('im').textContent='تعذّر تحميل مكتبة Excel، تأكد من الإنترنت';return}
+  try{let add=0;for(const f of fs){const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
+    wb.worksheets.forEach(ws=>{const title=String(val(ws.getCell('A1'))||'');if(!/فواتير الماء/.test(title))return;
+     const rows=[];ws.eachRow((r,n)=>{if(n<4)return;const a=val(r.getCell(5));if(a==null||!/^\d{6,12}$/.test(String(a).trim()))return;const g=k=>val(r.getCell(k));
+      rows.push({no:g(1),apt:g(2),type:g(3),resp:g(4),acct:String(a).trim(),meter:g(8),prev:g(9),month:g(7)})});
+     if(!rows.length)return;const m=/فرع\s+(.+?)\s+-/.exec(title);const name=m?m[1]:title;
+     BRANCHES=BRANCHES.filter(b=>b.name!==name);BRANCHES.push({name,title,sub:String(val(ws.getCell('A2'))||''),rows});add++})}
+   lsSet('w3_tpl',JSON.stringify(BRANCHES));fillBr();pick();$('im').textContent='تم استيراد '+add+' فرع، وصارت محفوظة في التطبيق'}
+  catch(e){$('im').textContent='تعذّر قراءة الملف: '+e.message}};i.click()};
+$('br').onchange=()=>{lsSet('w3_last',$('br').value);pick()};
+function pick(){B=BRANCHES[+$('br').value]||BRANCHES[0];if(!B){$('brinfo').textContent='لا توجد قوالب بعد';$('st').innerHTML='';$('tb').innerHTML='';return}load();
+ const u=uniq().length;$('brinfo').textContent=B.rows.length+' صف / '+u+' حساب'+(u<B.rows.length?' — فيه حسابات مكررة بين الشقق':'');
+ $('pb').style.width='0';$('ps').textContent='';renderSt();render()}
 
-$('go').onclick=()=>{const l=selected();if(!l.length)return;RES={};render();
- if(!A||!A.startWater){$('ps').textContent='هذه الصفحة تعمل داخل تطبيق سداد على أندرويد فقط';return}
- LASTSCAN=l;A.startWater(l.join(','));$('go').disabled=true;$('stop').style.display='';
+function sel(opts,v,cb){const s=document.createElement('select');const e=document.createElement('option');e.value='';e.textContent='—';s.append(e);
+ opts.forEach(x=>{const o=document.createElement('option');o.value=o.textContent=x;s.append(o)});s.value=v||'';s.onchange=()=>cb(s.value);return s}
+function renderSt(){const t=$('st');t.innerHTML='';const h=t.insertRow();['الشقة','الحساب','نوع الإيجار','مسؤولية السداد','ملاحظة'].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
+ B.rows.forEach(r=>{const k=key(r),x=S.st[k]||(S.st[k]={type:r.type||'',resp:r.resp||'',note:''});const tr=t.insertRow();
+  tr.insertCell().textContent=r.apt;const c=tr.insertCell();c.textContent=r.acct;c.className='n';
+  tr.insertCell().append(sel(LEASE,x.type,v=>{x.type=v;persist()}));
+  tr.insertCell().append(sel(RESP,x.resp,v=>{x.resp=v;persist()}));
+  const i=document.createElement('input');i.type='text';i.value=x.note||'';i.oninput=()=>{x.note=i.value;persist()};tr.insertCell().append(i)})}
+
+/* ===== فحص ONEIC ===== */
+$('go').onclick=()=>{if(!A||!A.startWater){$('ps').textContent='هذه الصفحة تعمل داخل تطبيق سداد على أندرويد فقط';return}
+ SCAN=uniq();S.res={};persist();render();A.startWater(SCAN.join(','));$('go').disabled=true;$('stop').style.display='';
  clearInterval(POLL);POLL=setInterval(tick,1200)};
-$('stop').onclick=()=>{A.stopWater()};
+$('stop').onclick=()=>A.stopWater();
 function tick(){let s;try{s=JSON.parse(A.waterState())}catch(e){return}
- s.rows.forEach(r=>{RES[r[0]]={status:r[1],due:r[2],date:r[3],amt:r[4],inv:r[5],note:r[6]}});render();
- const t=LASTSCAN.length||s.total,n=s.rows.length;
- $('pb').style.width=Math.min(100,Math.round(n/t*100))+'%';
+ s.rows.forEach(r=>{S.res[r[0]]={status:r[1],due:r[2],date:r[3],amt:r[4],inv:r[5],note:r[6]}});persist();render();
+ const t=SCAN.length,n=s.rows.length;$('pb').style.width=Math.min(100,Math.round(n/t*100))+'%';
  $('ps').textContent=s.running?('جاري الفحص: '+n+' من '+t+' — لا تلمس الجوال'):('انتهى: '+n+' من '+t);
- if(!s.running){clearInterval(POLL);$('stop').style.display='none';upd();$('xl').disabled=$('csv').disabled=!n}}
+ if(!s.running){clearInterval(POLL);$('stop').style.display='none';$('go').disabled=false}}
 
-function cls(st){return st==='تم'?'ok':st==='ناقص'?'wn':'bad'}
-function allRows(){const out=[];BR.filter(b=>b.on).forEach(b=>b.rows.forEach(r=>out.push({br:b.name,apt:r.apt,acct:r.acct})));
- const seen=new Set(out.map(x=>x.acct));manual().forEach(a=>{if(!seen.has(a))out.push({br:'—',apt:'',acct:a})});return out}
-function render(){const tb=$('tb');while(tb.rows.length>1)tb.deleteRow(1);let n=0;
- allRows().forEach(x=>{const r=RES[x.acct];if(!r)return;const tr=tb.insertRow();
-  [++n,x.br,x.apt,x.acct,r.due,r.date,r.amt,r.inv,r.note].forEach((v,k)=>{const td=tr.insertCell();td.textContent=v==null?'':v;if(k>=3&&k<=6)td.className='n';if(k==4)td.className+=' '+cls(r.status)})})}
+/* ===== قراءة الفواتير PDF ===== */
+const MON={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+function dmy(s){const m=/(\d{2})-([A-Z]{3})-(\d{2,4})/.exec(s||'');if(!m)return '';const y=m[3].length==2?'20'+m[3]:m[3];return m[1]+'/'+String(MON[m[2]]).padStart(2,'0')+'/'+y}
+const r3=x=>Math.round(x*1000);
+function parseInvoice(t,fname){
+ const o={file:fname,warn:[]};
+ const bar=/OWWP(\d{8})(\d+)/.exec(t);if(bar){o.acct=bar[1];o.total=parseInt(bar[2],10)/1000}
+ const rd=/(\d{2}-[A-Z]{3}-\d{2,4})\s+(\d+)\s+(\d{2}-[A-Z]{3}-\d{2,4})\s+(\d+)\s+([A-Z0-9]+)\s*\//.exec(t);
+ if(rd){o.curDate=dmy(rd[1]);o.cur=+rd[2];o.prevDate=dmy(rd[3]);o.prev=+rd[4];o.meter=rd[5]}
+ const cn=/(\d+)\s+(\d+)\s+([A-Z]{4,})\s+\d{2}-[A-Z]{3}-\d{4}/.exec(t);if(cn){o.cons=+cn[1];o.days=+cn[2]}
+ const mo=/(\d{2})\/(\d{4})\s+\d+\s+(\d{2}-[A-Z]{3}-\d{2})/.exec(t);if(mo){o.mm=+mo[1];o.yy=+mo[2];o.invDate=dmy(mo[3])}
+ const ino=/\b(\d{11,13})\b/.exec(t.replace(/OWWP\d+/,''));if(ino)o.invNo=ino[1];
+ const du=/(\d+\.\d{3})\s+(\d{2}-[A-Z]{3}-\d{2})\s+(\d+\.\d{3})/.exec(t);if(du){o.current=+du[1];o.due=dmy(du[2])}
+ const to=/(\d+\.\d{3})\s+OWWP/.exec(t);if(to)o.out=+to[1];
+ const miss=['acct','total','meter','cur','prev','current','out','invDate'].filter(k=>o[k]===undefined);
+ if(miss.length){o.fail='تعذّرت قراءة: '+miss.join('، ');return o}
+ if(o.cons!==undefined&&o.prev+o.cons!==o.cur)o.warn.push('القراءة السابقة + الاستهلاك ≠ الحالية');
+ if(r3(o.current+o.out)!==r3(o.total))o.warn.push('الحالي + المتأخر ≠ الإجمالي');
+ return o}
+async function readPdf(f){const d=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+ const c=await(await d.getPage(1)).getTextContent();return c.items.map(i=>i.str).filter(s=>s.trim()).join(' ')}
+$('pdf').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.multiple=true;
+ i.onchange=async()=>{const fs=[...i.files];if(!fs.length)return;if(!window.pdfjsLib){$('pm').textContent='تعذّر تحميل قارئ PDF، تأكد من الإنترنت';return}
+  const mine=new Set(uniq());let ok=0,other=0,bad=[];
+  for(let k=0;k<fs.length;k++){$('pm').textContent='قراءة '+(k+1)+' من '+fs.length+' ...';
+   try{const o=parseInvoice(await readPdf(fs[k]),fs[k].name);
+    if(o.fail){bad.push(fs[k].name+' ('+o.fail+')');continue}
+    if(!mine.has(o.acct)){other++;continue}
+    const old=S.inv[o.acct],kk=o.yy*100+o.mm;
+    if(!old||kk>old.yy*100+old.mm||(kk==old.yy*100+old.mm&&o.invDate>old.invDate)){S.inv[o.acct]=o}
+    ok++}catch(e){bad.push(fs[k].name+' (ملف غير مقروء)')}}
+  persist();render();
+  $('pm').textContent='تم ربط '+ok+' فاتورة'+(other?'، و'+other+' لفروع أخرى (تجاهلتها)':'')+(bad.length?'. لم تُقرأ: '+bad.join('، '):'')};i.click()};
 
+/* ===== النتائج ===== */
+function judge(r){const s=S.res[r.acct],v=S.inv[r.acct],p=[];
+ if(!s&&!v)return{c:'wn',p:['لم يُفحص بعد']};
+ if(!s)p.push('لم يُقرأ من ONEIC');else{if(s.status!=='تم'&&s.status!=='ناقص')p.push('تعذّر فحص ONEIC');if(s.note)p.push(s.note)}
+ if(!v)p.push('لا توجد فاتورة PDF');
+ if(v){v.warn.forEach(w=>p.push(w));
+  if(norm(v.meter)!==norm(r.meter)&&!norm(r.meter).includes(norm(v.meter)))p.push('عداد الفاتورة '+v.meter+' ≠ القالب '+r.meter);
+  if(r.prev!=null&&r.prev!==''&&+r.prev!==v.prev)p.push('القراءة السابقة في القالب '+r.prev+' ≠ الفاتورة '+v.prev);
+  if(s&&s.due!==''&&r3(+s.due)!==r3(v.total))p.push('مستحق ONEIC '+s.due+' ≠ إجمالي الفاتورة '+v.total.toFixed(3))}
+ const hard=p.some(x=>/≠|تعذّر/.test(x));
+ return{c:hard?'bad':(s&&v?'ok':'wn'),p}}
+const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function render(){const t=$('tb');t.innerHTML='';const h=t.insertRow();
+ ['الشقة','الحساب','مستحق ONEIC','آخر دفع','رقم الفاتورة','تاريخ الفاتورة','سابقة','حالية','الفاتورة الحالية','المشكلة'].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
+ B.rows.forEach(r=>{const s=S.res[r.acct]||{},v=S.inv[r.acct],j=judge(r),tr=t.insertRow();
+  [r.apt,r.acct,s.due,s.date,v&&v.invNo,v&&v.invDate,v?v.prev:r.prev,v&&v.cur,v&&v.current.toFixed(3),j.p.join(' | ')].forEach((x,k)=>{const td=tr.insertCell();td.textContent=x==null?'':x;if(k==2)td.className='n '+j.c;else if(k>0&&k<9)td.className='n';if(k==9)td.className='pr'})})}
+
+/* ===== التصدير ===== */
 function b64(buf){let s='',u=new Uint8Array(buf);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
-function save(name,buf,mime){if(A&&A.saveFile){const r=A.saveFile(name,b64(buf),mime);$('xm').textContent=r.startsWith('ok')?'تم الحفظ في '+r.slice(3):'تعذّر الحفظ: '+r}
+function save(name,buf,mime){if(A&&A.saveFile){const r=A.saveFile(name,b64(buf),mime);$('xm').textContent=r.startsWith('ok')?'تم الحفظ في '+r.slice(3)+' ← '+name:'تعذّر الحفظ: '+r}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:mime}));a.download=name;a.click()}}
-const stamp=()=>new Date().toISOString().slice(0,10);
-$('csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';let n=0;
- const t='\ufeff'+[['م','الفرع','الشقة','الحساب','المستحق','آخر دفع','مبلغ آخر دفع','الفاتورة','الحالة','ملاحظة']].concat(allRows().filter(x=>RES[x.acct]).map(x=>{const r=RES[x.acct];return[++n,x.br,x.apt,x.acct,r.due,r.date,r.amt,r.inv,r.status,r.note]})).map(a=>a.map(q).join(',')).join('\r\n');
- save('فحص-الماء-'+stamp()+'.csv',new TextEncoder().encode(t),'text/csv')};
-
 const BD=()=>{const s={style:'thin',color:{argb:'FFBFC5CF'}};return{top:s,bottom:s,left:s,right:s}};
 const FILL=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
-const COL={'تم':'FFD9F0DF','ناقص':'FFFFF3CD'};
-async function branchBook(b){
+const CL={ok:'FFD9F0DF',wn:'FFFFF3CD',bad:'FFFDE0E0'};
+$('xl').onclick=async()=>{try{
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('الماء',{views:[{rightToLeft:true,state:'frozen',ySplit:3}]});
- const H=['م','الشقة / المرفق','نوع الإيجار','مسؤولية السداد','رقم الحساب','تاريخ الفاتورة','شهر الفاتورة','رقم العداد','القراءة السابقة','القراءة الحالية','المستهلك (جالون)','الفاتورة الحالية (ر.ع)','إجمالي المستحق (ر.ع)','تاريخ آخر دفع','ملاحظة','ملاحظة الفحص'];
- ws.addRow([b.title]);ws.mergeCells(1,1,1,H.length);ws.getRow(1).font={bold:true,size:14};ws.getRow(1).alignment={horizontal:'center'};
- ws.addRow([b.sub||'شركة العالمية السعيدة المتحدة | العملة: ريال عماني']);ws.mergeCells(2,1,2,H.length);ws.getRow(2).alignment={horizontal:'center'};
+ const H=['م','الشقة / المرفق','نوع الإيجار','مسؤولية السداد','رقم الحساب','تاريخ الفاتورة','شهر الفاتورة','رقم العداد','القراءة السابقة','القراءة الحالية','المستهلك (جالون)','الفاتورة الحالية (ر.ع)','إجمالي المستحق (ر.ع)','تاريخ آخر دفع','رقم الفاتورة','ملاحظة','ملاحظة الفحص'];
+ ws.addRow([B.title]);ws.mergeCells(1,1,1,H.length);ws.getRow(1).font={bold:true,size:14};ws.getRow(1).alignment={horizontal:'center'};
+ ws.addRow([B.sub||'شركة العالمية السعيدة المتحدة | العملة: ريال عماني']);ws.mergeCells(2,1,2,H.length);ws.getRow(2).alignment={horizontal:'center'};
  const hr=ws.addRow(H);hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=FILL('FF1F3A5F');c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border=BD()});hr.height=32;
- [5,16,14,16,14,14,13,17,13,13,13,15,16,14,26,30].forEach((w,i)=>ws.getColumn(i+1).width=w);
+ [5,16,14,16,14,14,13,17,13,13,13,15,16,14,16,26,34].forEach((w,i)=>ws.getColumn(i+1).width=w);
  const first={};
- b.rows.forEach((r,i)=>{const n=4+i,s=RES[r.acct];let sys='';
-  if(first[r.acct]!==undefined)sys='حساب مكرر مع الصف '+first[r.acct];else first[r.acct]=r.no;
-  if(s&&s.note)sys+=(sys?'؛ ':'')+s.note;
-  if(s&&s.inv)sys+=(sys?'؛ ':'')+'الفاتورة: '+s.inv;
-  const row=ws.addRow([r.no,r.apt,r.type||null,r.resp||null,Number(r.acct),r.invDate,r.month,r.meter,r.prev,r.cur,{formula:'IF(COUNT(I'+n+':J'+n+')<2,"",J'+n+'-I'+n+')'},r.bill,s&&s.due!==''?Number(s.due):null,s?(s.date||''):(r.last||''),null,sys]);
+ B.rows.forEach((r,i)=>{const n=4+i,s=S.res[r.acct],v=S.inv[r.acct],x=S.st[key(r)]||{},j=judge(r);
+  let sys=j.p.filter(p=>p!=='لم يُفحص بعد').slice();
+  if(first[r.acct]!==undefined)sys.unshift('حساب مكرر مع الصف '+first[r.acct]);else first[r.acct]=r.no;
+  const mon=v?MN[v.mm-1]+' '+v.yy:(r.month||'');
+  const row=ws.addRow([r.no,r.apt,x.type||null,x.resp||null,Number(r.acct),v?v.invDate:null,mon,v?v.meter:r.meter,v?v.prev:(r.prev===''?null:r.prev),v?v.cur:null,
+   {formula:'IF(COUNT(I'+n+':J'+n+')<2,"",J'+n+'-I'+n+')'},v?v.current:null,s&&s.due!==''?Number(s.due):null,s?(s.date||''):'',v?v.invNo:null,x.note||null,sys.join('؛ ')]);
   row.eachCell({includeEmpty:true},c=>{c.border=BD();c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
-  row.getCell(12).numFmt='0.000';row.getCell(13).numFmt='0.000';
-  if(s)row.getCell(13).fill=FILL(COL[s.status]||'FFFDE0E0');
+  row.getCell(12).numFmt='0.000';row.getCell(13).numFmt='0.000';row.getCell(15).numFmt='@';
+  if(s||v)row.getCell(13).fill=FILL(CL[j.c]);
   row.getCell(3).dataValidation={type:'list',allowBlank:true,formulae:['"'+LEASE.join(',')+'"']};
-  row.getCell(4).dataValidation={type:'list',allowBlank:true,formulae:['"'+RESP.join(',')+'"']};
- });
- const e=3+b.rows.length,tr=ws.addRow(['','الإجمالي (عدد '+b.rows.length+')']);
+  row.getCell(4).dataValidation={type:'list',allowBlank:true,formulae:['"'+RESP.join(',')+'"']}});
+ const e=3+B.rows.length,tr=ws.addRow(['','الإجمالي (عدد '+B.rows.length+')']);
  [11,12,13].forEach(c=>{const L=String.fromCharCode(64+c);tr.getCell(c).value={formula:'SUM('+L+'4:'+L+e+')'};tr.getCell(c).numFmt=c==11?'#,##0':'0.000'});
  tr.eachCell({includeEmpty:true},c=>{c.font={bold:true};c.border=BD();c.alignment={horizontal:'center'}});
  ws.addRow([]);const lg=ws.addRow(['','دليل الألوان (خانة إجمالي المستحق):']);lg.getCell(2).font={bold:true};
- [['تم (قُرئ من ONEIC)','FFD9F0DF'],['ناقص','FFFFF3CD'],['تعذّر الفحص','FFFDE0E0']].forEach(([t,c])=>{const r=ws.addRow(['',t]);r.getCell(3).fill=FILL(c)});
- return wb.xlsx.writeBuffer()}
-$('xl').onclick=async()=>{try{
- const bs=BR.filter(b=>b.on&&b.rows.some(r=>RES[r.acct]));
- if(!bs.length){$('xm').textContent='لا توجد نتائج لفرع مستورد (استورد ملف الفرع قبل الفحص)';return}
- for(const b of bs)save('فواتير الماء - '+b.name+' - '+stamp()+'.xlsx',await branchBook(b),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
- $('xm').textContent='تم تصدير '+bs.length+' ملف'
+ [['مطابق (ONEIC + الفاتورة)','ok'],['ناقص (ينقص فحص أو فاتورة)','wn'],['فيه مشكلة (انظر ملاحظة الفحص)','bad']].forEach(([t,c])=>{const r=ws.addRow(['',t]);r.getCell(3).fill=FILL(CL[c])});
+ save('فواتير الماء - '+B.name+' - '+new Date().toISOString().slice(0,10)+'.xlsx',await wb.xlsx.writeBuffer(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }catch(e){$('xm').textContent='تعذّر التصدير: '+e.message}};
-upd();
+pick();
 </script>
 </body>
 </html>

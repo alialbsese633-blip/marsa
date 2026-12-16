@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -345,8 +346,19 @@ public class OneicService extends AccessibilityService {
         int n = waterAcc == null ? 0 : waterAcc.size();
         waterAcc = null;
         log("فحص الماء: انتهى (" + n + " حساب)");
-        Toast.makeText(this, "سداد: انتهى فحص الماء ✓ ارجع لتطبيق سداد للتصدير", Toast.LENGTH_LONG).show();
-        performGlobalAction(GLOBAL_ACTION_BACK);
+        Toast.makeText(this, "سداد: انتهى فحص الماء ✓", Toast.LENGTH_LONG).show();
+        try {
+            Intent i = new Intent(this, MainActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(i);
+        } catch (Exception e) { log("تعذّر الرجوع لسداد: " + e); }
+    }
+
+    void launchOneic() {
+        try {
+            Intent i = getPackageManager().getLaunchIntentForPackage("com.oneic.om");
+            if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); log("أعدت فتح ONEIC"); }
+        } catch (Exception e) { log("تعذّر فتح ONEIC: " + e); }
     }
 
     void wBack() { performGlobalAction(GLOBAL_ACTION_BACK); acted(); }
@@ -360,7 +372,12 @@ public class OneicService extends AccessibilityService {
 
         // الفاتورة قد تفتح خارج ONEIC: ننتظر ثم نرجع
         if (!inOneic) {
-            if (wSt == W_IWAIT && now - wStateSince > 5000) { wBack(); wSet(W_IBACK); }
+            if (wSt == W_IWAIT && now - wStateSince > 4000) { wSt = W_IBACK; wStateSince = now; wTries = 0; wBack(); return; }
+            if (wSt == W_IBACK && now - lastAction > 2500) {
+                wTries++;
+                if (wTries > 3) { launchOneic(); wTries = 0; } else wBack();
+                acted();
+            }
             return;
         }
         if (now - lastAction < 900) return;
