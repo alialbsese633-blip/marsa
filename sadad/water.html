@@ -43,7 +43,7 @@ td.wn{background:var(--warnl);color:var(--warn);font-weight:700}
   <h2>١) اختر الفرع</h2>
   <select id="br" style="max-width:none;width:100%;font-size:16px;padding:10px"></select>
   <div class="mut" id="brinfo" style="margin-top:6px"></div>
-  <div class="row"><button class="g" id="imp">استيراد قوالب الفروع (مرة وحدة)</button></div>
+  <div class="row"><button class="g" id="imp">تحديث القوالب من ملفات (اختياري)</button></div>
   <div class="mut" id="im"></div>
 </div>
 
@@ -77,6 +77,8 @@ td.wn{background:var(--warnl);color:var(--warn);font-weight:700}
   <div class="mut" id="xm" style="margin-top:8px"></div>
 </div>
 
+<script src="gate.js"></script>
+<script src="branches.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
@@ -96,7 +98,7 @@ function load(){S={st:{},res:{},inv:{}};try{S=Object.assign(S,JSON.parse(lsGet('
 function persist(){lsSet('w3_'+B.name,JSON.stringify(S))}
 function uniq(){const s=new Set();return B.rows.map(r=>r.acct).filter(a=>!s.has(a)&&s.add(a))}
 
-let BRANCHES=[];try{BRANCHES=JSON.parse(lsGet('w3_tpl')||'[]')}catch(e){}
+try{const t=JSON.parse(lsGet('w3_tpl')||'[]');if(t.length)BRANCHES=t}catch(e){}
 function fillBr(){$('br').innerHTML='';BRANCHES.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name+' ('+b.rows.length+')';$('br').append(o)});
  if(!BRANCHES.length){const o=document.createElement('option');o.textContent='— استورد قوالب الفروع أولاً —';$('br').append(o)}
  $('br').value=lsGet('w3_last')||0;if(!$('br').value)$('br').value=0}
