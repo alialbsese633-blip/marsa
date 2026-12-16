@@ -60,7 +60,22 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (chooser != null) chooser.onReceiveValue(null);
                 chooser = cb;
-                try { startActivityForResult(p.createIntent(), REQ_FILE); }
+                try {
+                    Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    it.addCategory(Intent.CATEGORY_OPENABLE);
+                    it.setType("*/*");
+                    String[] acc = p.getAcceptTypes();
+                    java.util.ArrayList<String> mt = new java.util.ArrayList<>();
+                    if (acc != null) for (String t : acc) {
+                        if (t == null || t.isEmpty()) continue;
+                        if (t.equals(".pdf") || t.equals("application/pdf")) { if (!mt.contains("application/pdf")) mt.add("application/pdf"); }
+                        else if (t.equals(".xlsx")) { if (!mt.contains("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) mt.add("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); }
+                        else if (t.contains("/")) { if (!mt.contains(t)) mt.add(t); }
+                    }
+                    if (!mt.isEmpty()) it.putExtra(Intent.EXTRA_MIME_TYPES, mt.toArray(new String[0]));
+                    if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) it.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    startActivityForResult(it, REQ_FILE);
+                }
                 catch (Exception e) { chooser = null; return false; }
                 return true;
             }
@@ -252,7 +267,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         if (req == REQ_FILE && chooser != null) {
-            chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            Uri[] out = null;
+            if (res == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    out = new Uri[n];
+                    for (int i = 0; i < n; i++) out[i] = data.getClipData().getItemAt(i).getUri();
+                } else if (data.getData() != null) out = new Uri[]{data.getData()};
+            }
+            chooser.onReceiveValue(out);
             chooser = null;
         } else if (req == REQ_DIR) {
             if (res == RESULT_OK && data != null && data.getData() != null) {
