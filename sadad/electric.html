@@ -144,7 +144,7 @@ $('br').value=lsGet('e1_last')||0;if(!$('br').value)$('br').value=0;
 $('br').onchange=()=>{lsSet('e1_last',$('br').value);pick()};
 function pick(){B=EBRANCHES[+$('br').value]||EBRANCHES[0];metaLoad();fillRuns();load();$('brinfo').textContent=tt('info_e',B.rows.length);$('pb').style.width='0';$('ps').textContent='';renderSt();render()}
 function sel(opts,v,cb){const s=document.createElement('select');const e=document.createElement('option');e.value='';e.textContent='—';s.append(e);
- opts.forEach(x=>{const o=document.createElement('option');o.value=x[0];o.textContent=tt(x[1]);s.append(o)});s.value=v||'';s.onchange=()=>cb(s.value);return s}
+ opts.forEach(x=>{const o=document.createElement('option');o.value=o.textContent=x[0];s.append(o)});s.value=v||'';s.onchange=()=>cb(s.value);return s}
 function renderSt(){const t=$('st');t.innerHTML='';const h=t.insertRow();['c_unit','c_acct','c_resp','c_note'].map(tt).forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
  B.rows.forEach(r=>{const k=key(r),x=S.st[k]||(S.st[k]={resp:AR(r.resp),note:''});const tr=t.insertRow();
   tr.insertCell().textContent=AR(r.unit);const c=tr.insertCell();c.textContent=r.acct;c.className='n';
@@ -156,7 +156,7 @@ $('go').onclick=()=>{if(!A||!A.startElec){$('ps').textContent=tt('android_only')
  clearInterval(POLL);POLL=setInterval(tick,1200)};
 $('stop').onclick=()=>A.stopWater();
 function tick(){let s;try{s=JSON.parse(A.waterState())}catch(e){return}
- s.rows.forEach(r=>{S.res[r[0]]={status:r[1],due:r[2],date:r[3],amt:r[4],note:r[6]}});persist();render();
+ s.rows.forEach(r=>{S.res[r[0]]={status:r[1],due:r[2],date:r[3],amt:r[4],inv:r[5],note:r[6]}});persist();render();
  const t=SCAN.length,n=s.rows.length;$('pb').style.width=Math.min(100,Math.round(n/t*100))+'%';
  $('ps').textContent=s.running?tt('scan_running',n,t):tt('scan_done',n,t);
  if(!s.running){clearInterval(POLL);$('stop').style.display='none';$('go').disabled=false;setTimeout(async()=>{await autoRead();if(cur===2&&n>0)showStep(3)},2500)}}
@@ -165,7 +165,7 @@ function render(){const t=$('tb');t.innerHTML='';const h=t.insertRow();
  ['c_unit','c_acct','c_due','c_last','c_lastamt','c_inv','c_prob'].map(tt).forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
  B.rows.forEach(r=>{const s=S.res[r.acct],v=S.inv[r.acct],tr=t.insertRow(),c=cls(s);
   const p=!s?'لم يُفحص بعد':(s.status==='تعذّر'?'تعذّر الفحص':(s.due===''?'المستحق غير مقروء':''));
-  [AR(r.unit),r.acct,s&&s.due,s&&s.date,s&&s.amt,v?tt('att'):'—',tm([p,s&&s.note].filter(Boolean).join(' | '))].forEach((x,k)=>{const td=tr.insertCell();td.textContent=x==null?'':x;if(k==2)td.className='n '+c;else if(k>0&&k<6)td.className='n';if(k==6)td.className='pr'})});
+  [AR(r.unit),r.acct,s&&s.due,s&&s.date,s&&s.amt,v?tt('att'):(s&&s.inv==='لم تنزل بعد'?'لم تنزل بعد':'—'),[p,s&&s.note].filter(Boolean).join(' | ')].forEach((x,k)=>{const td=tr.insertCell();td.textContent=x==null?'':x;if(k==2)td.className='n '+c;else if(k>0&&k<6)td.className='n';if(k==6)td.className='pr'})});
  invSummary()}
 function invSummary(){const e=$('pm2');if(!e)return;const n=uniq().filter(a=>S.inv[a]).length;e.textContent=tt('inv_count_e',n,uniq().length);$('xl').textContent=n?tt('xz_e'):tt('xl_e');$('xlh').textContent=n?tt('xz_hint'):tt('xl_e_hint')}
 
@@ -215,7 +215,7 @@ async function buildXlsx(){
  const hr=ws.getRow(3);hr.height=48;H.forEach((x,i)=>{const c=hr.getCell(i+1);c.value=x;c.font={bold:true,color:{argb:'FFFFFFFF'},size:10};c.fill=FILL('FF1D6F72');c.alignment={wrapText:true,horizontal:'center',vertical:'middle'};c.border=BD()});
  B.rows.forEach((r,i)=>{const n=4+i,s=S.res[r.acct],x=S.st[key(r)]||{},c=cls(s),row=ws.getRow(n);
   const resp=x.resp==='المستأجر'?'Tenant\nالمستأجر':(x.resp==='الشركة'?'Company\nالشركة':r.resp);
-  const v=[r.no,r.unit,resp,+r.acct,null,s&&s.date||null,null,r.meter,null,null,null,null,null,(s&&s.due!==''&&s.due!=null)?+s.due:null,x.note||'',(!s?'لم يُفحص':(s.status==='تعذّر'?'تعذّر الفحص':(s.due===''?'المستحق غير مقروء':'')))+(s&&s.note?' '+s.note:'')+(S.inv[r.acct]?'':' — الفاتورة غير مرفقة')];
+  const v=[r.no,r.unit,resp,+r.acct,null,s&&s.date||null,null,r.meter,null,null,null,null,null,(s&&s.due!==''&&s.due!=null)?+s.due:null,x.note||'',(!s?'لم يُفحص':(s.status==='تعذّر'?'تعذّر الفحص':(s.due===''?'المستحق غير مقروء':'')))+(s&&s.note?' '+s.note:'')+(S.inv[r.acct]?'':(s&&s.inv==='لم تنزل بعد'?' — الفواتير لم تنزل بعد':' — الفاتورة غير مرفقة'))];
   v.forEach((val,k)=>{const cell=row.getCell(k+1);cell.value=val;cell.border=BD();cell.alignment={wrapText:true,vertical:'middle',horizontal:k==1||k>=14?'right':'center'};cell.font={size:10}});
   row.getCell(14).numFmt='0.000';row.getCell(14).fill=FILL(CL[c]);row.getCell(14).font={size:10,bold:true};row.height=30});
  const tn=4+B.rows.length;ws.getCell(tn,2).value='TOTAL ('+B.rows.length+' Accounts)\nالإجمالي ('+B.rows.length+' حساب)';

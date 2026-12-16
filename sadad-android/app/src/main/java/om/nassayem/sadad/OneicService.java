@@ -99,11 +99,14 @@ public class OneicService extends AccessibilityService {
     static boolean reset = false;
 
     @Override protected void onServiceConnected() { tick(); }
-    static long alreadyAt = 0;
+    static long alreadyAt = 0, invPendAt = 0;
+    static final String[] PENDING = {"في صدد", "صدد الاصدار", "صدد الإصدار", "تحديثها قريب", "being issued", "will be updated", "updated soon"};
+    static boolean wInvSkip = false;
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null || e.getText() == null) return;
         String t = e.getText().toString().toLowerCase(Locale.ROOT);
         for (String k : ALREADY) if (t.contains(k.toLowerCase(Locale.ROOT))) { alreadyAt = System.currentTimeMillis(); log("رسالة: " + t); break; }
+        for (String k : PENDING) if (t.contains(k.toLowerCase(Locale.ROOT))) { invPendAt = System.currentTimeMillis(); log("رسالة الفاتورة: " + t); break; }
     }
     @Override public void onInterrupt() { }
 
@@ -306,7 +309,7 @@ public class OneicService extends AccessibilityService {
         synchronized (waterRes) { waterRes.clear(); }
         jobMeters = null;
         waterAcc = l;
-        wIdx = 0; wReset = true;
+        wIdx = 0; wReset = true; wInvSkip = false; invPendAt = 0;
         log((elec ? "فحص الكهرباء" : "فحص الماء") + ": بدء " + l.size() + " حساب");
     }
 
@@ -387,7 +390,7 @@ public class OneicService extends AccessibilityService {
         if (now - lastAction < 900) return;
 
         // مهلة لكل حساب
-        if (wSt != W_NAV && now - wAccStart > 70000) {
+        if (wSt != W_NAV && now - wAccStart > (wElec ? 110000 : 70000)) {
             dump(root);
             wNote = "انتهت المهلة عند الخطوة " + wSt;
             log("مهلة الحساب " + waterAcc.get(wIdx) + " عند الخطوة " + wSt);
@@ -483,7 +486,7 @@ public class OneicService extends AccessibilityService {
                 return;
             }
             case W_DBACK: {
-                if (quick) { if (wElec) { wInv = "-"; wSet(W_NEXT); } else wSet(W_INV); return; }
+                if (quick) { if (wElec && wInvSkip) { wInv = "لم تنزل بعد"; wSet(W_NEXT); } else wSet(W_INV); return; }
                 if (now - wStateSince > 3500) { wBack(); wStateSince = now; }
                 return;
             }
@@ -495,6 +498,15 @@ public class OneicService extends AccessibilityService {
                 return;
             }
             case W_IWAIT: {
+                if (wElec) {
+                    // الفاتورة قد لا تكون صدرت: ONEIC يدور ~25 ثانية ثم يقول "الفاتورة في صدد الإصدار"
+                    if (invPendAt > wStateSince - 1000 || (quick && anyLabel(root, PENDING))) {
+                        wInv = "لم تنزل بعد"; wInvSkip = true; log("الفاتورة لم تنزل بعد — أتخطى الفواتير لباقي الحسابات"); wSet(W_NEXT); return;
+                    }
+                    if (quick && now - wStateSince > 50000) { wInv = "لم تنزل بعد"; wInvSkip = true; log("لا استجابة للفاتورة بعد 50 ثانية — أعتبرها لم تنزل"); wSet(W_NEXT); return; }
+                    if (!quick && now - wStateSince > 6000) { wBack(); wSet(W_IBACK); }
+                    return;
+                }
                 if (quick && now - wStateSince > 2500) { wInv = "لم تُفتح"; wSet(W_NEXT); return; }
                 if (!quick && now - wStateSince > 6000) { wBack(); wSet(W_IBACK); }
                 return;
