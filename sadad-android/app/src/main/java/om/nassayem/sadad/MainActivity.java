@@ -6,6 +6,11 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.database.Cursor;
+import android.provider.DocumentsContract;
+import android.content.SharedPreferences;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import android.os.Bundle;
 import android.content.ContentValues;
 import android.os.Build;
@@ -28,7 +33,12 @@ public class MainActivity extends Activity {
     static final String ONEIC = "com.oneic.om";
     WebView web;
     ValueCallback<Uri[]> chooser;
-    static final int REQ_FILE = 77;
+    static final int REQ_FILE = 77, REQ_DIR = 78;
+
+    Uri treeUri() {
+        String u = getSharedPreferences("sadad", MODE_PRIVATE).getString("tree", null);
+        return u == null ? null : Uri.parse(u);
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -98,6 +108,70 @@ public class MainActivity extends Activity {
                     return;
                 }
                 OneicService.startWater(accountsCsv);
+                openOneic();
+            });
+        }
+        @JavascriptInterface
+        public void pickFolder() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+                    startActivityForResult(i, REQ_DIR);
+                } catch (Exception e) { Toast.makeText(MainActivity.this, "تعذّر فتح اختيار المجلد", Toast.LENGTH_LONG).show(); }
+            });
+        }
+        @JavascriptInterface
+        public String folderName() {
+            Uri t = treeUri();
+            if (t == null) return "";
+            try { String id = DocumentsContract.getTreeDocumentId(t); int k = id.lastIndexOf(':'); return k >= 0 ? id.substring(k + 1) : id; }
+            catch (Exception e) { return "محدد"; }
+        }
+        @JavascriptInterface
+        public String listPdfs() {
+            Uri t = treeUri();
+            StringBuilder sb = new StringBuilder("[");
+            if (t == null) return "[]";
+            try {
+                Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(t, DocumentsContract.getTreeDocumentId(t));
+                try (Cursor c = getContentResolver().query(kids, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
+                    boolean first = true;
+                    while (c != null && c.moveToNext()) {
+                        String n = c.getString(1);
+                        if (n == null) continue;
+                        String ln = n.toLowerCase(java.util.Locale.ROOT);
+                        if (!ln.endsWith(".pdf") || !ln.contains("oneic")) continue;
+                        if (!first) sb.append(',');
+                        first = false;
+                        sb.append("{\"id\":\"").append(c.getString(0).replace("\\", "\\\\").replace("\"", "\\\"")).append("\",\"name\":\"").append(n.replace("\\", "\\\\").replace("\"", "\\\"")).append("\",\"mod\":").append(c.getLong(2)).append('}');
+                    }
+                }
+            } catch (Exception e) { return "[]"; }
+            return sb.append(']').toString();
+        }
+        @JavascriptInterface
+        public String readPdf(String docId) {
+            Uri t = treeUri();
+            if (t == null) return "";
+            try {
+                Uri d = DocumentsContract.buildDocumentUriUsingTree(t, docId);
+                try (InputStream in = getContentResolver().openInputStream(d)) {
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192]; int r;
+                    while ((r = in.read(buf)) > 0) bo.write(buf, 0, r);
+                    return Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+                }
+            } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface
+        public void startElec(String accountsCsv) {
+            runOnUiThread(() -> {
+                if (!OneicService.isEnabled(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this, "فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول أولاً", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                OneicService.startElec(accountsCsv);
                 openOneic();
             });
         }
@@ -180,6 +254,13 @@ public class MainActivity extends Activity {
         if (req == REQ_FILE && chooser != null) {
             chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
             chooser = null;
+        } else if (req == REQ_DIR) {
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                Uri u = data.getData();
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) { }
+                getSharedPreferences("sadad", MODE_PRIVATE).edit().putString("tree", u.toString()).apply();
+                if (web != null) web.evaluateJavascript("window.onFolder&&onFolder()", null);
+            }
         } else super.onActivityResult(req, res, data);
     }
 

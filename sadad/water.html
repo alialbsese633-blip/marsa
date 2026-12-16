@@ -64,9 +64,12 @@ td.wn{background:var(--warnl);color:var(--warn);font-weight:700}
 
 <div class="card">
   <h2>٤) ربط ملفات الفواتير (PDF)</h2>
-  <div class="mut">الفواتير اللي حفظها ONEIC في «الملفات». اختر كل الملفات مرة وحدة، ومنها تُقرأ: رقم الفاتورة، تاريخها، القراءة السابقة والحالية، والفاتورة الحالية.</div>
-  <div class="row"><button class="g" id="pdf">اختيار ملفات الفواتير</button></div>
+  <div class="mut">الفواتير اللي حفظها ONEIC في «الملفات». حدّد المجلد مرة وحدة (غالباً «التنزيلات» أو مجلد ONEIC) وبعدها تُقرأ الفواتير الجديدة تلقائياً بعد كل فحص. أو اختر الملفات بيدك: رقم الفاتورة، تاريخها، القراءة السابقة والحالية، والفاتورة الحالية.</div>
+  <div class="row" id="frow"><button class="g" id="pickf">تحديد مجلد الفواتير (مرة وحدة)</button><button class="g" id="fauto" style="display:none">قراءة الفواتير من المجلد</button></div>
+  <div class="mut" id="fn"></div>
+  <div class="row"><button class="g" id="pdf">أو اختيار ملفات الفواتير بيدي</button></div>
   <div class="mut" id="pm" style="margin-top:8px"></div>
+  <div class="mut" id="pm2" style="margin-top:6px"></div>
 </div>
 
 <div class="card">
@@ -137,7 +140,7 @@ function tick(){let s;try{s=JSON.parse(A.waterState())}catch(e){return}
  s.rows.forEach(r=>{S.res[r[0]]={status:r[1],due:r[2],date:r[3],amt:r[4],inv:r[5],note:r[6]}});persist();render();
  const t=SCAN.length,n=s.rows.length;$('pb').style.width=Math.min(100,Math.round(n/t*100))+'%';
  $('ps').textContent=s.running?('جاري الفحص: '+n+' من '+t+' — لا تلمس الجوال'):('انتهى: '+n+' من '+t);
- if(!s.running){clearInterval(POLL);$('stop').style.display='none';$('go').disabled=false}}
+ if(!s.running){clearInterval(POLL);$('stop').style.display='none';$('go').disabled=false;setTimeout(autoRead,2500)}}
 
 /* ===== قراءة الفواتير PDF ===== */
 const MON={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
@@ -158,20 +161,39 @@ function parseInvoice(t,fname){
  if(o.cons!==undefined&&o.prev+o.cons!==o.cur)o.warn.push('القراءة السابقة + الاستهلاك ≠ الحالية');
  if(r3(o.current+o.out)!==r3(o.total))o.warn.push('الحالي + المتأخر ≠ الإجمالي');
  return o}
-async function readPdf(f){const d=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+async function readPdfBytes(u8){const d=await pdfjsLib.getDocument({data:u8}).promise;
  const c=await(await d.getPage(1)).getTextContent();return c.items.map(i=>i.str).filter(s=>s.trim()).join(' ')}
+function fromB64(x){const b=atob(x),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+/* items=[{name,bytes:async()=>Uint8Array}] */
+async function ingest(items){
+ if(!window.pdfjsLib){$('pm').textContent='تعذّر تحميل قارئ PDF، تأكد من الإنترنت';return}
+ const mine=new Set(uniq());let ok=0,other=0,bad=[];
+ for(let k=0;k<items.length;k++){$('pm').textContent='قراءة '+(k+1)+' من '+items.length+' ...';
+  try{const o=parseInvoice(await readPdfBytes(await items[k].bytes()),items[k].name);
+   if(o.fail){bad.push(items[k].name+' ('+o.fail+')');continue}
+   if(!mine.has(o.acct)){other++;continue}
+   const old=S.inv[o.acct],kk=o.yy*100+o.mm;
+   if(!old||kk>old.yy*100+old.mm||(kk==old.yy*100+old.mm&&o.invDate>old.invDate)){S.inv[o.acct]=o}
+   ok++}catch(e){bad.push(items[k].name+' (ملف غير مقروء)')}}
+ persist();render();
+ $('pm').textContent='تم ربط '+ok+' فاتورة'+(other?'، و'+other+' لفروع أخرى (تجاهلتها)':'')+(bad.length?'. لم تُقرأ: '+bad.join('، '):'');
+ return ok}
 $('pdf').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.multiple=true;
- i.onchange=async()=>{const fs=[...i.files];if(!fs.length)return;if(!window.pdfjsLib){$('pm').textContent='تعذّر تحميل قارئ PDF، تأكد من الإنترنت';return}
-  const mine=new Set(uniq());let ok=0,other=0,bad=[];
-  for(let k=0;k<fs.length;k++){$('pm').textContent='قراءة '+(k+1)+' من '+fs.length+' ...';
-   try{const o=parseInvoice(await readPdf(fs[k]),fs[k].name);
-    if(o.fail){bad.push(fs[k].name+' ('+o.fail+')');continue}
-    if(!mine.has(o.acct)){other++;continue}
-    const old=S.inv[o.acct],kk=o.yy*100+o.mm;
-    if(!old||kk>old.yy*100+old.mm||(kk==old.yy*100+old.mm&&o.invDate>old.invDate)){S.inv[o.acct]=o}
-    ok++}catch(e){bad.push(fs[k].name+' (ملف غير مقروء)')}}
-  persist();render();
-  $('pm').textContent='تم ربط '+ok+' فاتورة'+(other?'، و'+other+' لفروع أخرى (تجاهلتها)':'')+(bad.length?'. لم تُقرأ: '+bad.join('، '):'')};i.click()};
+ i.onchange=()=>{const fs=[...i.files];if(fs.length)ingest(fs.map(f=>({name:f.name,bytes:async()=>new Uint8Array(await f.arrayBuffer())})))};i.click()};
+/* قراءة تلقائية من مجلد الفواتير (يُختار مرة واحدة) */
+const HASF=!!(A&&A.pickFolder);
+function folderInfo(){try{return A.folderName()||''}catch(e){return ''}}
+function showFolder(){const f=folderInfo();$('fn').textContent=f?('المجلد: '+f):'لم يُحدَّد مجلد بعد';$('fauto').style.display=f?'':'none'}
+async function autoRead(){if(!HASF||!folderInfo())return;
+ let l=[];try{l=JSON.parse(A.listPdfs())}catch(e){}
+ l.sort((a,b)=>b.mod-a.mod);const seen=JSON.parse(lsGet('w3_seen')||'{}');
+ const fresh=l.filter(x=>seen[x.id]!==x.mod);
+ if(!fresh.length){$('pm').textContent='لا توجد فواتير جديدة في المجلد ('+l.length+' ملف تمت قراءتها سابقاً)';return}
+ await ingest(fresh.map(x=>({name:x.name,bytes:async()=>fromB64(A.readPdf(x.id))})));
+ fresh.forEach(x=>seen[x.id]=x.mod);lsSet('w3_seen',JSON.stringify(seen))}
+window.onFolder=()=>{showFolder();autoRead()};
+if(HASF){$('pickf').onclick=()=>A.pickFolder();$('fauto').onclick=()=>{lsSet('w3_seen','{}');autoRead()};showFolder()}
+else{$('frow').style.display='none'}
 
 /* ===== النتائج ===== */
 function judge(r){const s=S.res[r.acct],v=S.inv[r.acct],p=[];
@@ -186,9 +208,12 @@ function judge(r){const s=S.res[r.acct],v=S.inv[r.acct],p=[];
  return{c:hard?'bad':(s&&v?'ok':'wn'),p}}
 const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function render(){const t=$('tb');t.innerHTML='';const h=t.insertRow();
- ['الشقة','الحساب','مستحق ONEIC','آخر دفع','رقم الفاتورة','تاريخ الفاتورة','سابقة','حالية','الفاتورة الحالية','المشكلة'].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
+ ['الشقة','الحساب','مستحق ONEIC','آخر دفع','الفاتورة','رقم الفاتورة','تاريخ الفاتورة','سابقة','حالية','الفاتورة الحالية','المشكلة'].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
  B.rows.forEach(r=>{const s=S.res[r.acct]||{},v=S.inv[r.acct],j=judge(r),tr=t.insertRow();
-  [r.apt,r.acct,s.due,s.date,v&&v.invNo,v&&v.invDate,v?v.prev:r.prev,v&&v.cur,v&&v.current.toFixed(3),j.p.join(' | ')].forEach((x,k)=>{const td=tr.insertCell();td.textContent=x==null?'':x;if(k==2)td.className='n '+j.c;else if(k>0&&k<9)td.className='n';if(k==9)td.className='pr'})})}
+  [r.apt,r.acct,s.due,s.date,v?'✓ مرفقة':'✗ ناقصة',v&&v.invNo,v&&v.invDate,v?v.prev:r.prev,v&&v.cur,v&&v.current.toFixed(3),j.p.join(' | ')].forEach((x,k)=>{const td=tr.insertCell();td.textContent=x==null?'':x;if(k==2)td.className='n '+j.c;else if(k==4)td.className='n '+(v?'ok':'bad');else if(k>0&&k<10)td.className='n';if(k==10)td.className='pr'})});
+ invSummary()}
+function invSummary(){const u=uniq(),miss=u.filter(a=>!S.inv[a]);const e=$('pm2');if(!e)return;
+ e.innerHTML=(miss.length?'<b style="color:#c0392b">فواتير ناقصة: '+miss.length+' من '+u.length+'</b> — الشقق: '+B.rows.filter(r=>miss.includes(r.acct)).map(r=>r.apt).join('، '):'<b style="color:#1d8a4a">كل الفواتير ('+u.length+') مرفقة ✓</b>')}
 
 /* ===== التصدير ===== */
 function b64(buf){let s='',u=new Uint8Array(buf);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
@@ -198,6 +223,7 @@ const BD=()=>{const s={style:'thin',color:{argb:'FFBFC5CF'}};return{top:s,bottom
 const FILL=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
 const CL={ok:'FFD9F0DF',wn:'FFFFF3CD',bad:'FFFDE0E0'};
 $('xl').onclick=async()=>{try{
+  {const u=uniq(),miss=u.filter(a=>!S.inv[a]);if(miss.length&&!confirm('تنبيه: '+miss.length+' حساب بدون فاتورة PDF (بيانات الفاتورة ستكون فارغة لهم). تكمل التصدير؟'))return}
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('الماء',{views:[{rightToLeft:true,state:'frozen',ySplit:3}]});
  const H=['م','الشقة / المرفق','نوع الإيجار','مسؤولية السداد','رقم الحساب','تاريخ الفاتورة','شهر الفاتورة','رقم العداد','القراءة السابقة','القراءة الحالية','المستهلك (جالون)','الفاتورة الحالية (ر.ع)','إجمالي المستحق (ر.ع)','تاريخ آخر دفع','رقم الفاتورة','ملاحظة','ملاحظة الفحص'];
  ws.addRow([B.title]);ws.mergeCells(1,1,1,H.length);ws.getRow(1).font={bold:true,size:14};ws.getRow(1).alignment={horizontal:'center'};

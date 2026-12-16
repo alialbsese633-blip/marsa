@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سداد — فحص فواتير الكهرباء</title>
+<style>
+:root{--teal:#2b9c98;--teal-d:#1d6f72;--teal-l:#e7f4f3;--ink:#17323a;--mut:#6b7f86;--line:#e1e8ea;--bg:#f6f8f8;--ok:#2f8f5b;--okl:#eaf6ef;--bad:#b3261e;--badl:#fdecea;--warn:#8a6100;--warnl:#fff4d6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:90px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:17px;color:var(--teal-d);flex:1}
+header a{font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 12px;text-decoration:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;margin:12px 16px;padding:14px}
+.card h2{margin:0 0 8px;font-size:15px}
+.mut{color:var(--mut);font-size:13px}
+input[type=text],select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px;background:#fff;max-width:130px}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:15px;direction:ltr;text-align:left}
+button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:var(--teal-d);color:#fff;font-size:15px}
+button.g{background:#fff;color:var(--teal-d);border:1px solid var(--teal-d)}
+button.r{background:var(--bad)}
+button:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+th{background:var(--teal-d);color:#fff;padding:7px;text-align:right;white-space:nowrap}
+td{padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n{direction:ltr;text-align:left}
+td.ok{background:var(--okl);color:var(--ok);font-weight:700}
+td.bad{background:var(--badl);color:var(--bad);font-weight:700}
+td.wn{background:var(--warnl);color:var(--warn);font-weight:700}
+.leg{display:flex;gap:12px;font-size:12px;margin-top:8px;flex-wrap:wrap}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.note{background:var(--warnl);color:var(--warn);border-radius:10px;padding:10px;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>فحص فواتير الكهرباء (ONEIC)</h1><a href="home.html">الرئيسية</a></header>
+
+<div class="card">
+  <h2>١) اختر الفرع</h2>
+  <select id="br" style="max-width:none;width:100%;font-size:16px;padding:10px"></select>
+  <div class="mut" id="brinfo" style="margin-top:6px"></div>
+</div>
+
+<div class="card">
+  <h2>٢) حالة كل حساب</h2>
+  <div class="mut">اختر مسؤولية السداد (الشركة / المستأجر) واكتب ملاحظة إن وجدت. تُحفظ تلقائياً وتنزل في ملف Excel.</div>
+  <div class="tw"><table id="st"></table></div>
+</div>
+
+<div class="card">
+  <h2>٣) فحص ONEIC</h2>
+  <div class="mut">يكتب كل حساب في ONEIC ويقرأ إجمالي المستحق وتاريخ آخر دفع. فواتير الكهرباء تتأخر أحياناً، لذلك الاعتماد على المستحق من التطبيق (قراءة فقط، لا يدفع).</div>
+  <div class="note" id="needSvc" style="display:none">فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول قبل البدء.</div>
+  <div class="row"><button id="go">ابدأ الفحص</button><button class="r" id="stop" style="display:none">إيقاف</button></div>
+  <div class="bar"><i id="pb"></i></div>
+  <div class="mut" id="ps"></div>
+</div>
+
+<div class="card">
+  <h2>النتائج</h2>
+  <div class="tw"><table id="tb"></table></div>
+  <div class="leg"><span><i style="background:#d9f0df"></i>مقروء من ONEIC</span><span><i style="background:#fff3cd"></i>ناقص / لم يُفحص</span><span><i style="background:#fde0e0"></i>تعذّر</span></div>
+  <div class="row"><button id="xl">تصدير Excel</button></div>
+  <div class="mut" id="xm" style="margin-top:8px"></div>
+</div>
+
+<script src="gate.js"></script>
+<script src="branches_e.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),A=window.Android;
+const RESP=['الشركة','المستأجر'];
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+let B=null,S={st:{},res:{}},POLL=null,SCAN=[];
+const AR=x=>String(x==null?'':x).split('\n').pop();
+const key=r=>r.acct;
+function load(){S={st:{},res:{}};try{S=Object.assign(S,JSON.parse(lsGet('e1_'+B.name)||'{}'))}catch(e){}}
+function persist(){lsSet('e1_'+B.name,JSON.stringify(S))}
+function uniq(){const s=new Set();return B.rows.map(r=>r.acct).filter(a=>!s.has(a)&&s.add(a))}
+if(A&&A.autoReady&&!A.autoReady())$('needSvc').style.display='';
+EBRANCHES.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name+' ('+b.rows.length+')';$('br').append(o)});
+$('br').value=lsGet('e1_last')||0;if(!$('br').value)$('br').value=0;
+$('br').onchange=()=>{lsSet('e1_last',$('br').value);pick()};
+function pick(){B=EBRANCHES[+$('br').value]||EBRANCHES[0];load();$('brinfo').textContent=B.rows.length+' حساب';$('pb').style.width='0';$('ps').textContent='';renderSt();render()}
+function sel(opts,v,cb){const s=document.createElement('select');const e=document.createElement('option');e.value='';e.textContent='—';s.append(e);
+ opts.forEach(x=>{const o=document.createElement('option');o.value=o.textContent=x;s.append(o)});s.value=v||'';s.onchange=()=>cb(s.value);return s}
+function renderSt(){const t=$('st');t.innerHTML='';const h=t.insertRow();['الوحدة','الحساب','مسؤولية السداد','ملاحظة'].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
+ B.rows.forEach(r=>{const k=key(r),x=S.st[k]||(S.st[k]={resp:AR(r.resp),note:''});const tr=t.insertRow();
+  tr.insertCell().textContent=AR(r.unit);const c=tr.insertCell();c.textContent=r.acct;c.className='n';
+  tr.insertCell().append(sel(RESP,x.resp,v=>{x.resp=v;persist()}));
+  const i=document.createElement('input');i.type='text';i.value=x.note||'';i.oninput=()=>{x.note=i.value;persist()};tr.insertCell().append(i)})}
+
+$('go').onclick=()=>{if(!A||!A.startElec){$('ps').textContent='هذه الصفحة تعمل داخل تطبيق سداد على أندرويد فقط';return}
+ SCAN=uniq();S.res={};persist();render();A.startElec(SCAN.join(','));$('go').disabled=true;$('stop').style.display='';
+ clearInterval(POLL);POLL=setInterval(tick,1200)};
+$('stop').onclick=()=>A.stopWater();
+function tick(){let s;try{s=JSON.parse(A.waterState())}catch(e){return}
+ s.rows.forEach(r=>{S.res[r[0]]={status:r[1],due:r[2],date:r[3],amt:r[4],note:r[6]}});persist();render();
+ const t=SCAN.length,n=s.rows.length;$('pb').style.width=Math.min(100,Math.round(n/t*100))+'%';
+ $('ps').textContent=s.running?('جاري الفحص: '+n+' من '+t+' — لا تلمس الجوال'):('انتهى: '+n+' من '+t);
+ if(!s.running){clearInterval(POLL);$('stop').style.display='none';$('go').disabled=false}}
+function cls(s){if(!s)return'wn';if(s.status==='تم'&&s.due!=='')return'ok';if(s.status==='تعذّر')return'bad';return'wn'}
+function render(){const t=$('tb');t.innerHTML='';const h=t.insertRow();
+ ['الوحدة','الحساب','مستحق ONEIC','آخر دفع','آخر مبلغ مدفوع','المشكلة'].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
+ B.rows.forEach(r=>{const s=S.res[r.acct],tr=t.insertRow(),c=cls(s);
+  const p=!s?'لم يُفحص بعد':(s.status==='تعذّر'?'تعذّر الفحص':(s.due===''?'المستحق غير مقروء':''));
+  [AR(r.unit),r.acct,s&&s.due,s&&s.date,s&&s.amt,[p,s&&s.note].filter(Boolean).join(' | ')].forEach((x,k)=>{const td=tr.insertCell();td.textContent=x==null?'':x;if(k==2)td.className='n '+c;else if(k>0&&k<5)td.className='n';if(k==5)td.className='pr'})})}
+
+function b64(buf){let s='',u=new Uint8Array(buf);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function save(name,buf,mime){if(A&&A.saveFile){const r=A.saveFile(name,b64(buf),mime);$('xm').textContent=r.startsWith('ok')?'تم الحفظ في '+r.slice(3)+' ← '+name:'تعذّر الحفظ: '+r}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:mime}));a.download=name;a.click()}}
+const FILL=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+const CL={ok:'FFD9F0DF',wn:'FFFFF3CD',bad:'FFFDE0E0'};
+const BD=()=>{const s={style:'thin',color:{argb:'FFBFC5CF'}};return{top:s,bottom:s,left:s,right:s}};
+$('xl').onclick=async()=>{try{
+ if(!window.ExcelJS){$('xm').textContent='تعذّر تحميل مكتبة Excel، تأكد من الإنترنت';return}
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Electricity - الكهرباء',{views:[{rightToLeft:true,state:'frozen',ySplit:3}]});
+ const H=['NO.\nم','Unit / Location\nالوحدة / الموقع','Payment Responsibility\nمسؤولية السداد','Account No.\nرقم الحساب','Invoice Date\nتاريخ الفاتورة','Last Payment Date\nتاريخ آخر دفع','Invoice Month\nشهر الفاتورة','Meter No.\nرقم العداد','Previous Reading\nالقراءة السابقة','Current Reading\nالقراءة الحالية','Units Consumed (kWh)\nالمستهلك (ك.و.س)','Previous Outstanding (OMR)\nالمديونية السابقة (ر.ع)','Current Bill (OMR)\nالفاتورة الحالية (ر.ع)','Total Outstanding (OMR)\nإجمالي المستحق (ر.ع)','ملاحظة (الموظف)','ملاحظة الفحص'];
+ const W=[5,26,16,13,12,13,11,18,13,13,13,15,13,15,24,28];
+ ws.columns=W.map(w=>({width:w}));
+ ws.mergeCells(1,1,1,16);ws.getCell('A1').value='Nassayem Salalah - '+B.name+' Branch Electricity Bills\nنسائم صلالة - فرع '+B.name+' - فواتير الكهرباء';
+ ws.mergeCells(2,1,2,16);ws.getCell('A2').value='AL ALAMIAH AL SAIDAH UNITED LLC  |  Currency: Omani Rial (OMR)\nشركة العالمية السعيدة المتحدة  |  العملة: ريال عماني  |  الاعتماد على المستحق من تطبيق ONEIC';
+ ['A1','A2'].forEach((a,i)=>{const c=ws.getCell(a);c.font={bold:true,size:i?10:13,color:{argb:'FF17323A'}};c.alignment={wrapText:true,horizontal:'center',vertical:'middle'}});
+ ws.getRow(1).height=36;ws.getRow(2).height=30;
+ const hr=ws.getRow(3);hr.height=48;H.forEach((x,i)=>{const c=hr.getCell(i+1);c.value=x;c.font={bold:true,color:{argb:'FFFFFFFF'},size:10};c.fill=FILL('FF1D6F72');c.alignment={wrapText:true,horizontal:'center',vertical:'middle'};c.border=BD()});
+ B.rows.forEach((r,i)=>{const n=4+i,s=S.res[r.acct],x=S.st[key(r)]||{},c=cls(s),row=ws.getRow(n);
+  const resp=x.resp==='المستأجر'?'Tenant\nالمستأجر':(x.resp==='الشركة'?'Company\nالشركة':r.resp);
+  const v=[r.no,r.unit,resp,+r.acct,null,s&&s.date||null,null,r.meter,null,null,null,null,null,(s&&s.due!==''&&s.due!=null)?+s.due:null,x.note||'',(!s?'لم يُفحص':(s.status==='تعذّر'?'تعذّر الفحص':(s.due===''?'المستحق غير مقروء':'')))+(s&&s.note?' '+s.note:'')];
+  v.forEach((val,k)=>{const cell=row.getCell(k+1);cell.value=val;cell.border=BD();cell.alignment={wrapText:true,vertical:'middle',horizontal:k==1||k>=14?'right':'center'};cell.font={size:10}});
+  row.getCell(14).numFmt='0.000';row.getCell(14).fill=FILL(CL[c]);row.getCell(14).font={size:10,bold:true};row.height=30});
+ const tn=4+B.rows.length;ws.getCell(tn,2).value='TOTAL ('+B.rows.length+' Accounts)\nالإجمالي ('+B.rows.length+' حساب)';
+ ws.getCell(tn,14).value={formula:'SUM(N4:N'+(tn-1)+')'};ws.getCell(tn,14).numFmt='0.000';
+ [2,14].forEach(k=>{const c=ws.getCell(tn,k);c.font={bold:true};c.border=BD();c.alignment={wrapText:true,horizontal:'center',vertical:'middle'};c.fill=FILL('FFE7F4F3')});ws.getRow(tn).height=30;
+ ws.getCell(tn+2,1).value='ألوان خانة الإجمالي: أخضر = مقروء من ONEIC ، أصفر = ناقص / لم يُفحص ، أحمر = تعذّر. بيانات الفاتورة (القراءات) تُضاف عند نزول الفواتير.';ws.mergeCells(tn+2,1,tn+2,16);
+ ws.getCell(tn+2,1).font={italic:true,size:10,color:{argb:'FF6B7F86'}};
+ const buf=await wb.xlsx.writeBuffer();const d=new Date(),p=n=>String(n).padStart(2,'0');
+ save('فواتير_الكهرباء_-_'+B.name.replace(/\s+/g,'_')+'_-_'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.xlsx',buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+}catch(e){$('xm').textContent='خطأ في التصدير: '+e.message}};
+pick();
+</script>
+</body>
+</html>

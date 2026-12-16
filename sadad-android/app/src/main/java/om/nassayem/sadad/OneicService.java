@@ -296,14 +296,18 @@ public class OneicService extends AccessibilityService {
 
     static final int W_NAV = 0, W_TYPE = 1, W_HIST = 2, W_HREAD = 3, W_HBACK = 4, W_DUE = 5, W_DREAD = 6, W_DBACK = 7, W_INV = 8, W_IWAIT = 9, W_IBACK = 10, W_NEXT = 11;
 
-    public static void startWater(String accCsv) {
+    static boolean wElec = false;
+    public static void startElec(String accCsv) { startJob(accCsv, true); }
+    public static void startWater(String accCsv) { startJob(accCsv, false); }
+    static void startJob(String accCsv, boolean elec) {
+        wElec = elec;
         List<String> l = new ArrayList<>();
         for (String m : accCsv.split("[,\\s]+")) if (m.trim().matches("\\d{6,12}") && !l.contains(m.trim())) l.add(m.trim());
         synchronized (waterRes) { waterRes.clear(); }
         jobMeters = null;
         waterAcc = l;
         wIdx = 0; wReset = true;
-        log("فحص الماء: بدء " + l.size() + " حساب");
+        log((elec ? "فحص الكهرباء" : "فحص الماء") + ": بدء " + l.size() + " حساب");
     }
 
     public static void stopWater() { waterAcc = null; log("فحص الماء: أُوقف يدوياً"); }
@@ -393,7 +397,7 @@ public class OneicService extends AccessibilityService {
         }
         if (wSt == W_NAV && now - wAccStart > 60000) {
             dump(root);
-            Toast.makeText(this, "سداد: ما وصلت لصفحة الدفع السريع للمياه", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "سداد: ما وصلت لصفحة الدفع السريع", Toast.LENGTH_LONG).show();
             waterAcc = null; log("فحص الماء: فشل التنقل"); return;
         }
 
@@ -405,7 +409,7 @@ public class OneicService extends AccessibilityService {
                 if (quick) { selectWaterTab(root); wSet(W_TYPE); return; }
                 AccessibilityNodeInfo qp = findWide(root, QUICK_PAY);
                 if (qp != null) { if (tap(qp) || click(qp)) acted(); return; }
-                AccessibilityNodeInfo wt = find(root, WATER);
+                AccessibilityNodeInfo wt = find(root, wElec ? ELECTRICITY : WATER);
                 if (wt != null) { if (click(wt)) acted(); }
                 return;
             }
@@ -479,7 +483,7 @@ public class OneicService extends AccessibilityService {
                 return;
             }
             case W_DBACK: {
-                if (quick) { wSet(W_INV); return; }
+                if (quick) { if (wElec) { wInv = "-"; wSet(W_NEXT); } else wSet(W_INV); return; }
                 if (now - wStateSince > 3500) { wBack(); wStateSince = now; }
                 return;
             }
@@ -513,7 +517,7 @@ public class OneicService extends AccessibilityService {
         List<AccessibilityNodeInfo> l = new ArrayList<>();
         all(root, l);
         for (AccessibilityNodeInfo n : l) {
-            if (!n.isVisibleToUser() || !matches(label(n), WATER)) continue;
+            if (!n.isVisibleToUser() || !matches(label(n), wElec ? ELECTRICITY : WATER)) continue;
             Rect r = new Rect(); n.getBoundsInScreen(r);
             if (r.top < screenW() * 0.7 && !isOn(n)) { click(n); acted(); return; }
         }
