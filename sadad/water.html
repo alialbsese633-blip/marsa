@@ -64,6 +64,10 @@ th{text-align:start}
 <div class="card step">
   <h2 data-i="h2"></h2>
   <div class="mut" data-i="h2_w"></div>
+  <div class="row"><button class="g" id="imp" data-i="imp"></button><button class="g" id="impt" data-i="imp_paste"></button></div>
+  <input type="file" id="impf" accept=".json,application/json,text/plain" multiple style="display:none">
+  <div id="impbox" style="display:none;margin:6px 0"><textarea id="impta" rows="4" style="width:100%;padding:8px;border:1px solid #b9cbc8;border-radius:10px;font-size:14px" placeholder="SADAD-REPLY:..."></textarea><button class="g" id="impgo" data-i="imp_apply"></button></div>
+  <div class="mut" id="impm" style="margin:4px 0"></div>
   <div class="tw"><table id="st"></table></div>
 </div>
 
@@ -319,6 +323,22 @@ $('retry').onclick=()=>{if(!A||!A.startWater){$('pm').textContent=tt('android_on
  const miss=uniq().filter(a=>!S.inv[a]);if(!miss.length)return;
  SCAN=miss;persist();A.startWater(miss.join(','));$('go').disabled=true;$('retry').disabled=true;$('stop').style.display='';
  clearInterval(POLL);POLL=setInterval(()=>{tick();try{if(!JSON.parse(A.waterState()).running){$('retry').disabled=false;clearInterval(POLL);showStep(3);invSummary()}}catch(e){}},1200)};
+const KIND='water';
+/* ===== استيراد ردود الموظفين (ملف أو نص) ===== */
+function applyReply(txt){let o;txt=String(txt||'').trim();
+ try{if(txt.indexOf('SADAD-REPLY:')===0)txt=decodeURIComponent(escape(atob(txt.slice(12).trim())));o=JSON.parse(txt)}catch(e){return {err:tt('imp_bad')}}
+ if(!o||o.app!=='sadad-replies'||!Array.isArray(o.rows))return {err:tt('imp_bad')};
+ if(o.kind!==KIND)return {err:tt('imp_kind')};
+ if(o.branch!==B.name&&!confirm(tt('imp_br',o.branch,B.name)))return {err:''};
+ const have=new Set(B.rows.map(r=>key(r)));let n=0;
+ o.rows.forEach(x=>{if(!have.has(x.k))return;const s=S.st[x.k]||(S.st[x.k]={});let ch=false;
+  if(x.type&&KIND==='water'){s.type=x.type;ch=true}if(x.resp){s.resp=x.resp;ch=true}if(x.note){s.note=x.note;ch=true}if(ch)n++});
+ persist();renderSt();return {ok:tt('imp_ok',n,o.by||'')}}
+function impShow(r){$('impm').textContent=r.err!=null&&r.err!==''?r.err:(r.ok||'')}
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=async e=>{for(const f of e.target.files){impShow(applyReply(await f.text()))}e.target.value=''};
+$('impt').onclick=()=>{$('impbox').style.display=$('impbox').style.display==='none'?'':'none'};
+$('impgo').onclick=()=>{impShow(applyReply($('impta').value));$('impta').value=''};
 let cur=0;
 function showStep(n){cur=Math.max(0,Math.min(STEPK.length-1,n));
  document.querySelectorAll('.step').forEach((e,i)=>e.classList.toggle('on',i===cur));
