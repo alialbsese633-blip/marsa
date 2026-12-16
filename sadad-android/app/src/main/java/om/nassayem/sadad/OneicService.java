@@ -514,7 +514,8 @@ public class OneicService extends AccessibilityService {
                     if (!quick && now - wStateSince > 40000) { wBack(); wSet(W_IBACK); }
                     return;
                 }
-                if (quick && now - wStateSince > 2500) { wInv = "لم تُفتح"; wSet(W_NEXT); return; }
+                if (quick && (invPendAt > wStateSince - 1000 || anyLabel(root, PENDING))) { wInv = "لم تنزل بعد"; wSet(W_NEXT); return; }
+                if (quick && now - wStateSince > 9000) { wInv = "لم تُفتح"; wSet(W_NEXT); return; }
                 if (!quick && now - wStateSince > 6000) { wBack(); wSet(W_IBACK); }
                 return;
             }
