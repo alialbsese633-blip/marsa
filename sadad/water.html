@@ -209,6 +209,10 @@ async function readPdfBytes(u8){const d=await pdfjsLib.getDocument({data:u8}).pr
 function fromB64(x){const b=atob(x),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 /* items=[{name,bytes:async()=>Uint8Array}] */
 const PDFB={};
+const PDFDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const q=indexedDB.open('sadad_pdf',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
+ return{async put(k,u8){try{const d=await open();d.transaction('p','readwrite').objectStore('p').put(u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength),k)}catch(e){}},
+ async get(k){try{const d=await open();return await new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result?new Uint8Array(q.result):null);q.onerror=()=>r(null)})}catch(e){return null}}}})();
+
 async function ingest(items){
  if(!window.pdfjsLib){$('pm').textContent=tt('pm_nopdf');return}
  const mine=new Set(uniq());let ok=0,other=0,bad=[];
@@ -217,7 +221,7 @@ async function ingest(items){
    if(o.fail){bad.push(items[k].name+' ('+o.fail+')');continue}
    if(!mine.has(o.acct)){other++;continue}
    const old=S.inv[o.acct],kk=o.yy*100+o.mm;
-   if(!old||kk>old.yy*100+old.mm||(kk==old.yy*100+old.mm&&o.invDate>old.invDate)){o.src=items[k].id||null;S.inv[o.acct]=o;PDFB[o.acct]=u8}
+   if(!old||kk>old.yy*100+old.mm||(kk==old.yy*100+old.mm&&o.invDate>old.invDate)){o.src=items[k].id||null;S.inv[o.acct]=o;PDFB[o.acct]=u8;PDFDB.put(dataKey()+'|'+o.acct,u8)}
    ok++}catch(e){bad.push(items[k].name+' (ملف غير مقروء)')}}
  persist();render();
  $('pm').textContent=tt('pm_done',ok,other,bad);
@@ -296,14 +300,14 @@ async function buildXlsx(){
 function dl(x){if(!x)return;save(x.name,x.buf,x.mime||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 $('xl').onclick=async()=>{try{if(!window.ExcelJS){$('xm').textContent=tt('no_excel');return}const x=await buildXlsx();if(x)dl(x)}catch(e){$('xm').textContent=tt('export_err')+e.message}};
 const safeN=x=>String(x==null?'':x).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
-function pdfBytes(acct){if(PDFB[acct])return PDFB[acct];const v=S.inv[acct];if(v&&v.src&&A&&A.readPdf){const b=A.readPdf(v.src);if(b)return fromB64(b)}return null}
+async function pdfBytes(acct){if(PDFB[acct])return PDFB[acct];const v=S.inv[acct];if(v&&v.src&&A&&A.readPdf){const b=A.readPdf(v.src);if(b)return fromB64(b)}const d=await PDFDB.get(dataKey()+'|'+acct);if(d){PDFB[acct]=d;return d}return null}
 $('xz').onclick=async()=>{try{
  if(!window.ExcelJS||!window.JSZip){$('xm').textContent=tt('no_excel');return}
  const x=await buildXlsx();if(!x)return;const z=new JSZip(),root=safeN(x.name.replace(/\.xlsx$/,''))||'water';const f=z.folder(root);
  f.file(x.name.replace(/[\\/:*?"<>|]/g,'-'),x.buf);const fd=f.folder('invoices - الفواتير');let n=0,lost=[];
- const seen=new Set();B.rows.forEach(r=>{if(seen.has(r.acct))return;seen.add(r.acct);const v=S.inv[r.acct],b=pdfBytes(r.acct);
-  if(!v||!b){lost.push(r.apt);return}
-  fd.file(safeN('Apt '+r.apt+' - '+r.acct+' - '+(v.invNo||''))+'.pdf',b);n++});
+ const seen=new Set();for(const r of B.rows){if(seen.has(r.acct))continue;seen.add(r.acct);const v=S.inv[r.acct],b=v?await pdfBytes(r.acct):null;
+  if(!v||!b){lost.push(r.apt+(v?' (الملف غير محفوظ، أعد إرفاقه)':''));continue}
+  fd.file(safeN('Apt '+r.apt+' - '+r.acct+' - '+(v.invNo||''))+'.pdf',b);n++}
  if(lost.length)f.file('README.txt','Invoices not included / فواتير غير مضمّنة: '+lost.join(', '));
  const buf=await z.generateAsync({type:'arraybuffer'});save(root+'.zip',buf,'application/zip')
 }catch(e){$('xm').textContent=tt('export_err')+e.message}};

@@ -171,6 +171,10 @@ function invSummary(){const e=$('pm2');if(!e)return;const n=uniq().filter(a=>S.i
 
 /* ===== ربط فواتير الكهرباء (اختياري) — المطابقة برقم الحساب داخل الـ PDF ===== */
 const PDFB={};
+const PDFDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const q=indexedDB.open('sadad_pdf',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
+ return{async put(k,u8){try{const d=await open();d.transaction('p','readwrite').objectStore('p').put(u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength),k)}catch(e){}},
+ async get(k){try{const d=await open();return await new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result?new Uint8Array(q.result):null);q.onerror=()=>r(null)})}catch(e){return null}}}})();
+
 function fromB64(x){const b=atob(x),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 async function pdfText(u8){const d=await pdfjsLib.getDocument({data:u8}).promise;const c=await(await d.getPage(1)).getTextContent();return c.items.map(i=>i.str).join(' ')}
 async function ingest(items){
@@ -180,7 +184,7 @@ async function ingest(items){
   try{const u8=await items[k].bytes();const txt=(await pdfText(u8.slice())).replace(/\s+/g,' ');
    const hit=mine.find(a=>txt.includes(a));
    if(!hit){other++;continue}
-   S.inv[hit]={name:items[k].name,src:items[k].id||null};PDFB[hit]=u8;ok++}catch(e){bad.push(items[k].name)}}
+   S.inv[hit]={name:items[k].name,src:items[k].id||null};PDFB[hit]=u8;PDFDB.put(dataKey()+'|'+hit,u8);ok++}catch(e){bad.push(items[k].name)}}
  persist();render();$('pm').textContent=tt('pm_done',ok,other,bad);return ok}
 $('pdf').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.multiple=true;
  i.onchange=()=>{const fs=[...i.files];if(fs.length)ingest(fs.map(f=>({name:f.name,bytes:async()=>new Uint8Array(await f.arrayBuffer())})))};i.click()};
@@ -226,12 +230,12 @@ async function buildXlsx(){
  const d=new Date(),p=n=>String(n).padStart(2,'0');
  return {name:'فواتير الكهرباء - '+B.name+' - '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.xlsx',buf:await wb.xlsx.writeBuffer()}}
 const safeN=x=>String(x==null?'':x).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
-function pdfBytes(acct){if(PDFB[acct])return PDFB[acct];const v=S.inv[acct];if(v&&v.src&&A&&A.readPdf){const b=A.readPdf(v.src);if(b)return fromB64(b)}return null}
+async function pdfBytes(acct){if(PDFB[acct])return PDFB[acct];const v=S.inv[acct];if(v&&v.src&&A&&A.readPdf){const b=A.readPdf(v.src);if(b)return fromB64(b)}const d=await PDFDB.get(dataKey()+'|'+acct);if(d){PDFB[acct]=d;return d}return null}
 /* بدون فواتير → Excel فقط. مع فواتير → ZIP فيه Excel + الفواتير */
 $('xl').onclick=async()=>{try{
  if(!window.ExcelJS){$('xm').textContent=tt('no_excel');return}
  const x=await buildXlsx();const files=[];const seen=new Set();
- B.rows.forEach(r=>{if(seen.has(r.acct))return;seen.add(r.acct);const b=S.inv[r.acct]&&pdfBytes(r.acct);if(b)files.push({n:safeN('Unit '+AR(r.unit)+' - '+r.acct)+'.pdf',b})});
+ for(const r of B.rows){if(seen.has(r.acct))continue;seen.add(r.acct);const b=S.inv[r.acct]?await pdfBytes(r.acct):null;if(b)files.push({n:safeN('Unit '+AR(r.unit)+' - '+r.acct)+'.pdf',b})}
  if(!files.length||!window.JSZip){save(x.name,x.buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');return}
  const z=new JSZip(),root=safeN(x.name.replace(/\.xlsx$/,''))||'electricity',f=z.folder(root);
  f.file(x.name.replace(/[\\/:*?"<>|]/g,'-'),x.buf);const fd=f.folder('invoices - الفواتير');files.forEach(o=>fd.file(o.n,o.b));
