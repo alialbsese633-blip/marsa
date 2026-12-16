@@ -7378,21 +7378,24 @@ const SHIFT_DEF=()=>({ref:'',date:TODAY,a:'عبدالله',ae:'Abdullah',b:'تو
    ['3:00 عصراً – المساء','3:00 PM – Evening','استلام العمل من عبدالله ومواصلة المتابعة والتسويق.','Take over from Abdullah and continue follow-up and marketing.']],
   note:'يرجى الالتزام بالمواعيد وتسليم واستلام العمل دون تأخير.',notee:'Please adhere to the schedule and hand over / take over work without delay.'});
 function shiftDoc(d){
-  const T='border:1px solid #1F3864;padding:6px 8px;font-size:12px;vertical-align:middle;line-height:1.7',H='background:#1F3864;color:#fff;text-align:center;font-weight:700';
-  const rows=d.rows.map(r=>`<tr><td style="${T};width:20%"><b>${esc(r[0])}</b><div dir="ltr" style="color:#595959;font-size:.85em;text-align:right">${esc(r[1])}</div></td><td style="${T}">${esc(r[2])}<div dir="ltr" style="color:#595959;font-size:.88em;text-align:left">${esc(r[3])}</div></td></tr>`).join('');
-  const sg=[[d.a,d.ae,'موظف','Employee'],[d.b,d.be,'موظف','Employee'],[d.hr,d.hre,'الموارد البشرية','Human Resources']];
-  return `<div class="doc lh-doc">${LH_WMI}${offHead('جدول العمل اليومي وتسليم واستلام المناوبة','Daily Work Schedule & Shift Handover',d.ref)}
-  <table>${BR('التاريخ','Date',d.date?fdate(d.date):'')}</table>
-  <table style="margin-top:12px"><tr><td style="${T};${H};width:25%">الاسم<div style="font-weight:400;font-size:.85em">Name</div></td><td style="${T};${H}">الدوام<div style="font-weight:400;font-size:.85em">Working hours</div></td></tr>
-  <tr><td style="${T}"><b>${esc(d.a)}</b> <span dir="ltr" style="color:#595959">${esc(d.ae)}</span></td><td style="${T}">${esc(d.ah)}<div dir="ltr" style="color:#595959;font-size:.88em;text-align:left">${esc(d.ahe)}</div></td></tr>
-  <tr><td style="${T}"><b>${esc(d.b)}</b> <span dir="ltr" style="color:#595959">${esc(d.be)}</span></td><td style="${T}">حسب الجدول أدناه<div dir="ltr" style="color:#595959;font-size:.88em;text-align:left">As per the schedule below</div></td></tr></table>
-  <div style="margin:16px 0 6px;font:700 14px/1.6 var(--kufi);color:#16365B">جدول العمل اليومي لـ ${esc(d.b)} <span dir="ltr" style="font:600 12px/1.6 sans-serif;color:#595959">Daily schedule — ${esc(d.be)}</span></div>
-  <table><tr><td style="${T};${H};width:20%">الوقت / Time</td><td style="${T};${H}">المهمة / Task</td></tr>${rows}</table>
-  <p style="margin:14px 0 2px;font-weight:700;font-size:13px">${esc(d.note)}</p><p dir="ltr" style="margin:0 0 14px;color:#595959;font-size:12px;text-align:left">${esc(d.notee)}</p>
-  <table style="page-break-inside:avoid"><tr>${sg.map(x=>`<td style="${T};${H};width:33.33%">${esc(x[2])}<div style="font-weight:400;font-size:.85em">${esc(x[3])}</div></td>`).join('')}</tr>
-  <tr>${sg.map(x=>`<td style="${T}">الاسم / Name:<br><b>${esc(x[0])}</b> <span dir="ltr" style="color:#595959">${esc(x[1])}</span></td>`).join('')}</tr>
-  <tr>${sg.map(()=>`<td style="${T};height:62px;vertical-align:top">التوقيع / Signature:</td>`).join('')}</tr>
-  <tr>${sg.map(()=>`<td style="${T}">التاريخ / Date: ....... / ....... / ............</td>`).join('')}</tr></table>${offFoot()}</div>`}
+  const T='border:1px solid #1F3864;padding:4px 8px;font-size:12px;vertical-align:middle;line-height:1.6',H='background:#1F3864;color:#fff;font-weight:700';
+  const bi=(a,e,st)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;${st||''}"><span style="text-align:right">${a}</span><span dir="ltr" style="text-align:left;color:inherit;opacity:.8;font-weight:400;font-size:.92em">${e}</span></div>`;
+  const hc=(a,e,w)=>`<td style="${T};${H};${w?'width:'+w:''}">${bi(esc(a),esc(e))}</td>`;
+  const rows=d.rows.map(r=>`<tr><td style="${T};width:25%;vertical-align:top">${bi('<b>'+esc(r[0])+'</b>',esc(r[1]),'flex-direction:column;align-items:stretch;gap:0')}</td><td style="${T}"><div style="text-align:right">${esc(r[2])}</div><div dir="ltr" style="text-align:left;color:#595959;font-size:.92em">${esc(r[3])}</div></td></tr>`).join('');
+  const sg=[[d.a,d.ae,'موظف','Employee'],[d.b,d.be,'موظف','Employee'],[d.hr,d.hre,'الموارد البشرية','Human Resources'],['','','الإدارة العامة — اعتماد','General Management — Approval']];
+  const sc=(f)=>sg.map(x=>`<td style="${T};width:25%">${f(x)}</td>`).join('');
+  return `<div class="doc lh-doc">${LH_WMI}<style>.lh-hd img{height:76px!important}.lh-hd .oh-t{margin-top:6px!important;font-size:15px!important}.lh-hd{padding-bottom:6px!important;margin-bottom:6px!important}</style>${offHead('جدول العمل اليومي وتسليم واستلام المناوبة','Daily Work Schedule & Shift Handover',d.ref)}
+  <table><tr>${hc('التاريخ','Date','20%')}<td style="${T};background:#F2F4F8;font-weight:700;text-align:center">${d.date?fdate(d.date):''}</td>${hc('الرقم المرجعي','Ref. No.','30%')}<td style="${T};background:#F2F4F8;text-align:center" dir="ltr">${esc(d.ref||'')}</td></tr></table>
+  <table style="margin-top:8px"><tr>${hc('الاسم','Name','34%')}${hc('الدوام','Working hours')}</tr>
+  <tr><td style="${T}">${bi('<b>'+esc(d.a)+'</b>',esc(d.ae))}</td><td style="${T}">${bi(esc(d.ah),esc(d.ahe))}</td></tr>
+  <tr><td style="${T}">${bi('<b>'+esc(d.b)+'</b>',esc(d.be))}</td><td style="${T}">${bi('حسب الجدول أدناه','As per the schedule below')}</td></tr></table>
+  <div style="margin:9px 0 3px;font:700 13px/1.5 var(--kufi);color:#16365B;display:flex;justify-content:space-between"><span>جدول العمل اليومي — ${esc(d.b)}</span><span dir="ltr" style="font:600 11.5px/1.5 sans-serif;color:#595959">Daily schedule — ${esc(d.be)}</span></div>
+  <table><tr>${hc('الوقت','Time','25%')}${hc('المهمة','Task')}</tr>${rows}</table>
+  <div style="margin:8px 0 8px;padding:5px 9px;border:1px solid #D0D5DD;border-right:4px solid #1F3864;background:#F7F9FC">${bi('<b>'+esc(d.note)+'</b>',esc(d.notee),'font-size:11.5px')}</div>
+  <table style="page-break-inside:avoid"><tr>${sg.map(x=>`<td style="${T};${H};width:25%;text-align:center">${esc(x[2])}<div style="font-weight:400;font-size:.85em;opacity:.85" dir="ltr">${esc(x[3])}</div></td>`).join('')}</tr>
+  <tr>${sc(x=>bi('الاسم:','Name:')+`<div style="min-height:15px;text-align:center;white-space:nowrap"><b>${esc(x[0])}</b> <span dir="ltr" style="color:#595959">${esc(x[1])}</span></div>`)}</tr>
+  <tr>${sg.map(()=>`<td style="${T};height:64px;vertical-align:top;width:25%">${bi('التوقيع:','Signature:')}</td>`).join('')}</tr>
+  <tr>${sc(()=>bi('التاريخ:','Date:')+`<div dir="ltr" style="text-align:center;color:#888;font-size:.9em">…. / …. / ……..</div>`)}</tr></table>${offFoot()}</div>`}
 VIEWS.shiftsched=()=>{const d=V.sub.shift||(V.sub.shift=SHIFT_DEF());
   const F=(id,l,v,ty)=>`<div class="fld"><label>${l}</label><input id="sh_${id}" ${ty?`type="${ty}"`:''} value="${esc(v)}"></div>`;
   return ph('جدول العمل والتسليم','نموذج رسمي على ورق الشركة لجدول العمل اليومي وتسليم واستلام المناوبة — عبّئ البيانات ثم اطبع للتوقيع',`<button class="btn" id="shPrint">🖨️ طباعة / حفظ PDF</button>`)+
