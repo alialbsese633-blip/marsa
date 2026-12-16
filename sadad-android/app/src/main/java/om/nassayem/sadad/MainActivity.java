@@ -247,6 +247,17 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
+        public void shareText(String text) {
+            runOnUiThread(() -> {
+                try {
+                    Intent it = new Intent(Intent.ACTION_SEND);
+                    it.setType("text/plain");
+                    it.putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(it, "مشاركة"));
+                } catch (Exception e) { }
+            });
+        }
+        @JavascriptInterface
         public void openAppInfo() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { }

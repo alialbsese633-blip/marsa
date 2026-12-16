@@ -62,6 +62,7 @@ th{text-align:start}
 <div class="card step">
   <h2 data-i="h2"></h2>
   <div class="mut" data-i="h2_e"></div>
+  <div class="row"><button class="g" id="shb" data-i="sh_b"></button></div><div class="mut" id="shm" data-i="sh_h" style="margin-bottom:6px"></div>
   <div class="row"><button class="g" id="imp" data-i="imp"></button><button class="g" id="impt" data-i="imp_paste"></button></div>
   <input type="file" id="impf" accept=".json,application/json,text/plain" multiple style="display:none">
   <div id="impbox" style="display:none;margin:6px 0"><textarea id="impta" rows="4" style="width:100%;padding:8px;border:1px solid #b9cbc8;border-radius:10px;font-size:14px" placeholder="SADAD-REPLY:..."></textarea><button class="g" id="impgo" data-i="imp_apply"></button></div>
@@ -259,6 +260,14 @@ $('retry').onclick=()=>{if(!A||!A.startElec){$('pm').textContent=tt('android_onl
  SCAN=miss;persist();A.startElec(miss.join(','));$('go').disabled=true;$('retry').disabled=true;$('stop').style.display='';
  clearInterval(POLL);POLL=setInterval(()=>{tick();try{if(!JSON.parse(A.waterState()).running){$('retry').disabled=false;clearInterval(POLL);showStep(3);invSummary()}}catch(e){}},1200)};
 const KIND='elec';
+/* ===== مشاركة رابط تعبئة الفرع للموظف عبر واتساب ===== */
+const STAFF_URL=(function(){try{return localStorage.getItem('staff_url')}catch(e){return null}})()||'https://claude.ai/artifact/R65JEE7UhZwRHRxfvUV3qY';
+$('shb').onclick=()=>{const list=KIND==='water'?BRANCHES:EBRANCHES;const idx=list.findIndex(b=>b.name===B.name);
+ const url=STAFF_URL+(idx>=0?'#'+(KIND==='water'?'w':'e')+idx:'');
+ const what=KIND==='water'?'فواتير الماء':'فواتير الكهرباء',whatB=KIND==='water'?'পানির বিল':'বিদ্যুৎ বিল';
+ const msg='السلام عليكم،\nالرجاء تعبئة بيانات فرع «'+B.name+'» ('+what+'): نوع الإيجار، مسؤولية السداد، والملاحظات، من الرابط التالي، ثم اضغط «تجهيز الرد ونسخه» وأرسل الرد لي هنا في واتساب:\n'+url+'\n\nঅনুগ্রহ করে «'+B.name+'» শাখার ('+whatB+') তথ্য লিংকে গিয়ে পূরণ করুন, তারপর “উত্তর তৈরি ও কপি করুন” চেপে উত্তরটি আমাকে হোয়াটসঅ্যাপে পাঠান।';
+ if(A&&A.shareText)A.shareText(msg);else{try{navigator.clipboard.writeText(msg)}catch(e){}$('shm').textContent=msg}};
+
 /* ===== استيراد ردود الموظفين (ملف أو نص) ===== */
 function applyReply(txt){let o;txt=String(txt||'').trim();
  try{if(txt.indexOf('SADAD-REPLY:')===0)txt=decodeURIComponent(escape(atob(txt.slice(12).trim())));o=JSON.parse(txt)}catch(e){return {err:tt('imp_bad')}}
