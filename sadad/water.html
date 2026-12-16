@@ -256,7 +256,7 @@ function render(){const t=$('tb');t.innerHTML='';const h=t.insertRow();
  B.rows.forEach(r=>{const s=S.res[r.acct]||{},v=S.inv[r.acct],j=judge(r),tr=t.insertRow();
   [r.apt,r.acct,s.due,s.date,v?tt('att'):tt('miss'),v&&v.invNo,v&&v.invDate,v?v.prev:r.prev,v&&v.cur,v&&v.current.toFixed(3),j.p.join(' | ')].forEach((x,k)=>{const td=tr.insertCell();td.textContent=x==null?'':x;if(k==2)td.className='n '+j.c;else if(k==4)td.className='n '+(v?'ok':'bad');else if(k>0&&k<10)td.className='n';if(k==10)td.className='pr'})});
  invSummary()}
-function invSummary(){const u=uniq(),miss=u.filter(a=>!S.inv[a]);const e=$('pm2');if($('xz')){$('xz').style.display=(!miss.length&&u.length)?'':'none';$('xzh').style.display=(!miss.length&&u.length)?'':'none'}if(!e)return;
+function invSummary(){const u=uniq(),miss=u.filter(a=>!S.inv[a]);const e=$('pm2');if($('xz')){const any=u.length>miss.length;$('xz').style.display=any?'':'none';$('xzh').style.display=any?'':'none'}if(!e)return;
  e.innerHTML=(miss.length?'<b style="color:#c0392b">'+tt('inv_missing',miss.length,u.length,B.rows.filter(r=>miss.includes(r.acct)).map(r=>r.apt).join(', '))+'</b>':'<b style="color:#1d8a4a">'+tt('inv_all',u.length)+'</b>')}
 
 /* ===== التصدير ===== */

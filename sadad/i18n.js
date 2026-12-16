@@ -3,7 +3,7 @@
 var D={
 ar:{
  h4e:"فواتير الكهرباء (اختياري)",h4e_hint:"فواتير الكهرباء تتأخر أحياناً. إن نزلت فحدّد المجلد أو اختر الملفات وتُربط بالحساب تلقائياً. وإن لم تنزل كمّل بدونها وسيُصدَّر الإكسل فقط.",xl_e:"تصدير ملف الكهرباء (Excel)",xz_e:"تصدير ملف الكهرباء (Excel + الفواتير)",xl_e_hint:"لا توجد فواتير مرفقة، سيُحفظ ملف Excel فقط.",inv_count_e:function(n,t){return "فواتير مرفقة: "+n+" من "+t+" (اختياري)"},
- xz:"تصدير الملف الكامل (Excel + الفواتير)",xz_hint:"يُحفظ ملف واحد مضغوط (ZIP) فيه ملف Excel وكل الفواتير المرفقة.",
+ xz:"تصدير الملف الكامل (Excel + الفواتير)",xz_hint:"يُحفظ ملف واحد مضغوط (ZIP) فيه ملف Excel وكل الفواتير المرفقة (حتى لو بعضها ناقص، والناقص يُكتب في ملف README).",
  lang_btn:"EN",home:"الرئيسية",prev:"السابق",next:"التالي",step_of:function(a,b){return "الخطوة "+a+" من "+b},
  gate_title:"سداد",gate_prompt:"أدخل رمز الموظفين للدخول",gate_err:"الرمز غير صحيح",gate_btn:"دخول",
  h_sub:"نسائم صلالة — أدوات ONEIC",
@@ -40,7 +40,7 @@ ar:{
 },
 en:{
  h4e:"Electricity invoices (optional)",h4e_hint:"Electricity invoices are sometimes late. If they are out, pick the folder or the files and they are linked to the account automatically. If not, continue without them and only the Excel is exported.",xl_e:"Export electricity file (Excel)",xz_e:"Export electricity file (Excel + invoices)",xl_e_hint:"No invoices attached, only the Excel will be saved.",inv_count_e:function(n,t){return "Invoices attached: "+n+" of "+t+" (optional)"},
- xz:"Export full package (Excel + invoices)",xz_hint:"Saves one ZIP file containing the Excel and all attached invoices.",
+ xz:"Export full package (Excel + invoices)",xz_hint:"Saves one ZIP file containing the Excel and all attached invoices (even if some are missing; missing ones are listed in a README).",
  lang_btn:"বাং",home:"Home",prev:"Back",next:"Next",step_of:function(a,b){return "Step "+a+" of "+b},
  gate_title:"Sadad",gate_prompt:"Enter the staff code to continue",gate_err:"Wrong code",gate_btn:"Enter",
  h_sub:"Nassayem Salalah — ONEIC tools",
@@ -77,7 +77,7 @@ en:{
 },
 bn:{
  h4e:"বিদ্যুৎ ইনভয়েস (ঐচ্ছিক)",h4e_hint:"বিদ্যুতের ইনভয়েস মাঝে মাঝে দেরিতে আসে। এসে গেলে ফোল্ডার বা ফাইল বেছে নিন, নিজে থেকেই অ্যাকাউন্টের সাথে যুক্ত হবে। না এলে ছাড়াই এগিয়ে যান, শুধু Excel এক্সপোর্ট হবে।",xl_e:"বিদ্যুতের ফাইল এক্সপোর্ট (Excel)",xz_e:"বিদ্যুতের ফাইল এক্সপোর্ট (Excel + ইনভয়েস)",xl_e_hint:"কোনো ইনভয়েস যুক্ত নেই, শুধু Excel সংরক্ষিত হবে।",inv_count_e:function(n,t){return "যুক্ত ইনভয়েস: "+t+"টির মধ্যে "+n+"টি (ঐচ্ছিক)"},
- xz:"সম্পূর্ণ প্যাকেজ এক্সপোর্ট (Excel + ইনভয়েস)",xz_hint:"একটি ZIP ফাইলে Excel ও সব যুক্ত ইনভয়েস সংরক্ষিত হবে।",
+ xz:"সম্পূর্ণ প্যাকেজ এক্সপোর্ট (Excel + ইনভয়েস)",xz_hint:"একটি ZIP ফাইলে Excel ও সব যুক্ত ইনভয়েস সংরক্ষিত হবে (কিছু বাদ থাকলেও; বাদ পড়াগুলো README-তে লেখা থাকবে)।",
  lang_btn:"ع",home:"হোম",prev:"পেছনে",next:"পরবর্তী",step_of:function(a,b){return "ধাপ "+a+" / "+b},
  gate_title:"সাদাদ",gate_prompt:"প্রবেশ করতে স্টাফ কোড দিন",gate_err:"কোড ভুল",gate_btn:"প্রবেশ",
  h_sub:"নাসায়েম সালালাহ — ONEIC টুলস",
