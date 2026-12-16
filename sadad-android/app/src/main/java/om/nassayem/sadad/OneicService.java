@@ -331,7 +331,8 @@ public class OneicService extends AccessibilityService {
         return b.append("]}").toString();
     }
 
-    void wSet(int st) { wSt = st; wStateSince = System.currentTimeMillis(); wTries = 0; }
+    static boolean wSawBusy = false;
+    void wSet(int st) { wSt = st; wStateSince = System.currentTimeMillis(); wTries = 0; wSawBusy = false; }
 
     boolean onQuick(AccessibilityNodeInfo root) {
         return find(root, HIST) != null && find(root, INV) != null && meterField(root) != null;
@@ -379,7 +380,7 @@ public class OneicService extends AccessibilityService {
 
         // الفاتورة قد تفتح خارج ONEIC: ننتظر ثم نرجع
         if (!inOneic) {
-            if (wSt == W_IWAIT && now - wStateSince > 4000) { wSt = W_IBACK; wStateSince = now; wTries = 0; wBack(); return; }
+            if (wSt == W_IWAIT && now - wStateSince > (wElec ? 9000 : 4000)) { wSt = W_IBACK; wStateSince = now; wTries = 0; wBack(); return; }
             if (wSt == W_IBACK && now - lastAction > 2500) {
                 wTries++;
                 if (wTries > 3) { launchOneic(); wTries = 0; } else wBack();
@@ -500,11 +501,17 @@ public class OneicService extends AccessibilityService {
             case W_IWAIT: {
                 if (wElec) {
                     // الفاتورة قد لا تكون صدرت: ONEIC يدور ~25 ثانية ثم يقول "الفاتورة في صدد الإصدار"
-                    if (invPendAt > wStateSince - 1000 || (quick && anyLabel(root, PENDING))) {
-                        wInv = "لم تنزل بعد"; wInvSkip = true; log("الفاتورة لم تنزل بعد — أتخطى الفواتير لباقي الحسابات"); wSet(W_NEXT); return;
+                    // أثناء الدوران قد تختفي أزرار الصفحة (quick=false): لا نضغط رجوع، وننتظر.
+                    boolean pend = invPendAt > wStateSince - 1000 || anyLabel(root, PENDING);
+                    if (!quick) wSawBusy = true;
+                    if (pend || (quick && wSawBusy && now - wStateSince > 3000) || (quick && now - wStateSince > 45000)) {
+                        wInv = "لم تنزل بعد"; wInvSkip = true;
+                        log("الفاتورة لم تنزل بعد — أكمل البيانات بدون الفواتير لباقي الملف");
+                        wSet(quick ? W_NEXT : W_IBACK);
+                        return;
                     }
-                    if (quick && now - wStateSince > 50000) { wInv = "لم تنزل بعد"; wInvSkip = true; log("لا استجابة للفاتورة بعد 50 ثانية — أعتبرها لم تنزل"); wSet(W_NEXT); return; }
-                    if (!quick && now - wStateSince > 6000) { wBack(); wSet(W_IBACK); }
+                    // ما زالت خارج الصفحة بعد 40 ثانية: غالبًا فُتحت الفاتورة نفسها، نرجع
+                    if (!quick && now - wStateSince > 40000) { wBack(); wSet(W_IBACK); }
                     return;
                 }
                 if (quick && now - wStateSince > 2500) { wInv = "لم تُفتح"; wSet(W_NEXT); return; }
