@@ -284,7 +284,7 @@ async function buildXlsx(){
   if(first[r.acct]!==undefined)sys.unshift('حساب مكرر مع الصف '+first[r.acct]);else first[r.acct]=r.no;
   const mon=v?MN[v.mm-1]+' '+v.yy:(r.month||'');
   const row=ws.addRow([r.no,r.apt,x.type||null,x.resp||null,Number(r.acct),v?v.invDate:null,mon,v?v.meter:r.meter,v?v.prev:(r.prev===''?null:r.prev),v?v.cur:null,
-   {formula:'IF(COUNT(I'+n+':J'+n+')<2,"",J'+n+'-I'+n+')'},v?v.current:null,s&&s.due!==''?Number(s.due):null,s?(s.date||''):'',v?v.invNo:null,x.note||null,sys.join('؛ ')]);
+   (v&&v.cons!==undefined?v.cons:{formula:'IF(COUNT(I'+n+':J'+n+')<2,"",J'+n+'-I'+n+')'}),v?v.current:null,s&&s.due!==''?Number(s.due):null,s?(s.date||''):'',v?v.invNo:null,x.note||null,sys.join('؛ ')]);
   row.eachCell({includeEmpty:true},c=>{c.border=BD();c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
   row.getCell(12).numFmt='0.000';row.getCell(13).numFmt='0.000';row.getCell(15).numFmt='@';
   if(s||v)row.getCell(13).fill=FILL(CL[j.c]);
