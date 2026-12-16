@@ -43,6 +43,8 @@ td.wn{background:var(--warnl);color:var(--warn);font-weight:700}
   <h2>١) اختر الفرع</h2>
   <select id="br" style="max-width:none;width:100%;font-size:16px;padding:10px"></select>
   <div class="mut" id="brinfo" style="margin-top:6px"></div>
+  <div class="row" style="align-items:center"><select id="runs" style="max-width:none;flex:1;font-size:14px;padding:8px"></select><button class="g" id="newrun">فحص جديد</button><button class="g" id="delrun" style="color:#b3261e;border-color:#b3261e">حذف</button></div>
+  <div class="mut">كل فحص يُحفظ مستقلاً بتاريخه، وتقدر ترجع لأي فحص سابق.</div>
 </div>
 
 <div class="card">
@@ -79,14 +81,37 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 let B=null,S={st:{},res:{}},POLL=null,SCAN=[];
 const AR=x=>String(x==null?'':x).split('\n').pop();
 const key=r=>r.acct;
-function load(){S={st:{},res:{}};try{S=Object.assign(S,JSON.parse(lsGet('e1_'+B.name)||'{}'))}catch(e){}}
-function persist(){lsSet('e1_'+B.name,JSON.stringify(S))}
+const PFX='e1_',NEWS=()=>({st:{},res:{}});
+function load(){S=NEWS();try{S=Object.assign(S,JSON.parse(lsGet(dataKey())||'{}'))}catch(e){}}
+function persist(){lsSet(dataKey(),JSON.stringify(S))}
+/* ===== فحوصات مستقلة لكل فرع (محفوظة بالتاريخ) ===== */
+let M={list:[],cur:null};
+const pad2=n=>String(n).padStart(2,'0');
+function runName(){const d=new Date();return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())}
+function dataKey(){return PFX+B.name+'_'+M.cur}
+function metaLoad(){let m=null;try{m=JSON.parse(lsGet(PFX+'r_'+B.name)||'null')}catch(e){}
+ if(!m||!m.list||!m.list.length){m={list:[],cur:null};const old=lsGet(PFX+B.name);
+  if(old){lsSet(PFX+B.name+'_r0',old);m.list.push({id:'r0',name:'فحص سابق (قبل التحديث)'});m.cur='r0'}
+  else{m.list.push({id:'r'+Date.now(),name:runName()});m.cur=m.list[0].id}
+  lsSet(PFX+'r_'+B.name,JSON.stringify(m))}
+ if(!m.list.some(x=>x.id===m.cur))m.cur=m.list[m.list.length-1].id;M=m}
+function metaSave(){lsSet(PFX+'r_'+B.name,JSON.stringify(M))}
+function fillRuns(){const s=$('runs');s.innerHTML='';M.list.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;s.append(o)});s.value=M.cur}
+$('runs').onchange=()=>{M.cur=$('runs').value;metaSave();switchRun()};
+$('newrun').onclick=()=>{if(!confirm('بدء فحص جديد؟ الفحص الحالي يبقى محفوظاً، ونوع الإيجار والمسؤولية والملاحظات تنتقل للفحص الجديد.'))return;
+ const st=JSON.parse(JSON.stringify(S.st||{}));const id='r'+Date.now();M.list.push({id,name:runName()});M.cur=id;metaSave();
+ S=NEWS();S.st=st;persist();fillRuns();switchRun()};
+$('delrun').onclick=()=>{if(M.list.length<2){alert('لا يمكن حذف الفحص الوحيد');return}
+ if(!confirm('حذف هذا الفحص نهائياً؟'))return;try{localStorage.removeItem(dataKey())}catch(e){}
+ M.list=M.list.filter(x=>x.id!==M.cur);M.cur=M.list[M.list.length-1].id;metaSave();fillRuns();switchRun()};
+function switchRun(){load();$('pb').style.width='0';$('ps').textContent='';renderSt();render()}
+
 function uniq(){const s=new Set();return B.rows.map(r=>r.acct).filter(a=>!s.has(a)&&s.add(a))}
 if(A&&A.autoReady&&!A.autoReady())$('needSvc').style.display='';
 EBRANCHES.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name+' ('+b.rows.length+')';$('br').append(o)});
 $('br').value=lsGet('e1_last')||0;if(!$('br').value)$('br').value=0;
 $('br').onchange=()=>{lsSet('e1_last',$('br').value);pick()};
-function pick(){B=EBRANCHES[+$('br').value]||EBRANCHES[0];load();$('brinfo').textContent=B.rows.length+' حساب';$('pb').style.width='0';$('ps').textContent='';renderSt();render()}
+function pick(){B=EBRANCHES[+$('br').value]||EBRANCHES[0];metaLoad();fillRuns();load();$('brinfo').textContent=B.rows.length+' حساب';$('pb').style.width='0';$('ps').textContent='';renderSt();render()}
 function sel(opts,v,cb){const s=document.createElement('select');const e=document.createElement('option');e.value='';e.textContent='—';s.append(e);
  opts.forEach(x=>{const o=document.createElement('option');o.value=o.textContent=x;s.append(o)});s.value=v||'';s.onchange=()=>cb(s.value);return s}
 function renderSt(){const t=$('st');t.innerHTML='';const h=t.insertRow();['الوحدة','الحساب','مسؤولية السداد','ملاحظة'].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});

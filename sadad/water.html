@@ -43,6 +43,8 @@ td.wn{background:var(--warnl);color:var(--warn);font-weight:700}
   <h2>١) اختر الفرع</h2>
   <select id="br" style="max-width:none;width:100%;font-size:16px;padding:10px"></select>
   <div class="mut" id="brinfo" style="margin-top:6px"></div>
+  <div class="row" style="align-items:center"><select id="runs" style="max-width:none;flex:1;font-size:14px;padding:8px"></select><button class="g" id="newrun">فحص جديد</button><button class="g" id="delrun" style="color:#b3261e;border-color:#b3261e">حذف</button></div>
+  <div class="mut">كل فحص يُحفظ مستقلاً بتاريخه، وتقدر ترجع لأي فحص سابق.</div>
   <div class="row"><button class="g" id="imp">تحديث القوالب من ملفات (اختياري)</button></div>
   <div class="mut" id="im"></div>
 </div>
@@ -97,8 +99,31 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 
 let B=null,S={st:{},res:{},inv:{}},POLL=null,SCAN=[];
 const key=r=>String(r.apt)+'|'+r.acct;
-function load(){S={st:{},res:{},inv:{}};try{S=Object.assign(S,JSON.parse(lsGet('w3_'+B.name)||'{}'))}catch(e){}}
-function persist(){lsSet('w3_'+B.name,JSON.stringify(S))}
+const PFX='w3_',NEWS=()=>({st:{},res:{},inv:{}});
+function load(){S=NEWS();try{S=Object.assign(S,JSON.parse(lsGet(dataKey())||'{}'))}catch(e){}}
+function persist(){lsSet(dataKey(),JSON.stringify(S))}
+/* ===== فحوصات مستقلة لكل فرع (محفوظة بالتاريخ) ===== */
+let M={list:[],cur:null};
+const pad2=n=>String(n).padStart(2,'0');
+function runName(){const d=new Date();return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())}
+function dataKey(){return PFX+B.name+'_'+M.cur}
+function metaLoad(){let m=null;try{m=JSON.parse(lsGet(PFX+'r_'+B.name)||'null')}catch(e){}
+ if(!m||!m.list||!m.list.length){m={list:[],cur:null};const old=lsGet(PFX+B.name);
+  if(old){lsSet(PFX+B.name+'_r0',old);m.list.push({id:'r0',name:'فحص سابق (قبل التحديث)'});m.cur='r0'}
+  else{m.list.push({id:'r'+Date.now(),name:runName()});m.cur=m.list[0].id}
+  lsSet(PFX+'r_'+B.name,JSON.stringify(m))}
+ if(!m.list.some(x=>x.id===m.cur))m.cur=m.list[m.list.length-1].id;M=m}
+function metaSave(){lsSet(PFX+'r_'+B.name,JSON.stringify(M))}
+function fillRuns(){const s=$('runs');s.innerHTML='';M.list.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;s.append(o)});s.value=M.cur}
+$('runs').onchange=()=>{M.cur=$('runs').value;metaSave();switchRun()};
+$('newrun').onclick=()=>{if(!confirm('بدء فحص جديد؟ الفحص الحالي يبقى محفوظاً، ونوع الإيجار والمسؤولية والملاحظات تنتقل للفحص الجديد.'))return;
+ const st=JSON.parse(JSON.stringify(S.st||{}));const id='r'+Date.now();M.list.push({id,name:runName()});M.cur=id;metaSave();
+ S=NEWS();S.st=st;persist();fillRuns();switchRun()};
+$('delrun').onclick=()=>{if(M.list.length<2){alert('لا يمكن حذف الفحص الوحيد');return}
+ if(!confirm('حذف هذا الفحص نهائياً؟'))return;try{localStorage.removeItem(dataKey())}catch(e){}
+ M.list=M.list.filter(x=>x.id!==M.cur);M.cur=M.list[M.list.length-1].id;metaSave();fillRuns();switchRun()};
+function switchRun(){load();$('pb').style.width='0';$('ps').textContent='';renderSt();render()}
+
 function uniq(){const s=new Set();return B.rows.map(r=>r.acct).filter(a=>!s.has(a)&&s.add(a))}
 
 try{const t=JSON.parse(lsGet('w3_tpl')||'[]');if(t.length)BRANCHES=t}catch(e){}
@@ -118,7 +143,7 @@ $('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.ac
    lsSet('w3_tpl',JSON.stringify(BRANCHES));fillBr();pick();$('im').textContent='تم استيراد '+add+' فرع، وصارت محفوظة في التطبيق'}
   catch(e){$('im').textContent='تعذّر قراءة الملف: '+e.message}};i.click()};
 $('br').onchange=()=>{lsSet('w3_last',$('br').value);pick()};
-function pick(){B=BRANCHES[+$('br').value]||BRANCHES[0];if(!B){$('brinfo').textContent='لا توجد قوالب بعد';$('st').innerHTML='';$('tb').innerHTML='';return}load();
+function pick(){B=BRANCHES[+$('br').value]||BRANCHES[0];if(!B){$('brinfo').textContent='لا توجد قوالب بعد';$('st').innerHTML='';$('tb').innerHTML='';return}metaLoad();fillRuns();load();
  const u=uniq().length;$('brinfo').textContent=B.rows.length+' صف / '+u+' حساب'+(u<B.rows.length?' — فيه حسابات مكررة بين الشقق':'');
  $('pb').style.width='0';$('ps').textContent='';renderSt();render()}
 
@@ -186,13 +211,13 @@ function folderInfo(){try{return A.folderName()||''}catch(e){return ''}}
 function showFolder(){const f=folderInfo();$('fn').textContent=f?('المجلد: '+f):'لم يُحدَّد مجلد بعد';$('fauto').style.display=f?'':'none'}
 async function autoRead(){if(!HASF||!folderInfo())return;
  let l=[];try{l=JSON.parse(A.listPdfs())}catch(e){}
- l.sort((a,b)=>b.mod-a.mod);const seen=JSON.parse(lsGet('w3_seen')||'{}');
+ l.sort((a,b)=>b.mod-a.mod);const seen=JSON.parse(lsGet('s_'+dataKey())||'{}');
  const fresh=l.filter(x=>seen[x.id]!==x.mod);
  if(!fresh.length){$('pm').textContent='لا توجد فواتير جديدة في المجلد ('+l.length+' ملف تمت قراءتها سابقاً)';return}
  await ingest(fresh.map(x=>({name:x.name,bytes:async()=>fromB64(A.readPdf(x.id))})));
- fresh.forEach(x=>seen[x.id]=x.mod);lsSet('w3_seen',JSON.stringify(seen))}
+ fresh.forEach(x=>seen[x.id]=x.mod);lsSet('s_'+dataKey(),JSON.stringify(seen))}
 window.onFolder=()=>{showFolder();autoRead()};
-if(HASF){$('pickf').onclick=()=>A.pickFolder();$('fauto').onclick=()=>{lsSet('w3_seen','{}');autoRead()};showFolder()}
+if(HASF){$('pickf').onclick=()=>A.pickFolder();$('fauto').onclick=()=>{lsSet('s_'+dataKey(),'{}');autoRead()};showFolder()}
 else{$('frow').style.display='none'}
 
 /* ===== النتائج ===== */
