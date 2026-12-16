@@ -17,22 +17,25 @@ a.t .ic svg{width:28px;height:28px;stroke:var(--teal-d);fill:none;stroke-width:1
 a.t b{display:block;font-size:18px;margin-bottom:3px}
 a.t span{font-size:13px;color:var(--mut);line-height:1.5}
 a.t .ar{margin-right:auto;color:var(--mut);font-size:24px}
+.langbtn{border:1px solid var(--line);background:var(--teal-l);color:var(--teal-d);border-radius:10px;padding:7px 14px;font-size:13px;font-weight:700}
+a.t .ar{transform:none}
 </style>
+<script src="i18n.js"></script>
 <script src="gate.js"></script>
 </head>
 <body>
-<header><h1>سداد</h1><p>نسائم صلالة — أدوات ONEIC</p></header>
+<header><h1 data-i="gate_title"></h1><p data-i="h_sub"></p><button class="langbtn" style="margin-top:8px"></button></header>
 <a class="t" href="index.html">
   <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
-  <div><b>شحن عدادات الكهرباء</b><span>اختر الفرع والشقق والمبلغ، وسداد يعبّي ONEIC لك</span></div><div class="ar">‹</div>
+  <div><b data-i="h_elec_b"></b><span data-i="h_elec_s"></span></div><div class="ar">‹</div>
 </a>
 <a class="t" href="water.html">
   <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3c3 4.2 5.500 7 5.500 10.200A5.500 5.500 0 0 1 6.500 13.200C6.500 10 9 7.200 12 3z"/></svg></div>
-  <div><b>فحص فواتير الماء</b><span>يسحب المستحق وآخر دفع وأحدث فاتورة من ONEIC ويعبّي ملف Excel الفرع</span></div><div class="ar">‹</div>
+  <div><b data-i="h_water_b"></b><span data-i="h_water_s"></span></div><div class="ar">‹</div>
 </a>
 <a class="t" href="electric.html">
   <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/><circle cx="12" cy="12" r="10" stroke-opacity=".25"/></svg></div>
-  <div><b>فحص فواتير الكهرباء</b><span>يسحب المستحق وآخر دفع من ONEIC لحسابات الفروع ويعبّي ملف Excel</span></div><div class="ar">‹</div>
+  <div><b data-i="h_scane_b"></b><span data-i="h_scane_s"></span></div><div class="ar">‹</div>
 </a>
 </body>
 </html>
