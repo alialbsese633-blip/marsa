@@ -82,6 +82,7 @@ th{text-align:start}
   <div class="row" id="frow"><button class="g" id="pickf" data-i="pickf"></button><button class="g" id="fauto" style="display:none" data-i="fauto"></button></div>
   <div class="mut" id="fn"></div>
   <div class="row"><button class="g" id="pdf" data-i="pdf"></button></div>
+  <div class="row"><button id="retry" style="display:none;background:#b9770e"></button></div><div class="mut" id="retryh" style="display:none" data-i="retry_hint"></div>
   <div class="mut" id="pm" style="margin-top:8px"></div>
   <div class="mut" id="pm2" style="margin-top:6px"></div>
 </div>
@@ -260,7 +261,7 @@ function render(){const t=$('tb');t.innerHTML='';const h=t.insertRow();
  B.rows.forEach(r=>{const s=S.res[r.acct]||{},v=S.inv[r.acct],j=judge(r),tr=t.insertRow();
   [r.apt,r.acct,s.due,s.date,v?tt('att'):tt('miss'),v&&v.invNo,v&&v.invDate,v?v.prev:r.prev,v&&v.cur,v&&v.current.toFixed(3),j.p.join(' | ')].forEach((x,k)=>{const td=tr.insertCell();td.textContent=x==null?'':x;if(k==2)td.className='n '+j.c;else if(k==4)td.className='n '+(v?'ok':'bad');else if(k>0&&k<10)td.className='n';if(k==10)td.className='pr'})});
  invSummary()}
-function invSummary(){const u=uniq(),miss=u.filter(a=>!S.inv[a]);const e=$('pm2');if($('xz')){const any=u.length>miss.length;$('xz').style.display=any?'':'none';$('xzh').style.display=any?'':'none'}if(!e)return;
+function invSummary(){try{const mm=uniq().filter(a=>!S.inv[a]).length,ok=!!(A&&A.startWater&&A.pickFolder);$('retry').style.display=(mm&&ok)?'':'none';$('retryh').style.display=(mm&&ok)?'':'none';$('retry').textContent=tt('retry',mm)}catch(e){}const u=uniq(),miss=u.filter(a=>!S.inv[a]);const e=$('pm2');if($('xz')){const any=u.length>miss.length;$('xz').style.display=any?'':'none';$('xzh').style.display=any?'':'none'}if(!e)return;
  e.innerHTML=(miss.length?'<b style="color:#c0392b">'+tt('inv_missing',miss.length,u.length,B.rows.filter(r=>miss.includes(r.acct)).map(r=>r.apt).join(', '))+'</b>':'<b style="color:#1d8a4a">'+tt('inv_all',u.length)+'</b>')}
 
 /* ===== التصدير ===== */
@@ -312,6 +313,12 @@ $('xz').onclick=async()=>{try{
  const buf=await z.generateAsync({type:'arraybuffer'});save(root+'.zip',buf,'application/zip')
 }catch(e){$('xm').textContent=tt('export_err')+e.message}};
 /* ===== خطوات ===== */
+
+/* إعادة تحميل وفتح الفواتير الناقصة فقط */
+$('retry').onclick=()=>{if(!A||!A.startWater){$('pm').textContent=tt('android_only');return}
+ const miss=uniq().filter(a=>!S.inv[a]);if(!miss.length)return;
+ SCAN=miss;persist();A.startWater(miss.join(','));$('go').disabled=true;$('retry').disabled=true;$('stop').style.display='';
+ clearInterval(POLL);POLL=setInterval(()=>{tick();try{if(!JSON.parse(A.waterState()).running){$('retry').disabled=false;clearInterval(POLL);showStep(3);invSummary()}}catch(e){}},1200)};
 let cur=0;
 function showStep(n){cur=Math.max(0,Math.min(STEPK.length-1,n));
  document.querySelectorAll('.step').forEach((e,i)=>e.classList.toggle('on',i===cur));
