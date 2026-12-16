@@ -87,6 +87,7 @@ public class OneicService extends AccessibilityService {
     public static void start(String metersCsv, String amount) {
         List<String> l = new ArrayList<>();
         for (String m : metersCsv.split("[,\\s]+")) if (!m.trim().isEmpty()) l.add(m.trim());
+        waterAcc = null;
         log("بدء: " + l.size() + " عداد " + l + " مبلغ " + amount);
         jobMeters = l;
         jobAmount = amount;
@@ -122,6 +123,7 @@ public class OneicService extends AccessibilityService {
 
     void run() {
         if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; }
+        if (waterAcc != null) { runWater(); return; }
         if (jobMeters == null) return;
         long timeout = BASE_TIMEOUT_MS + jobMeters.size() * 6000L;
         if (System.currentTimeMillis() - jobStart > timeout) {
@@ -270,6 +272,269 @@ public class OneicService extends AccessibilityService {
             if (!onRecharge) { finish("سداد: جاهز ✓ راجع الملخص ثم اضغط استمرار للدفع"); return; }
             if (++contTries > 10) finish("سداد: اضغط استمرار");
         }
+    }
+
+
+    // =====================================================================
+    //  وضع فحص الماء: لكل حساب → كتابة الرقم في خانة البحث → السجل (آخر دفع)
+    //  → إجمالي المستحق → أحدث فاتورة. للقراءة فقط، ولا يضغط زر الدفع أبداً.
+    // =====================================================================
+    static List<String> waterAcc = null;
+    static final List<String[]> waterRes = new ArrayList<>();   // acct,status,due,lastDate,lastAmt,invoice,note
+    static int wIdx = 0, wSt = 0, wTries = 0;
+    static boolean wReset = false;
+    static long wAccStart = 0, wStateSince = 0;
+    static String wDue = "", wDate = "", wAmt = "", wInv = "", wNote = "";
+
+    static final String[] HIST = {"السجل", "History", "Payment History"};
+    static final String[] INV = {"أحدث فاتورة", "Latest Bill", "Latest Invoice", "Last Bill", "Last Invoice"};
+    static final String[] DUE = {"إجمالي المبلغ المستحق للدفع", "اجمالي المبلغ المستحق للدفع", "Total Amount Due", "Total Due", "Total Outstanding"};
+    static final String[] BAD_ACC = {"غير صحيح", "غير موجود", "invalid", "not found", "no bill", "لا توجد فاتورة", "لا يوجد"};
+    static final Pattern DATE = Pattern.compile("(\\d{2})-(\\d{2})-(\\d{4})");
+    static final Pattern MONEY = Pattern.compile("(\\d+\\.\\d{2,4})");
+
+    static final int W_NAV = 0, W_TYPE = 1, W_HIST = 2, W_HREAD = 3, W_HBACK = 4, W_DUE = 5, W_DREAD = 6, W_DBACK = 7, W_INV = 8, W_IWAIT = 9, W_IBACK = 10, W_NEXT = 11;
+
+    public static void startWater(String accCsv) {
+        List<String> l = new ArrayList<>();
+        for (String m : accCsv.split("[,\\s]+")) if (m.trim().matches("\\d{6,12}") && !l.contains(m.trim())) l.add(m.trim());
+        synchronized (waterRes) { waterRes.clear(); }
+        jobMeters = null;
+        waterAcc = l;
+        wIdx = 0; wReset = true;
+        log("فحص الماء: بدء " + l.size() + " حساب");
+    }
+
+    public static void stopWater() { waterAcc = null; log("فحص الماء: أُوقف يدوياً"); }
+
+    public static synchronized String waterJson() {
+        StringBuilder b = new StringBuilder("{\"running\":").append(waterAcc != null)
+                .append(",\"idx\":").append(wIdx).append(",\"total\":").append(waterAcc == null ? waterRes.size() : waterAcc.size())
+                .append(",\"state\":").append(wSt).append(",\"rows\":[");
+        synchronized (waterRes) {
+            for (int i = 0; i < waterRes.size(); i++) {
+                if (i > 0) b.append(',');
+                b.append('[');
+                String[] r = waterRes.get(i);
+                for (int k = 0; k < r.length; k++) { if (k > 0) b.append(','); b.append('"').append(r[k].replace("\\", "\\\\").replace("\"", "'")).append('"'); }
+                b.append(']');
+            }
+        }
+        return b.append("]}").toString();
+    }
+
+    void wSet(int st) { wSt = st; wStateSince = System.currentTimeMillis(); wTries = 0; }
+
+    boolean onQuick(AccessibilityNodeInfo root) {
+        return find(root, HIST) != null && find(root, INV) != null && meterField(root) != null;
+    }
+
+    void wRecord(String status) {
+        String acct = waterAcc.get(wIdx);
+        synchronized (waterRes) { waterRes.add(new String[]{acct, status, wDue, wDate, wAmt, wInv, wNote}); }
+        log("نتيجة " + acct + ": " + status + " | مستحق " + wDue + " | آخر دفع " + wDate + " " + wAmt + " | فاتورة " + wInv + " " + wNote);
+        wIdx++;
+        wDue = ""; wDate = ""; wAmt = ""; wInv = ""; wNote = "";
+        wAccStart = System.currentTimeMillis();
+        if (wIdx >= waterAcc.size()) {
+            finishWater();
+        } else wSet(W_TYPE);
+    }
+
+    void finishWater() {
+        int n = waterAcc == null ? 0 : waterAcc.size();
+        waterAcc = null;
+        log("فحص الماء: انتهى (" + n + " حساب)");
+        Toast.makeText(this, "سداد: انتهى فحص الماء ✓ ارجع لتطبيق سداد للتصدير", Toast.LENGTH_LONG).show();
+        performGlobalAction(GLOBAL_ACTION_BACK);
+    }
+
+    void wBack() { performGlobalAction(GLOBAL_ACTION_BACK); acted(); }
+
+    void runWater() {
+        if (wReset) { wReset = false; wSet(W_NAV); wAccStart = System.currentTimeMillis(); wDue = ""; wDate = ""; wAmt = ""; wInv = ""; wNote = ""; }
+        if (waterAcc == null || wIdx >= waterAcc.size()) return;
+        long now = System.currentTimeMillis();
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        boolean inOneic = root != null && root.getPackageName() != null && "com.oneic.om".contentEquals(root.getPackageName());
+
+        // الفاتورة قد تفتح خارج ONEIC: ننتظر ثم نرجع
+        if (!inOneic) {
+            if (wSt == W_IWAIT && now - wStateSince > 5000) { wBack(); wSet(W_IBACK); }
+            return;
+        }
+        if (now - lastAction < 900) return;
+
+        // مهلة لكل حساب
+        if (wSt != W_NAV && now - wAccStart > 70000) {
+            dump(root);
+            wNote = "انتهت المهلة عند الخطوة " + wSt;
+            log("مهلة الحساب " + waterAcc.get(wIdx) + " عند الخطوة " + wSt);
+            wRecord("تعذّر");
+            if (!onQuick(root)) wBack();
+            return;
+        }
+        if (wSt == W_NAV && now - wAccStart > 60000) {
+            dump(root);
+            Toast.makeText(this, "سداد: ما وصلت لصفحة الدفع السريع للمياه", Toast.LENGTH_LONG).show();
+            waterAcc = null; log("فحص الماء: فشل التنقل"); return;
+        }
+
+        String acct = waterAcc.get(wIdx);
+        boolean quick = onQuick(root);
+
+        switch (wSt) {
+            case W_NAV: {
+                if (quick) { selectWaterTab(root); wSet(W_TYPE); return; }
+                AccessibilityNodeInfo qp = findWide(root, QUICK_PAY);
+                if (qp != null) { if (tap(qp) || click(qp)) acted(); return; }
+                AccessibilityNodeInfo wt = find(root, WATER);
+                if (wt != null) { if (click(wt)) acted(); }
+                return;
+            }
+            case W_TYPE: {
+                if (!quick) { if (now - wStateSince > 4000) wBack(); return; }
+                AccessibilityNodeInfo f = meterField(root);
+                if (f.getText() != null && f.getText().toString().replaceAll("\\D", "").equals(acct)) { wSet(W_HIST); return; }
+                if (wTries++ > 5) { wNote = "تعذّرت كتابة الرقم"; wRecord("تعذّر"); return; }
+                setText(f, acct);
+                acted();
+                return;
+            }
+            case W_HIST: {
+                AccessibilityNodeInfo b = find(root, HIST);
+                if (!quick || b == null) return;
+                if (click(b)) { acted(); wSet(W_HREAD); }
+                return;
+            }
+            case W_HREAD: {
+                List<AccessibilityNodeInfo> l = new ArrayList<>();
+                all(root, l);
+                String bestDate = null; long bestKey = -1; String bestAmt = "";
+                List<Object[]> dates = new ArrayList<>();
+                for (AccessibilityNodeInfo n : l) {
+                    if (!n.isVisibleToUser()) continue;
+                    Matcher m = DATE.matcher(label(n));
+                    if (m.find()) { Rect r = new Rect(); n.getBoundsInScreen(r); dates.add(new Object[]{m.group(), r, Long.parseLong(m.group(3) + m.group(2) + m.group(1))}); }
+                }
+                if (!dates.isEmpty()) {
+                    for (Object[] d : dates) if ((Long) d[2] > bestKey) { bestKey = (Long) d[2]; bestDate = (String) d[0];
+                        Rect dr = (Rect) d[1]; bestAmt = "";
+                        for (AccessibilityNodeInfo n : l) {
+                            if (!n.isVisibleToUser()) continue;
+                            String lb = label(n);
+                            if (!lb.matches("\\d+\\.\\d{3}")) continue;
+                            Rect r = new Rect(); n.getBoundsInScreen(r);
+                            if (Math.abs(r.centerY() - dr.centerY()) < Math.max(20, dr.height())) { bestAmt = lb; break; }
+                        }
+                    }
+                    wDate = bestDate.replace('-', '/'); wAmt = bestAmt;
+                    wSet(W_HBACK); wBack(); return;
+                }
+                if (anyLabel(root, BAD_ACC) || now - wStateSince > 12000) {
+                    if (wTries == 0) dump(root);
+                    wNote = anyLabel(root, BAD_ACC) ? "الحساب غير موجود أو بلا بيانات" : "لا يوجد سجل دفعات";
+                    wDate = "—";
+                    wSet(W_HBACK); wBack();
+                }
+                return;
+            }
+            case W_HBACK: {
+                if (quick) { wSet(W_DUE); return; }
+                if (now - wStateSince > 3500) { wBack(); wStateSince = now; }
+                return;
+            }
+            case W_DUE: {
+                if (!quick) return;
+                AccessibilityNodeInfo b = find(root, DUE);
+                if (b == null) return;
+                if (click(b)) { acted(); wSet(W_DREAD); }
+                return;
+            }
+            case W_DREAD: {
+                String v = readDue(root);
+                if (v != null) { wDue = v; wSet(W_DBACK); wBack(); return; }
+                if (now - wStateSince > 9000) {
+                    dump(root);
+                    wNote = (wNote.isEmpty() ? "" : wNote + "؛ ") + "تعذّرت قراءة المستحق";
+                    wSet(W_DBACK); wBack();
+                }
+                return;
+            }
+            case W_DBACK: {
+                if (quick) { wSet(W_INV); return; }
+                if (now - wStateSince > 3500) { wBack(); wStateSince = now; }
+                return;
+            }
+            case W_INV: {
+                if (!quick) return;
+                AccessibilityNodeInfo b = find(root, INV);
+                if (b == null) return;
+                if (click(b)) { acted(); wInv = "فُتحت"; wSet(W_IWAIT); }
+                return;
+            }
+            case W_IWAIT: {
+                if (quick && now - wStateSince > 2500) { wInv = "لم تُفتح"; wSet(W_NEXT); return; }
+                if (!quick && now - wStateSince > 6000) { wBack(); wSet(W_IBACK); }
+                return;
+            }
+            case W_IBACK: {
+                if (quick) { wSet(W_NEXT); return; }
+                if (now - wStateSince > 3500) { wBack(); wStateSince = now; }
+                return;
+            }
+            case W_NEXT: {
+                String st = !wDue.isEmpty() ? "تم" : "ناقص";
+                wRecord(st);
+                return;
+            }
+        }
+    }
+
+    /** اختيار تبويب المياه في صفحة الدفع السريع إن لم يكن مختاراً. */
+    void selectWaterTab(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> l = new ArrayList<>();
+        all(root, l);
+        for (AccessibilityNodeInfo n : l) {
+            if (!n.isVisibleToUser() || !matches(label(n), WATER)) continue;
+            Rect r = new Rect(); n.getBoundsInScreen(r);
+            if (r.top < screenW() * 0.7 && !isOn(n)) { click(n); acted(); return; }
+        }
+    }
+
+    /** إجمالي المبلغ المستحق من نافذة "التفاصيل": الرقم بجانب عبارة "إجمالي المبلغ المستحق للدفع". */
+    String readDue(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> l = new ArrayList<>();
+        all(root, l);
+        boolean dialog = false;
+        for (AccessibilityNodeInfo n : l) { String t = label(n); if (n.isVisibleToUser() && (t.equals("التفاصيل") || t.equalsIgnoreCase("Details"))) dialog = true; }
+        if (!dialog) return null;
+        AccessibilityNodeInfo key = null;
+        for (AccessibilityNodeInfo n : l) {
+            if (!n.isVisibleToUser()) continue;
+            String t = label(n);
+            if (matchesLoose(t, DUE) && !n.isClickable()) {
+                Matcher m = MONEY.matcher(t);
+                if (m.find()) return m.group(1);
+                key = n;
+            }
+        }
+        if (key == null) return null;
+        Rect kr = new Rect(); key.getBoundsInScreen(kr);
+        for (AccessibilityNodeInfo n : l) {
+            if (!n.isVisibleToUser() || n == key) continue;
+            Matcher m = MONEY.matcher(label(n));
+            if (!m.find()) continue;
+            Rect r = new Rect(); n.getBoundsInScreen(r);
+            if (Math.abs(r.centerY() - kr.centerY()) < Math.max(30, kr.height())) return m.group(1);
+        }
+        return null;
+    }
+
+    static boolean matchesLoose(String t, String[] keys) {
+        String x = t.toLowerCase(Locale.ROOT);
+        for (String k : keys) if (x.contains(k.toLowerCase(Locale.ROOT))) return true;
+        return false;
     }
 
     void acted() { lastAction = System.currentTimeMillis(); }

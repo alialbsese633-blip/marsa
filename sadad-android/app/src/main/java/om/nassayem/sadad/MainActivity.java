@@ -7,7 +7,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.content.ContentValues;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -17,6 +27,8 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     static final String ONEIC = "com.oneic.om";
     WebView web;
+    ValueCallback<Uri[]> chooser;
+    static final int REQ_FILE = 77;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -33,9 +45,19 @@ public class MainActivity extends Activity {
                 return handle(r.getUrl().toString());
             }
         });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (chooser != null) chooser.onReceiveValue(null);
+                chooser = cb;
+                try { startActivityForResult(p.createIntent(), REQ_FILE); }
+                catch (Exception e) { chooser = null; return false; }
+                return true;
+            }
+        });
         setContentView(web);
         if (b != null) web.restoreState(b);
-        else web.loadUrl("file:///android_asset/index.html");
+        else web.loadUrl("file:///android_asset/home.html");
     }
 
     boolean handle(String url) {
@@ -67,6 +89,45 @@ public class MainActivity extends Activity {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("meter", text));
             });
+        }
+        @JavascriptInterface
+        public void startWater(String accountsCsv) {
+            runOnUiThread(() -> {
+                if (!OneicService.isEnabled(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this, "فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول أولاً", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                OneicService.startWater(accountsCsv);
+                openOneic();
+            });
+        }
+        @JavascriptInterface
+        public void stopWater() { OneicService.stopWater(); }
+        @JavascriptInterface
+        public String waterState() { return OneicService.waterJson(); }
+        @JavascriptInterface
+        public String saveFile(String name, String base64, String mime) {
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                String where;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    v.put(MediaStore.Downloads.MIME_TYPE, mime);
+                    v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Sadad");
+                    Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(data); }
+                    where = "التنزيلات/Sadad";
+                } else {
+                    File d = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    File f = new File(d, name);
+                    try (FileOutputStream o = new FileOutputStream(f)) { o.write(data); }
+                    where = f.getAbsolutePath();
+                }
+                final String w = where;
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "تم الحفظ: " + w + "/" + name, Toast.LENGTH_LONG).show());
+                return "ok:" + where;
+            } catch (Exception e) { return "err:" + e; }
         }
         @JavascriptInterface
         public String diag() { return OneicService.diag(); }
@@ -115,6 +176,14 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == REQ_FILE && chooser != null) {
+            chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            chooser = null;
+        } else super.onActivityResult(req, res, data);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.onNativeResume&&onNativeResume()", null);
@@ -126,6 +195,11 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         web.evaluateJavascript("(function(){var b=document.getElementById('back');if(b&&b.style.display!=='none'){b.click();return 1}return 0})()",
-            r -> { if (!"1".equals(r)) MainActivity.super.onBackPressed(); });
+            r -> {
+                if ("1".equals(r)) return;
+                String u = web.getUrl();
+                if (u != null && !u.endsWith("home.html")) web.loadUrl("file:///android_asset/home.html");
+                else MainActivity.super.onBackPressed();
+            });
     }
 }

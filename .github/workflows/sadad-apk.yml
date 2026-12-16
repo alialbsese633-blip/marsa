@@ -31,6 +31,8 @@ jobs:
         run: |
           mkdir -p sadad-android/app/src/main/assets
           cp sadad/index.html sadad-android/app/src/main/assets/index.html
+          cp sadad/water.html sadad-android/app/src/main/assets/water.html
+          cp sadad/home.html sadad-android/app/src/main/assets/home.html
 
       - name: Build APK
         working-directory: sadad-android
