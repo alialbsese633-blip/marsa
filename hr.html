@@ -5944,7 +5944,9 @@ function qrsSheets(){
     {ic:'👁️',ar:'الإشراف العام',en:'General Supervision',url:D+'supervisor.html'},
     {ic:'☎️',ar:'خدمة العملاء والحجوزات',en:'Customer Service & Bookings',url:D+'cs.html'},
     {ic:'🧾',ar:'الشيكات الآجلة',en:'Post-dated Cheques',url:D+'pdc.html'},
-    {ic:'📖',ar:'الكتالوج',en:'Catalogue',url:D+'catalog.html'}].concat(cu.map(c=>({ic:'🔗',ar:c.ar,en:c.en||'',url:c.url,custom:1})))}
+    {ic:'📖',ar:'الكتالوج',en:'Catalogue',url:D+'catalog.html'},
+    {ic:'📊',ar:'تقرير اليومية (نت سويت)',en:'Daily Report (NetSuite)',url:'https://11661334.app.netsuite.com/app/site/hosting/scriptlet.nl?script=133&deploy=1&whence='},
+    {ic:'🧾',ar:'إنشاء طلبات الصرف (نت سويت)',en:'Create Payment Requests (NetSuite)',url:'https://11661334.app.netsuite.com/app/site/hosting/scriptlet.nl?script=543&deploy=1'}].concat(cu.map(c=>({ic:'🔗',ar:c.ar,en:c.en||'',url:c.url,custom:1})))}
   ];
   sheets.forEach(s=>s.items=s.items.map(it=>Array.isArray(it)?{ic:it[0],ar:it[1],en:it[2],url:qrsUrl(it)}:it));
   return sheets}
@@ -5952,7 +5954,7 @@ async function qrsPrint(keys,one){
   try{await loadScriptOnce('vendor/qrcode.min.js')}catch(e){toast('تعذّر تحميل مولّد الرمز');return}
   let base=QRS_DIR(),all=qrsSheets().filter(s=>!keys||keys.includes(s.k));let pages='';const CH=one?48:12;if(one)all=[{ar:'جميع خدمات مرسى',en:'All Marsa Services',items:all.flatMap(s=>s.items)}];
   const svg=u=>{try{const q=qrcode(0,'M');q.addData(u);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){return ''}};
-  all.forEach(s=>{for(let i=0;i<s.items.length;i+=CH){const ch=s.items.slice(i,i+CH),n=ch.length,cls=one?'t':n<=6?'b':n<=9?'m':'s',np=Math.ceil(s.items.length/CH);
+  all.forEach(s=>{for(let i=0;i<s.items.length;i+=CH){const ch=s.items.slice(i,i+CH),n=ch.length,cls=one?(n>42?'t t8':'t'):n<=6?'b':n<=9?'m':'s',np=Math.ceil(s.items.length/CH);
     pages+=`<div class="qsp"><div class="qh"><img src="${base}icons/marsa-lockup.png" alt=""><div class="qt"><b>${esc(s.ar)}${np>1?' ('+(i/CH+1)+')':''}</b><span dir="ltr">${esc(s.en)}</span></div></div>
      <div class="qin">امسح الرمز بكاميرا الجوال ← يفتح مرسى ← سجّل دخولك بحسابك<br><span dir="ltr">Scan with your phone camera → Marsa opens → sign in with your account</span></div>
      <div class="qg ${cls}">${ch.map(it=>`<div class="qc"><div class="qn">${esc(it.ic||'')} ${esc(it.ar)}</div><div class="qe" dir="ltr">${esc(it.en||'')}</div><div class="qq">${svg(it.url)}</div></div>`).join('')}</div>
@@ -5962,7 +5964,7 @@ async function qrsPrint(keys,one){
    .qh{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #1b2430;padding-bottom:3mm}.qh img{height:16mm}.qt{text-align:left;display:flex;flex-direction:column;align-items:flex-end}.qt b{font-size:24px}.qt span{font-size:14px;color:#55606e}
    .qin{text-align:center;font-size:13px;line-height:1.7;padding:3mm 0;color:#2d3846}.qin span{font-size:11px;color:#667}
    .qg{height:212mm;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:4mm}.qc{border:1px solid #9aa3ad;border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3mm;text-align:center;overflow:hidden}
-   .qn{font-weight:700;font-size:14px;line-height:1.4}.qe{font-size:10.5px;color:#55606e;margin:1px 0 3mm}.qq{width:36mm;height:36mm}.qg.m .qq{width:46mm;height:46mm}.qg.b .qq{width:58mm;height:58mm}.qg.b .qn{font-size:17px}.qg.t{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(7,1fr);gap:1.5mm;height:216mm}.qg.t .qc{padding:1mm;border-radius:2mm;justify-content:space-between}.qg.t .qq{width:19mm;height:19mm}.qg.t .qn{font-size:8.5px;line-height:1.15;height:2.3em;display:flex;align-items:center;justify-content:center;overflow:hidden}.qg.t .qe{font-size:6.5px;margin:0 0 .5mm;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:ellipsis}.qq svg{width:100%;height:100%;display:block}
+   .qn{font-weight:700;font-size:14px;line-height:1.4}.qe{font-size:10.5px;color:#55606e;margin:1px 0 3mm}.qq{width:36mm;height:36mm}.qg.m .qq{width:46mm;height:46mm}.qg.b .qq{width:58mm;height:58mm}.qg.b .qn{font-size:17px}.qg.t{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(7,1fr);gap:1.5mm;height:216mm}.qg.t .qc{padding:1mm;border-radius:2mm;justify-content:space-between}.qg.t .qq{width:19mm;height:19mm}.qg.t8{grid-template-rows:repeat(8,1fr)}.qg.t8 .qq{width:16mm;height:16mm}.qg.t .qn{font-size:8.5px;line-height:1.15;height:2.3em;display:flex;align-items:center;justify-content:center;overflow:hidden}.qg.t .qe{font-size:6.5px;margin:0 0 .5mm;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:ellipsis}.qq svg{width:100%;height:100%;display:block}
    .qf{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:9.5px;color:#667;border-top:1px solid #c5ccd3;padding-top:2mm}</style>`+pages,'ملصقات QR — مرسى')}
 VIEWS.qrs=()=>{const SH=qrsSheets();
   return ph('🔳 ملصقات QR للخدمات','صفحات A4 جاهزة للطباعة — يمسح الموظف الرمز فتفتح الخدمة مباشرة بعد تسجيل دخوله',`<button class="btn" id="qrAll">🖨️ طباعة كل الصفحات</button> <button class="btn sec" id="qrOne">📄 كل الرموز في ورقة واحدة</button>`)+
