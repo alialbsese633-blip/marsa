@@ -295,7 +295,13 @@ public class OneicService extends AccessibilityService {
     static final String[] DUE = {"إجمالي المبلغ المستحق للدفع", "اجمالي المبلغ المستحق للدفع", "Total Amount Due", "Total Due", "Total Outstanding"};
     static final String[] BAD_ACC = {"غير صحيح", "غير موجود", "invalid", "not found", "no bill", "لا توجد فاتورة", "لا يوجد"};
     static final Pattern DATE = Pattern.compile("(\\d{2})-(\\d{2})-(\\d{4})");
-    static final Pattern MONEY = Pattern.compile("(\\d+\\.\\d{2,4})");
+    static final Pattern MONEY = Pattern.compile("([-\\u2212\\u2013\\u2012]?\\(?\\d+\\.\\d{2,4}\\)?-?)");
+    /** يحافظ على إشارة السالب (مستحق سالب = رصيد دائن): '-77.063' أو '77.063-' أو '(77.063)' */
+    static String signedMoney(String raw) {
+        boolean neg = raw.indexOf('-') >= 0 || raw.indexOf('\u2212') >= 0 || raw.indexOf('\u2013') >= 0 || raw.indexOf('\u2012') >= 0 || raw.indexOf('(') >= 0;
+        String d = raw.replaceAll("[^0-9.]", "");
+        return neg ? "-" + d : d;
+    }
 
     static final int W_NAV = 0, W_TYPE = 1, W_HIST = 2, W_HREAD = 3, W_HBACK = 4, W_DUE = 5, W_DREAD = 6, W_DBACK = 7, W_INV = 8, W_IWAIT = 9, W_IBACK = 10, W_NEXT = 11;
 
@@ -556,7 +562,7 @@ public class OneicService extends AccessibilityService {
             String t = label(n);
             if (matchesLoose(t, DUE) && !n.isClickable()) {
                 Matcher m = MONEY.matcher(t);
-                if (m.find()) return m.group(1);
+                if (m.find()) return signedMoney(m.group(1));
                 key = n;
             }
         }
@@ -567,7 +573,7 @@ public class OneicService extends AccessibilityService {
             Matcher m = MONEY.matcher(label(n));
             if (!m.find()) continue;
             Rect r = new Rect(); n.getBoundsInScreen(r);
-            if (Math.abs(r.centerY() - kr.centerY()) < Math.max(30, kr.height())) return m.group(1);
+            if (Math.abs(r.centerY() - kr.centerY()) < Math.max(30, kr.height())) return signedMoney(m.group(1));
         }
         return null;
     }
@@ -599,7 +605,7 @@ public class OneicService extends AccessibilityService {
         if (n.getText() != null) b.append(n.getText()).append(' ');
         if (n.getContentDescription() != null) b.append(n.getContentDescription()).append(' ');
         if (android.os.Build.VERSION.SDK_INT >= 26 && n.getHintText() != null) b.append(n.getHintText());
-        return b.toString().replaceAll("[\\u200B-\\u200F\\u2060\\uFEFF]", "").replaceAll("\\s+", " ").trim();
+        return b.toString().replaceAll("[\\u200B-\\u200F\\u2060\\uFEFF\\u061C\\u202A-\\u202E]", "").replaceAll("\\s+", " ").trim();
     }
 
     static boolean matches(String txt, String[] keys) {

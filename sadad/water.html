@@ -197,14 +197,15 @@ function dmy(s){const m=/(\d{2})-([A-Z]{3})-(\d{2,4})/.exec(s||'');if(!m)return 
 const r3=x=>Math.round(x*1000);
 function parseInvoice(t,fname){
  const o={file:fname,warn:[]};
- const bar=/OWWP(\d{8})(\d+)/.exec(t);if(bar){o.acct=bar[1];o.total=parseInt(bar[2],10)/1000}
+ const sg=x=>{const n=/[-\u2212(]/.test(x)||/-$/.test(x);const v=parseFloat(String(x).replace(/[^0-9.]/g,''));return n?-v:v};
+ const bar=/OWWP(\d{8})\s?([-\u2212]?\d+)/.exec(t);if(bar){o.acct=bar[1];o.total=parseInt(bar[2].replace('\u2212','-'),10)/1000}
  const rd=/(\d{2}-[A-Z]{3}-\d{2,4})\s+(\d+)\s+(\d{2}-[A-Z]{3}-\d{2,4})\s+(\d+)\s+([A-Z0-9]+)\s*\//.exec(t);
  if(rd){o.curDate=dmy(rd[1]);o.cur=+rd[2];o.prevDate=dmy(rd[3]);o.prev=+rd[4];o.meter=rd[5]}
  const cn=/(\d+)\s+(\d+)\s+([A-Z]{4,})\s+\d{2}-[A-Z]{3}-\d{4}/.exec(t);if(cn){o.cons=+cn[1];o.days=+cn[2]}
  const mo=/(\d{2})\/(\d{4})\s+\d+\s+(\d{2}-[A-Z]{3}-\d{2})/.exec(t);if(mo){o.mm=+mo[1];o.yy=+mo[2];o.invDate=dmy(mo[3])}
  const ino=/\b(\d{11,13})\b/.exec(t.replace(/OWWP\d+/,''));if(ino)o.invNo=ino[1];
- const du=/(\d+\.\d{3})\s+(\d{2}-[A-Z]{3}-\d{2})\s+(\d+\.\d{3})/.exec(t);if(du){o.current=+du[1];o.due=dmy(du[2])}
- const to=/(\d+\.\d{3})\s+OWWP/.exec(t);if(to)o.out=+to[1];
+ const du=/([-\u2212(]?\d+\.\d{3}\)?-?)\s+(\d{2}-[A-Z]{3}-\d{2})\s+([-\u2212(]?\d+\.\d{3}\)?-?)/.exec(t);if(du){o.current=sg(du[1]);o.due=dmy(du[2])}
+ const to=/([-\u2212(]?\d+\.\d{3}\)?-?)\s+OWWP/.exec(t);if(to)o.out=sg(to[1]);
  const miss=['acct','total','meter','cur','prev','current','out','invDate'].filter(k=>o[k]===undefined);
  if(miss.length){o.fail='تعذّرت قراءة: '+miss.join('، ');return o}
  if(o.cons!==undefined&&o.prev+o.cons!==o.cur)o.warn.push('القراءة السابقة + الاستهلاك ≠ الحالية');
