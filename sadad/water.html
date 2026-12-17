@@ -206,6 +206,10 @@ function parseInvoice(t,fname){
  const ino=/\b(\d{11,13})\b/.exec(t.replace(/OWWP\d+/,''));if(ino)o.invNo=ino[1];
  const du=/([-\u2212(]?\d+\.\d{3}\)?-?)\s+(\d{2}-[A-Z]{3}-\d{2})\s+([-\u2212(]?\d+\.\d{3}\)?-?)/.exec(t);if(du){o.current=sg(du[1]);o.due=dmy(du[2])}
  const to=/([-\u2212(]?\d+\.\d{3}\)?-?)\s+OWWP/.exec(t);if(to)o.out=sg(to[1]);
+ /* فواتير الرصيد الدائن/بلا استهلاك: قد يختلف ترتيب الأرقام — نشتق الناقص من الإجمالي */
+ if(o.total!==undefined){if(o.current===undefined&&o.out!==undefined)o.current=(r3(o.total)-r3(o.out))/1000;
+  else if(o.out===undefined&&o.current!==undefined)o.out=(r3(o.total)-r3(o.current))/1000;
+  else if(o.current===undefined&&o.out===undefined){o.current=o.total;o.out=0}}
  const miss=['acct','total','meter','cur','prev','current','out','invDate'].filter(k=>o[k]===undefined);
  if(miss.length){o.fail='تعذّرت قراءة: '+miss.join('، ');return o}
  if(o.cons!==undefined&&o.prev+o.cons!==o.cur)o.warn.push('القراءة السابقة + الاستهلاك ≠ الحالية');
@@ -220,16 +224,18 @@ const PDFDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{co
  return{async put(k,u8){try{const d=await open();d.transaction('p','readwrite').objectStore('p').put(u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength),k)}catch(e){}},
  async get(k){try{const d=await open();return await new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result?new Uint8Array(q.result):null);q.onerror=()=>r(null)})}catch(e){return null}}}})();
 
+let LASTBAD=new Set();
 async function ingest(items){
+ LASTBAD=new Set();
  if(!window.pdfjsLib){$('pm').textContent=tt('pm_nopdf');return}
  const mine=new Set(uniq());let ok=0,other=0,bad=[];
  for(let k=0;k<items.length;k++){$('pm').textContent=tt('pm_reading',k+1,items.length);
   try{const u8=await items[k].bytes();const o=parseInvoice(await readPdfBytes(u8.slice()),items[k].name);
-   if(o.fail){bad.push(items[k].name+' ('+o.fail+')');continue}
+   if(o.fail){LASTBAD.add(items[k].name);bad.push(items[k].name+' ('+o.fail+')');continue}
    if(!mine.has(o.acct)){other++;continue}
    const old=S.inv[o.acct],kk=o.yy*100+o.mm;
    if(!old||kk>old.yy*100+old.mm||(kk==old.yy*100+old.mm&&o.invDate>old.invDate)){o.src=items[k].id||null;S.inv[o.acct]=o;PDFB[o.acct]=u8;PDFDB.put(dataKey()+'|'+o.acct,u8)}
-   ok++}catch(e){bad.push(items[k].name+' (ملف غير مقروء)')}}
+   ok++}catch(e){LASTBAD.add(items[k].name);bad.push(items[k].name+' (ملف غير مقروء)')}}
  persist();render();
  $('pm').textContent=tt('pm_done',ok,other,bad);
  return ok}
@@ -245,7 +251,7 @@ async function autoRead(){if(!HASF||!folderInfo())return;
  const fresh=l.filter(x=>seen[x.id]!==x.mod);
  if(!fresh.length){$('pm').textContent=tt('pm_none_new',l.length);return}
  await ingest(fresh.map(x=>({id:x.id,name:x.name,bytes:async()=>fromB64(A.readPdf(x.id))})));
- fresh.forEach(x=>seen[x.id]=x.mod);lsSet('s_'+dataKey(),JSON.stringify(seen))}
+ fresh.forEach(x=>{if(!LASTBAD.has(x.name))seen[x.id]=x.mod});lsSet('s_'+dataKey(),JSON.stringify(seen))}
 window.onFolder=()=>{showFolder();autoRead()};
 if(HASF){$('pickf').onclick=()=>A.pickFolder();$('fauto').onclick=()=>{lsSet('s_'+dataKey(),'{}');autoRead()};showFolder()}
 else{$('frow').style.display='none'}
