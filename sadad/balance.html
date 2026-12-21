@@ -103,8 +103,8 @@ tr.u td{color:var(--mut)}
 const $=id=>document.getElementById(id),A=window.Android;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-const CFG0={vlow:1,low:2,watch:3,mid:5,hi:10,dMid:2,dHi:3,rate:1,batch:5};delete CFG0.watch;
-const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'تنبيه عند رصيد (ر.ع) أو أقل',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',mid:'رصيد «متوسط» من (ر.ع)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',batch:'عدد العدادات في كل دفعة'};
+const CFG0={vlow:1,low:2,watch:3,mid:5,hi:10,dMid:2,dHi:3,rate:1,batch:5,fullDay:0};delete CFG0.watch;
+const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'تنبيه عند رصيد (ر.ع) أو أقل',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',mid:'رصيد «متوسط» من (ر.ع)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',batch:'عدد العدادات في كل دفعة',fullDay:'يوم الفحص الكامل لكل العدادات (0=الأحد … 6=السبت، -1=إيقاف)'};
 let CFG=Object.assign({},CFG0);
 try{Object.assign(CFG,JSON.parse(lsGet('bal_cfg')||'{}'))}catch(e){}
 let BK=null,D={m:{}},FILT='all',RUN=null;
@@ -122,7 +122,7 @@ function persist(){lsSet('b1_'+BK,JSON.stringify(D))}
 /* ===== منطق الجدولة ===== */
 function rate(h){let tot=0,n=0;for(let i=h.length-1;i>0&&n<3;i--){const dt=(h[i][0]-h[i-1][0])/864e5,db=h[i-1][1]-h[i][1];if(dt>=0.5&&db>=0){tot+=db/dt;n++}}return n?tot/n:0}
 function waitDays(bal,h){let d=bal>=CFG.hi?CFG.dHi:(bal>CFG.low?CFG.dMid:1);h=h||[];const r=h.length>1?rate(h):(+CFG.rate||0);if(r>0){const left=Math.floor((bal-CFG.vlow)/r);d=Math.min(d,Math.max(1,left))}return d}
-function isDue(m){return !m||m.b==null||!m.nx||m.nx<=todayS()}
+function isDue(m){if(!m||m.b==null||!m.nx)return true;if(+CFG.fullDay>=0&&new Date().getDay()===+CFG.fullDay&&(!m.t||dayS(m.t)!==todayS()))return true;return m.nx<=todayS()}
 function daysLeft(m){if(!m||m.b==null)return '';const r=rate(m.h||[]);return r>0?'≈ '+Math.floor(m.b/r)+' يوم':''}
 const dueUnits=()=>units(BK).filter(u=>isDue(D.m[u.meter]));
 
