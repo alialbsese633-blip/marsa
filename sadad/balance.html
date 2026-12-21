@@ -74,6 +74,14 @@ tr.u td{color:var(--mut)}
   <div class="mut" id="xm" style="margin-top:8px"></div>
 </div>
 
+<div class="card" id="chbox" style="display:none">
+  <h2>شحن العدادات المنخفضة</h2>
+  <div class="mut" id="chi"></div>
+  <div class="row" style="margin:8px 0"><span>المبلغ لكل عداد (ر.ع)</span><input id="chamt" type="number" min="1" step="1" value="5" style="width:80px;padding:8px;border:1px solid var(--line);border-radius:8px"></div>
+  <div class="row"><button id="chgo">اشحن المنخفضة</button></div>
+  <div id="chpend" style="display:none;margin-top:10px"><div class="mut" id="chpt"></div><div class="row"><button id="chdone">تم الدفع ✓</button><button class="g" id="chno">لم أدفع</button></div></div>
+  <div class="mut" id="chm" style="margin-top:8px">التطبيق يجهّز العدادات والمبلغ ويتوقف عند الملخص، وأنت تدفع بنفسك. بعد الدفع اضغط «تم الدفع».</div>
+</div>
 <div class="card" id="tbox" style="display:none">
   <h2>كل العدادات</h2>
   <div class="chips" id="chips"></div>
@@ -128,7 +136,7 @@ function pick(k){if(RUN)return;BK=k;D=load(k);lsSet('bal_last',k);drawBranches()
 function renderAll(){const du=dueUnits(),tot=units(BK).length;
  $('due').innerHTML=D.last?('المطلوب فحصه اليوم: <b>'+du.length+'</b> من '+tot+' عداد (الباقي رصيده كافٍ وسيُفحص في موعده).'):('أول مرة: سيُفحص كل العدادات ('+tot+').');
  $('go').disabled=!du.length;$('go').textContent='فحص المطلوب الآن ('+du.length+')';
- renderSum();renderTable()}
+ renderSum();renderCh();renderTable()}
 function level(m){if(!m||m.b==null)return 'u';return m.b<=CFG.vlow?'v':(m.b<=CFG.low?'l':'')}
 function renderSum(){const U=units(BK);let v=[],l=[],ok=0,un=0;
  U.forEach(u=>{const m=D.m[u.meter],lv=level(m);if(lv==='u')un++;else if(lv==='v')v.push([u,m]);else if(lv==='l')l.push([u,m]);else ok++});
@@ -142,9 +150,9 @@ function renderTable(){
  let R=units(BK).map(u=>({u,m:D.m[u.meter]}));
  R=R.filter(r=>FILT==='all'||(FILT==='un'&&level(r.m)==='u')||(FILT==='low'&&(level(r.m)==='v'||level(r.m)==='l'))||(FILT==='vlow'&&level(r.m)==='v'));
  R.sort((a,b)=>(a.m&&a.m.b!=null?a.m.b:1e9)-(b.m&&b.m.b!=null?b.m.b:1e9));
- const t=$('tb');t.innerHTML='<tr><th>الشقة</th><th>العداد</th><th>الرصيد (ر.ع)</th><th>الاستهلاك</th><th>آخر فحص</th><th>الفحص القادم</th></tr>';
+ const t=$('tb');t.innerHTML='<tr><th>الشقة</th><th>العداد</th><th>الرصيد (ر.ع)</th><th>الاستهلاك</th><th>آخر فحص</th><th>الفحص القادم</th><th>آخر شحن</th></tr>';
  R.forEach(({u,m})=>{const tr=t.insertRow();tr.className=level(m);
-  [[u.label,''],[u.meter,'n'],[m&&m.b!=null?fmt3(m.b):'—','n b'],[daysLeft(m),''],[m&&m.t?dayS(m.t):'',''],[m&&m.nx||'','']].forEach(([x,c])=>{const td=tr.insertCell();td.textContent=x;td.className=c})})}
+  [[u.label,''],[u.meter,'n'],[m&&m.b!=null?(m.e?'~':'')+fmt3(m.b):'—','n b'],[daysLeft(m),''],[m&&m.t?dayS(m.t):'',''],[m&&m.nx||'',''],[m&&m.ch?'+'+m.ch.a+' · '+dayS(m.ch.t):'','']].forEach(([x,c])=>{const td=tr.insertCell();td.textContent=x;td.className=c})})}
 
 /* ===== تشغيل الفحص على الجوال ===== */
 function say(t){$('ps').textContent=t}
@@ -171,7 +179,7 @@ function batchDone(rows,note){
  const now=Date.now(),by={};rows.forEach(r=>by[r[0]]=r);let got=0;
  RUN.cur.b.forEach(u=>{const r=by[u.meter];
   if(r&&isFinite(parseFloat(r[2]))){const b=parseFloat(r[2]),old=D.m[u.meter]||{},h=(old.h||[]).slice(-39);h.push([now,b]);
-   D.m[u.meter]={b,n:r[1],t:now,h,nx:addDays(todayS(),waitDays(b,h))};got++}
+   D.m[u.meter]={b,n:r[1],t:now,h,nx:addDays(todayS(),waitDays(b,h)),ch:old.ch};got++}
   else RUN.fail.push(u)});
  if(note)RUN.notes.push(note);
  RUN.done+=RUN.cur.b.length;D.last=todayS();persist();
@@ -184,6 +192,32 @@ $('go').onclick=()=>startScan(dueUnits());
 $('full').onclick=()=>{if(confirm('فحص كل عدادات البناية الآن؟'))startScan(units(BK))};
 $('stop').onclick=()=>{if(!RUN)return;RUN.stop=true;RUN.q=[];try{A.stopBalance&&A.stopBalance()}catch(e){}say('جارٍ الإيقاف …')};
 
+
+/* ===== شحن العدادات المنخفضة (يجهّز ONEIC ويتوقف عند الملخص؛ الدفع بيد المستخدم) ===== */
+let CH=null;
+const lowUnits=()=>units(BK).filter(u=>{const l=level(D.m[u.meter]);return l==='v'||l==='l'});
+function renderCh(){const L=lowUnits();$('chbox').style.display='';
+ $('chi').textContent=L.length?('عدادات ≤ '+CFG.low+' ريال ('+L.length+'): '+L.map(u=>u.label).join('، ')):'لا توجد عدادات منخفضة الآن.';
+ $('chgo').disabled=!L.length||!!CH}
+function nextCh(){if(!CH||!CH.q.length)return;
+ CH.cur=CH.q.splice(0,8);
+ $('chpend').style.display='';
+ $('chpt').textContent='الدفعة: '+CH.cur.map(u=>u.label).join('، ')+' — بمبلغ '+CH.amt+' ر.ع لكل عداد. ادفع في ONEIC ثم ارجع واضغط «تم الدفع».';
+ try{A.startBatch(CH.cur.map(u=>String(u.meter)).join(','),String(CH.amt))}catch(e){$('chm').textContent='تعذّر تشغيل الشحن: '+e}}
+$('chgo').onclick=()=>{
+ if(!(A&&A.startBatch&&A.autoReady)){$('chm').textContent='الشحن التلقائي يعمل داخل تطبيق سداد على أندرويد فقط.';return}
+ if(!A.autoReady()){$('needSvc').style.display='';return}
+ const amt=+$('chamt').value;if(!(amt>0)){$('chm').textContent='أدخل مبلغًا صحيحًا.';return}
+ const L=lowUnits();if(!L.length)return;
+ if(!confirm('تجهيز شحن '+L.length+' عداد بمبلغ '+amt+' ر.ع لكل عداد؟\nالتطبيق يتوقف عند الملخص وتدفع أنت.'))return;
+ CH={q:L.slice(),amt,cur:[]};renderCh();nextCh()};
+$('chdone').onclick=()=>{if(!CH)return;const t=Date.now();
+ CH.cur.forEach(u=>{const m=D.m[u.meter]||{};D.m[u.meter]=Object.assign({},m,{b:Math.round(((m.b||0)+CH.amt)*1000)/1000,e:1,ch:{t,a:CH.amt},nx:addDays(todayS(),1)})});
+ persist();
+ if(CH.q.length){renderAll();nextCh();return}
+ CH=null;$('chpend').style.display='none';renderAll();drawBranches();
+ $('chm').textContent='سُجّل الشحن ✓ الأرصدة المعروضة تقديرية (~) وسيُفحص هذه العدادات غدًا للتأكد.'};
+$('chno').onclick=()=>{CH=null;$('chpend').style.display='none';renderCh();$('chm').textContent='لم يُسجَّل شيء.'};
 /* ===== مشاركة وتصدير ===== */
 function shareText(){const b=BR(BK).name,li=a=>a.map(([u,m])=>u.label+' ('+fmt3(m.b)+')').join('، ')||'—';
  return '*أرصدة العدادات — '+b+'*\n'+todayS()+'\n\n⚠ '+CFG.vlow+' ريال أو أقل ('+SUMDATA.v.length+'): '+li(SUMDATA.v)+'\n\n'+CFG.low+' ريال أو أقل ('+(SUMDATA.v.length+SUMDATA.l.length)+'): '+li(SUMDATA.v.concat(SUMDATA.l))+(SUMDATA.un?'\n\nلم يُقرأ: '+SUMDATA.un+' عداد':'')}
