@@ -95,8 +95,8 @@ tr.u td{color:var(--mut)}
 const $=id=>document.getElementById(id),A=window.Android;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-const CFG0={vlow:1,low:2,watch:3,mid:5,hi:10,dMid:2,dHi:3,rate:1,batch:5};
-const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'تنبيه عند رصيد (ر.ع) أو أقل',watch:'قائمة مراقبة عند رصيد (ر.ع) أو أقل',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',mid:'رصيد «متوسط» من (ر.ع)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',batch:'عدد العدادات في كل دفعة'};
+const CFG0={vlow:1,low:2,watch:3,mid:5,hi:10,dMid:2,dHi:3,rate:1,batch:5};delete CFG0.watch;
+const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'تنبيه عند رصيد (ر.ع) أو أقل',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',mid:'رصيد «متوسط» من (ر.ع)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',batch:'عدد العدادات في كل دفعة'};
 let CFG=Object.assign({},CFG0);
 try{Object.assign(CFG,JSON.parse(lsGet('bal_cfg')||'{}'))}catch(e){}
 let BK=null,D={m:{}},FILT='all',RUN=null;
@@ -113,7 +113,7 @@ function persist(){lsSet('b1_'+BK,JSON.stringify(D))}
 
 /* ===== منطق الجدولة ===== */
 function rate(h){let tot=0,n=0;for(let i=h.length-1;i>0&&n<3;i--){const dt=(h[i][0]-h[i-1][0])/864e5,db=h[i-1][1]-h[i][1];if(dt>=0.5&&db>=0){tot+=db/dt;n++}}return n?tot/n:0}
-function waitDays(bal,h){let d=bal>=CFG.hi?CFG.dHi:(bal>=CFG.mid?CFG.dMid:1);h=h||[];const r=h.length>1?rate(h):(+CFG.rate||0);if(r>0){const left=Math.floor((bal-CFG.low)/r);d=Math.min(d,Math.max(1,left))}return d}
+function waitDays(bal,h){let d=bal>=CFG.hi?CFG.dHi:(bal>CFG.low?CFG.dMid:1);h=h||[];const r=h.length>1?rate(h):(+CFG.rate||0);if(r>0){const left=Math.floor((bal-CFG.vlow)/r);d=Math.min(d,Math.max(1,left))}return d}
 function isDue(m){return !m||m.b==null||!m.nx||m.nx<=todayS()}
 function daysLeft(m){if(!m||m.b==null)return '';const r=rate(m.h||[]);return r>0?'≈ '+Math.floor(m.b/r)+' يوم':''}
 const dueUnits=()=>units(BK).filter(u=>isDue(D.m[u.meter]));
@@ -134,9 +134,8 @@ function renderSum(){const U=units(BK);let v=[],l=[],ok=0,un=0;
  U.forEach(u=>{const m=D.m[u.meter],lv=level(m);if(lv==='u')un++;else if(lv==='v')v.push([u,m]);else if(lv==='l')l.push([u,m]);else ok++});
  $('sum').innerHTML='<div class="s1"><b>'+v.length+'</b>≤ '+CFG.vlow+' ريال</div><div class="s2"><b>'+l.length+'</b>أكثر من '+CFG.vlow+' وحتى '+CFG.low+'</div><div class="s3"><b>'+ok+'</b>رصيد كافٍ</div><div class="s4"><b>'+un+'</b>لم يُقرأ</div>';
  const li=a=>a.map(([u,m])=>u.label+' ('+fmt3(m.b)+')').join('، ')||'—';
- const w=[];U.forEach(u=>{const m=D.m[u.meter];if(m&&m.b!=null&&m.b>CFG.low&&m.b<=CFG.watch)w.push([u,m])});
- $('lst').innerHTML='<div><b>⚠ ≤ '+CFG.vlow+' ريال:</b>'+li(v)+'</div><div><b>≤ '+CFG.low+' ريال (يصل التقرير):</b>'+li(v.concat(l))+'</div><div><b>≤ '+CFG.watch+' ريال (مراقبة):</b>'+li(v.concat(l,w))+'</div>';
- SUMDATA={v,l,w,un}}
+  $('lst').innerHTML='<div><b>⚠ ≤ '+CFG.vlow+' ريال:</b>'+li(v)+'</div><div><b>≤ '+CFG.low+' ريال (يصل التقرير):</b>'+li(v.concat(l))+'</div>';
+ SUMDATA={v,l,w:[],un}}
 let SUMDATA={v:[],l:[],w:[],un:0};
 function renderTable(){
  const ch=$('chips');ch.innerHTML='';[['all','الكل'],['low','≤ '+CFG.low],['vlow','≤ '+CFG.vlow],['un','لم يُقرأ']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=FILT===k?'on':'';b.onclick=()=>{FILT=k;renderTable()};ch.append(b)});
@@ -187,7 +186,7 @@ $('stop').onclick=()=>{if(!RUN)return;RUN.stop=true;RUN.q=[];try{A.stopBalance&&
 
 /* ===== مشاركة وتصدير ===== */
 function shareText(){const b=BR(BK).name,li=a=>a.map(([u,m])=>u.label+' ('+fmt3(m.b)+')').join('، ')||'—';
- return '*أرصدة العدادات — '+b+'*\n'+todayS()+'\n\n⚠ '+CFG.vlow+' ريال أو أقل ('+SUMDATA.v.length+'): '+li(SUMDATA.v)+'\n\n'+CFG.low+' ريال أو أقل ('+(SUMDATA.v.length+SUMDATA.l.length)+'): '+li(SUMDATA.v.concat(SUMDATA.l))+'\n\n'+CFG.watch+' ريال أو أقل ('+(SUMDATA.v.length+SUMDATA.l.length+SUMDATA.w.length)+'): '+li(SUMDATA.v.concat(SUMDATA.l,SUMDATA.w))+(SUMDATA.un?'\n\nلم يُقرأ: '+SUMDATA.un+' عداد':'')}
+ return '*أرصدة العدادات — '+b+'*\n'+todayS()+'\n\n⚠ '+CFG.vlow+' ريال أو أقل ('+SUMDATA.v.length+'): '+li(SUMDATA.v)+'\n\n'+CFG.low+' ريال أو أقل ('+(SUMDATA.v.length+SUMDATA.l.length)+'): '+li(SUMDATA.v.concat(SUMDATA.l))+(SUMDATA.un?'\n\nلم يُقرأ: '+SUMDATA.un+' عداد':'')}
 $('wa').onclick=()=>{const t=shareText();if(A&&A.shareText){A.shareText(t);return}try{navigator.clipboard.writeText(t);$('xm').textContent='تم نسخ الملخص ✓'}catch(e){$('xm').textContent=t}};
 function b64(buf){let s='',u=new Uint8Array(buf);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
 function saveFile(name,buf,mime){if(A&&A.saveFile){const r=A.saveFile(name,b64(buf),mime);$('xm').textContent=r.startsWith('ok')?'تم الحفظ: '+r.slice(3)+'/'+name:'تعذّر الحفظ: '+r}
