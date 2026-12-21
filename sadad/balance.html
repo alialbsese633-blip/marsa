@@ -95,7 +95,7 @@ tr.u td{color:var(--mut)}
 const $=id=>document.getElementById(id),A=window.Android;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-const CFG0={vlow:1,low:2,watch:3,mid:5,hi:10,dMid:2,dHi:3,rate:1,batch:8};
+const CFG0={vlow:1,low:2,watch:3,mid:5,hi:10,dMid:2,dHi:3,rate:1,batch:5};
 const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'تنبيه عند رصيد (ر.ع) أو أقل',watch:'قائمة مراقبة عند رصيد (ر.ع) أو أقل',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',mid:'رصيد «متوسط» من (ر.ع)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',batch:'عدد العدادات في كل دفعة'};
 let CFG=Object.assign({},CFG0);
 try{Object.assign(CFG,JSON.parse(lsGet('bal_cfg')||'{}'))}catch(e){}
@@ -157,7 +157,7 @@ function startScan(list){
  $('go').disabled=true;$('full').disabled=true;$('stop').style.display='';$('pb').style.width='0';nextBatch()}
 function nextBatch(){
  if(RUN.stop||!RUN.q.length)return endScan();
- const b=RUN.q.splice(0,Math.max(1,+CFG.batch||8));let seq0=0;try{seq0=JSON.parse(A.balanceState()).seq||0}catch(e){}
+ const b=RUN.q.splice(0,Math.max(1,+CFG.batch||5));let seq0=0;try{seq0=JSON.parse(A.balanceState()).seq||0}catch(e){}
  RUN.cur={b,t:Date.now(),seq0};
  say('فحص '+(RUN.done+1)+'–'+(RUN.done+b.length)+' من '+RUN.total+' … لا تغلق ONEIC');
  try{A.startBalance(b.map(u=>u.meter).join(','))}catch(e){}

@@ -145,6 +145,11 @@ public class OneicService extends AccessibilityService {
         if (!dumped && System.currentTimeMillis() - stepSince > 5000) { dump(root); dumped = true; log("علق في الخطوة " + step + " (تم حفظ الشاشة)"); }
         if (System.currentTimeMillis() - lastAction < 900) return;
 
+        if (balMode) {
+            AccessibilityNodeInfo del = find(root, new String[]{"Delete"});
+            AccessibilityNodeInfo cls = find(root, new String[]{"Close"});
+            if (del != null && cls != null) { log("نافذة Information — أغلقها (Close)"); if (!click(cls)) tap(cls); acted(); return; }
+        }
         AccessibilityNodeInfo addBtn = find(root, ADD);
         AccessibilityNodeInfo meterField = meterField(root);
         boolean onRecharge = addBtn != null && meterField != null;
@@ -166,7 +171,7 @@ public class OneicService extends AccessibilityService {
 
         if (step == S_ADD) {
             if (!onRecharge) return;
-            if (idx >= jobMeters.size()) { step = S_SELECT; selTries = 0; return; }
+            if (idx >= jobMeters.size()) { if (balMode) { log("فحص الرصيد: أتخطى التحديد"); step = S_AMOUNT; } else { step = S_SELECT; selTries = 0; } return; }
             String m = jobMeters.get(idx);
             if (chipExists(root, m, meterField)) {
                 log("أُضيف " + m);
@@ -273,7 +278,7 @@ public class OneicService extends AccessibilityService {
         if (step == S_CONT) {
             int cnt = selectedCount(root);
             int want = new java.util.HashSet<>(jobMeters).size();
-            if (cnt >= 0 && cnt != want) {
+            if (!balMode && cnt >= 0 && cnt != want) {
                 finish("سداد: ⚠️ المحدد " + cnt + " عداد والمطلوب " + want + " — راجع العدادات ثم اضغط Proceed");
                 return;
             }
