@@ -46,7 +46,8 @@ public class OneicService extends AccessibilityService {
     static final String[] ALREADY = {"already", "مضاف", "موجود", "تمت إضافة", "تمت اضافة", "مكرر", "exist"};
     static final String[] PAY_TITLE = {"الدفع", "Payment", "Pay"};
 
-    static final int S_NAV = 0, S_ADD = 1, S_AMOUNT = 2, S_CONT = 3, S_WAIT = 4, S_SELECT = 5;
+    static final int S_NAV = 0, S_ADD = 1, S_AMOUNT = 2, S_CONT = 3, S_WAIT = 4, S_SELECT = 5, S_BAL = 6;
+    int amtSame = 0; String lastValSeen = null;
     int selTries = 0;
     List<String> probeList = null;
     int probeIdx = 0, probePhase = 0, countBefore = -1;
@@ -89,6 +90,7 @@ public class OneicService extends AccessibilityService {
         List<String> l = new ArrayList<>();
         for (String m : metersCsv.split("[,\\s]+")) if (!m.trim().isEmpty()) l.add(m.trim());
         waterAcc = null;
+        balMode = false;
         log("بدء: " + l.size() + " عداد " + l + " مبلغ " + amount);
         jobMeters = l;
         jobAmount = amount;
@@ -119,6 +121,7 @@ public class OneicService extends AccessibilityService {
 
     void finish(String msg) {
         log("انتهى: " + msg);
+        if (balMode) { balDone = true; if (!balOk && balNote.isEmpty() && msg != null) balNote = msg; }
         if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
         jobMeters = null;
         jobAmount = null;
@@ -126,10 +129,10 @@ public class OneicService extends AccessibilityService {
     }
 
     void run() {
-        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; }
+        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; balScrolls = 0; balNoNew = 0; balProceed = 0; balSince = 0; amtSame = 0; }
         if (waterAcc != null) { runWater(); return; }
         if (jobMeters == null) return;
-        long timeout = BASE_TIMEOUT_MS + jobMeters.size() * 6000L;
+        long timeout = BASE_TIMEOUT_MS + jobMeters.size() * 6000L + (balMode ? 60000L + jobMeters.size() * 5000L : 0L);
         if (System.currentTimeMillis() - jobStart > timeout) {
             finish(step == S_NAV ? "سداد: ما قدرت أوصل لإعادة الشحن — كمّل يدوياً"
                     : "سداد: وقفت عند العداد " + (idx + 1) + " — كمّل يدوياً وراجع قبل الاستمرار");
@@ -240,6 +243,7 @@ public class OneicService extends AccessibilityService {
             if (val == null) { finish("سداد: أضفت العدادات ✓ أدخل المبلغ يدوياً واضغط Proceed"); return; }
             double v;
             try { v = Double.parseDouble(label(val)); } catch (Exception e) { finish("سداد: أدخل المبلغ يدوياً واضغط Proceed"); return; }
+            if (balMode) { if (v > 0.001) { log("المبلغ " + v + " (للفحص فقط، لن يُدفع) ✓"); step = S_CONT; return; } target = 1; }
             if (Math.abs(v - target) < 0.001) { log("المبلغ " + v + " ✓"); step = S_CONT; return; }
             if (stepperTaps > 80) { finish("سداد: ما قدرت أضبط المبلغ — عدّله يدوياً واضغط Proceed"); return; }
             if (label(val).equals(lastVal) && stepperTaps > 0 && System.currentTimeMillis() - lastAction < 1500) return;
@@ -253,7 +257,15 @@ public class OneicService extends AccessibilityService {
             lastVal = label(val);
             stepperTaps++;
             log("المبلغ " + v + " → " + (up ? "+" : "−"));
-            tap(up ? pm[1] : pm[0]);
+            // بعض الجوالات لا تستجيب للمسة الإيماءة على زر (+): نبدّل بين ACTION_CLICK واللمس عند عدم تغيّر الرقم
+            if (label(val).equals(lastValSeen)) amtSame++; else amtSame = 0;
+            lastValSeen = label(val);
+            AccessibilityNodeInfo btn = up ? pm[1] : pm[0];
+            boolean done = false;
+            if (amtSame % 3 == 0) done = btn.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            else if (amtSame % 3 == 1) done = tap(btn);
+            else { AccessibilityNodeInfo pr = btn.getParent(); done = pr != null && pr.performAction(AccessibilityNodeInfo.ACTION_CLICK); if (!done) tap(btn); }
+            log("ضغط " + (up ? "+" : "−") + " طريقة " + (amtSame % 3) + (done ? " ✓" : ""));
             lastAction = System.currentTimeMillis() - 500;
             return;
         }
@@ -271,13 +283,129 @@ public class OneicService extends AccessibilityService {
             return;
         }
 
+        if (step == S_BAL) { balStep(root); return; }
+
         if (step == S_WAIT) {
+            if (balMode) { step = S_BAL; balSince = System.currentTimeMillis(); balScrolls = 0; balNoNew = 0; balProceed = 0; return; }
             // left the recharge screen → summary page reached
             if (!onRecharge) { finish("سداد: جاهز ✓ راجع الملخص ثم اضغط استمرار للدفع"); return; }
             if (++contTries > 10) finish("سداد: اضغط استمرار");
         }
     }
 
+
+    // =====================================================================
+    //  وضع فحص أرصدة عدّادات الدفع المسبق: يضيف العدادات ويحددها ويضغط Proceed
+    //  ثم يقرأ "Balance" من شاشة Payment (Transaction Details). لا يضغط الدفع أبداً.
+    // =====================================================================
+    static boolean balMode = false, balDone = false, balOk = false;
+    static int balSeq = 0;
+    static String balNote = "";
+    static final java.util.LinkedHashMap<String, String[]> balRes = new java.util.LinkedHashMap<>(); // acct -> {name, balance}
+    int balScrolls = 0, balNoNew = 0, balProceed = 0;
+    long balSince = 0;
+    static final Pattern BAL = Pattern.compile("(?:Balance|الرصيد)\\s*[:：]?\\s*(-?\\d+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE);
+    static final Pattern NAMA = Pattern.compile("NAMASUPPLY\\s*[:：]?\\s*(\\d{6,12})", Pattern.CASE_INSENSITIVE);
+
+    public static void startBalance(String metersCsv) {
+        start(metersCsv, "1");
+        balMode = true; balDone = false; balOk = false; balNote = ""; balSeq++;
+        synchronized (balRes) { balRes.clear(); }
+        log("وضع الأرصدة: " + (jobMeters == null ? 0 : jobMeters.size()) + " عداد");
+    }
+
+    public static void stopBalance() { jobMeters = null; balDone = true; if (balNote.isEmpty()) balNote = "أُوقف يدوياً"; log("الأرصدة: أُوقف يدوياً"); }
+
+    public static synchronized String balJson() {
+        StringBuilder b = new StringBuilder("{\"running\":").append(balMode && !balDone && jobMeters != null)
+                .append(",\"seq\":").append(balSeq).append(",\"done\":").append(balDone).append(",\"ok\":").append(balOk)
+                .append(",\"note\":\"").append(balNote.replace("\\", "/").replace("\"", "'")).append("\",\"rows\":[");
+        synchronized (balRes) {
+            int i = 0;
+            for (java.util.Map.Entry<String, String[]> e : balRes.entrySet()) {
+                if (i++ > 0) b.append(',');
+                b.append("[\"").append(e.getKey()).append("\",\"").append(e.getValue()[0].replace("\\", "/").replace("\"", "'"))
+                        .append("\",\"").append(e.getValue()[1]).append("\"]");
+            }
+        }
+        return b.append("]}").toString();
+    }
+
+    void balFail(String why) {
+        balNote = why;
+        log("الأرصدة: " + why);
+        finish("سداد: " + why);
+    }
+
+    void balStep(AccessibilityNodeInfo root) {
+        long now = System.currentTimeMillis();
+        List<AccessibilityNodeInfo> l = new ArrayList<>();
+        all(root, l);
+        boolean page = false, popup = false;
+        for (AccessibilityNodeInfo n : l) {
+            if (!n.isVisibleToUser()) continue;
+            String t = label(n);
+            if (t.contains("Transaction Details") || t.contains("تفاصيل المعاملة") || BAL.matcher(t).find()) page = true;
+            if (t.contains("Available Payment Methods") || t.contains("طرق الدفع")) popup = true;
+        }
+        if (!page) {
+            if (popup) {
+                // نافذة اختيار طريقة الدفع: نضغط Cancel فقط (لا نختار أي طريقة دفع) ثم نعيد Proceed
+                for (AccessibilityNodeInfo n : l) {
+                    if (!n.isVisibleToUser()) continue;
+                    String t = label(n).trim();
+                    if (t.equalsIgnoreCase("Cancel") || t.equals("إلغاء") || t.equals("الغاء")) { if (click(n)) { acted(); balProceed++; balSince = now; log("أغلقت نافذة طرق الدفع (Cancel)"); } return; }
+                }
+                return;
+            }
+            if (now - balSince > 6000 && balProceed < 4) {
+                AccessibilityNodeInfo c = find(root, CONTINUE);
+                if (c != null) { log("أعيد Proceed"); click(c); acted(); balProceed++; balSince = now; return; }
+            }
+            if (now - balSince > 45000) balFail("ما وصلت لشاشة الدفع (Transaction Details)");
+            return;
+        }
+        // شاشة Payment: اقرأ كل بطاقة (NAMASUPPLY رقم ← الاسم؛ Balance)
+        String cur = null; boolean expectNum = false; int before;
+        synchronized (balRes) { before = balRes.size(); }
+        for (AccessibilityNodeInfo n : l) {
+            if (!n.isVisibleToUser()) continue;
+            String t = label(n);
+            Matcher m = NAMA.matcher(t);
+            if (m.find()) { cur = m.group(1); expectNum = false; }
+            else if (t.toUpperCase(Locale.ROOT).contains("NAMASUPPLY")) expectNum = true;
+            else if (expectNum && t.trim().matches("\\d{6,12}")) { cur = t.trim(); expectNum = false; }
+            Matcher b = BAL.matcher(t);
+            if (b.find() && cur != null) {
+                String nm = t.substring(0, b.start()).replaceAll("[;؛:\\s]+$", "").trim();
+                synchronized (balRes) { if (!balRes.containsKey(cur)) { balRes.put(cur, new String[]{nm, b.group(1)}); log("رصيد " + cur + " = " + b.group(1)); } }
+                cur = null;
+            }
+        }
+        int have; synchronized (balRes) { have = balRes.size(); }
+        int want = new java.util.HashSet<>(jobMeters).size();
+        if (have >= want || balScrolls > 30 || balNoNew >= 3) {
+            balOk = have > 0;
+            if (have < want) balNote = "قُرئ " + have + " من " + want + " عداد";
+            wBack();
+            finish(balOk ? "سداد: قُرئت أرصدة " + have + " عداد ✓" : "سداد: ما قرأت أي رصيد");
+            try {
+                Intent i = new Intent(this, MainActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                h.postDelayed(() -> { try { startActivity(i); } catch (Exception e) { } }, 1200);
+            } catch (Exception e) { }
+            return;
+        }
+        balNoNew = have == before ? balNoNew + 1 : 0;
+        balScrolls++;
+        // مرّر لأسفل بمقدار ~30% من الشاشة حتى يظهر اسم البطاقة ورصيدها معاً
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        Path path = new Path();
+        path.moveTo(dm.widthPixels * 0.5f, dm.heightPixels * 0.68f);
+        path.lineTo(dm.widthPixels * 0.5f, dm.heightPixels * 0.40f);
+        dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path, 0, 450)).build(), null, null);
+        lastAction = now + 700;
+    }
 
     // =====================================================================
     //  وضع فحص الماء: لكل حساب → كتابة الرقم في خانة البحث → السجل (آخر دفع)

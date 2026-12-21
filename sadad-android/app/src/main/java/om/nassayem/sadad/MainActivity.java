@@ -232,6 +232,21 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
+        public void startBalance(String metersCsv) {
+            runOnUiThread(() -> {
+                if (!OneicService.isEnabled(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this, "فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول أولاً", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                OneicService.startBalance(metersCsv);
+                openOneic();
+            });
+        }
+        @JavascriptInterface
+        public void stopBalance() { OneicService.stopBalance(); }
+        @JavascriptInterface
+        public String balanceState() { return OneicService.balJson(); }
+        @JavascriptInterface
         public void startBatch(String metersCsv, String amount) {
             runOnUiThread(() -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
