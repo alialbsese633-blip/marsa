@@ -342,6 +342,7 @@ public class OneicService extends AccessibilityService {
         finish("سداد: " + why);
     }
 
+    long lastPayPick = 0;
     void balStep(AccessibilityNodeInfo root) {
         long now = System.currentTimeMillis();
         List<AccessibilityNodeInfo> l = new ArrayList<>();
@@ -355,11 +356,16 @@ public class OneicService extends AccessibilityService {
         }
         if (!page) {
             if (popup) {
-                // نافذة اختيار طريقة الدفع: نضغط Cancel فقط (لا نختار أي طريقة دفع) ثم نعيد Proceed
+                // نافذة طرق الدفع: شاشة Payment (وفيها Balance) لا تظهر إلا بعد اختيار "Pay using Card".
+                // هذا مجرد انتقال للشاشة؛ لا نضغط أي زر دفع/تأكيد فيها أبداً.
+                if (now - lastPayPick < 4000) return;
                 for (AccessibilityNodeInfo n : l) {
                     if (!n.isVisibleToUser()) continue;
                     String t = label(n).trim();
-                    if (t.equalsIgnoreCase("Cancel") || t.equals("إلغاء") || t.equals("الغاء")) { if (click(n)) { acted(); balProceed++; balSince = now; log("أغلقت نافذة طرق الدفع (Cancel)"); } return; }
+                    if (t.equalsIgnoreCase("Pay using Card") || t.contains("Pay using Card")) {
+                        boolean ok = click(n); if (!ok) { AccessibilityNodeInfo pr = n.getParent(); ok = pr != null && pr.performAction(AccessibilityNodeInfo.ACTION_CLICK); } if (!ok) ok = tap(n);
+                        lastPayPick = now; acted(); balSince = now; log("فتحت شاشة Payment (Pay using Card) للقراءة فقط"); return;
+                    }
                 }
                 return;
             }
@@ -387,7 +393,7 @@ public class OneicService extends AccessibilityService {
                 cur = null;
             }
         }
-        int have; synchronized (balRes) { have = balRes.size(); }
+        int have = 0; synchronized (balRes) { for (String k : balRes.keySet()) if (jobMeters.contains(k)) have++; }
         int want = new java.util.HashSet<>(jobMeters).size();
         if (have >= want || balScrolls > 30 || balNoNew >= 3) {
             balOk = have > 0;
