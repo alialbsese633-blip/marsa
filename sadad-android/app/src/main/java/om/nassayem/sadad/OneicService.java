@@ -44,6 +44,7 @@ public class OneicService extends AccessibilityService {
     static final String[] ADD = {"Add", "إضافة", "اضافة", "أضف", "اضف"};
     static final String[] CONTINUE = {"Continue", "استمرار", "متابعة", "Proceed"};
     static final String[] ALREADY = {"already", "مضاف", "موجود", "تمت إضافة", "تمت اضافة", "مكرر", "exist"};
+    static final String[] DELETE = {"Delete", "حذف"}, CLOSE = {"Close", "إغلاق", "اغلاق", "إغلاق"}, INFO = {"Information", "معلومات"}, YESOK = {"Yes", "OK", "نعم", "موافق"};
     static final String[] PAY_TITLE = {"الدفع", "Payment", "Pay"};
 
     static final int S_NAV = 0, S_ADD = 1, S_AMOUNT = 2, S_CONT = 3, S_WAIT = 4, S_SELECT = 5, S_BAL = 6;
@@ -129,7 +130,7 @@ public class OneicService extends AccessibilityService {
     }
 
     void run() {
-        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; balScrolls = 0; balNoNew = 0; balProceed = 0; balSince = 0; amtSame = 0; balCleaned = false; balCleanTaps = 0; }
+        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; balScrolls = 0; balNoNew = 0; balProceed = 0; balSince = 0; amtSame = 0; balCleaned = false; balCleanTaps = 0; cleanTapAt = 0; }
         if (waterAcc != null) { runWater(); return; }
         if (jobMeters == null) return;
         long timeout = BASE_TIMEOUT_MS + jobMeters.size() * 6000L + (balMode ? 60000L + jobMeters.size() * 5000L : 0L);
@@ -146,15 +147,16 @@ public class OneicService extends AccessibilityService {
         if (System.currentTimeMillis() - lastAction < 900) return;
 
         if (balMode) {
-            AccessibilityNodeInfo del = find(root, new String[]{"Delete"});
-            AccessibilityNodeInfo cls = find(root, new String[]{"Close"});
+            AccessibilityNodeInfo del = find(root, DELETE);
+            AccessibilityNodeInfo cls = find(root, CLOSE);
             if (del != null && cls != null) {
+                cleanTapAt = 0;
                 if (step == S_ADD && !balCleaned) { log("حذف عداد قديم من قائمة ONEIC (Delete)"); if (!click(del)) tap(del); acted(); return; }
                 log("نافذة Information — أغلقها (Close)"); if (!click(cls)) tap(cls); acted(); return;
             }
             if (step == S_ADD && !balCleaned && balCleanTaps > 0) {
-                AccessibilityNodeInfo yes = find(root, new String[]{"Yes", "OK"});
-                if (yes != null && find(root, new String[]{"Delete"}) == null && find(root, new String[]{"Information"}) == null && find(root, ADD) == null) { log("تأكيد الحذف"); if (!click(yes)) tap(yes); acted(); return; }
+                AccessibilityNodeInfo yes = find(root, YESOK);
+                if (yes != null && find(root, DELETE) == null && find(root, INFO) == null && find(root, ADD) == null) { log("تأكيد الحذف"); if (!click(yes)) tap(yes); acted(); return; }
             }
         }
         AccessibilityNodeInfo addBtn = find(root, ADD);
@@ -179,12 +181,17 @@ public class OneicService extends AccessibilityService {
         if (step == S_ADD) {
             if (!onRecharge) return;
             if (balMode && !balCleaned) {
+                if (cleanTapAt > 0) {
+                    if (System.currentTimeMillis() - cleanTapAt < 2500) return;
+                    log("لم تظهر نافذة الحذف (لغة ONEIC مختلفة؟) — أتخطى تنظيف القائمة"); balCleaned = true; cleanTapAt = 0; return;
+                }
                 List<AccessibilityNodeInfo> old = allChips(root, meterField);
                 if (old.isEmpty() || balCleanTaps >= 30) { log("القائمة نظيفة — أبدأ الإضافة"); balCleaned = true; return; }
                 balCleanTaps++;
                 AccessibilityNodeInfo c0 = old.get(0);
                 c0.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
                 if (!tap(c0)) click(c0);
+                cleanTapAt = System.currentTimeMillis();
                 acted(); lastAction = System.currentTimeMillis() + 600;
                 return;
             }
@@ -359,7 +366,7 @@ public class OneicService extends AccessibilityService {
         finish("سداد: " + why);
     }
 
-    long lastPayPick = 0; boolean balCleaned = false; int balCleanTaps = 0;
+    long lastPayPick = 0; boolean balCleaned = false; int balCleanTaps = 0; long cleanTapAt = 0;
     void balStep(AccessibilityNodeInfo root) {
         long now = System.currentTimeMillis();
         List<AccessibilityNodeInfo> l = new ArrayList<>();
@@ -379,7 +386,7 @@ public class OneicService extends AccessibilityService {
                 for (AccessibilityNodeInfo n : l) {
                     if (!n.isVisibleToUser()) continue;
                     String t = label(n).trim();
-                    if (t.equalsIgnoreCase("Pay using Card") || t.contains("Pay using Card")) {
+                    if (t.contains("Pay using Card") || t.contains("بالبطاقة")) {
                         boolean ok = click(n); if (!ok) { AccessibilityNodeInfo pr = n.getParent(); ok = pr != null && pr.performAction(AccessibilityNodeInfo.ACTION_CLICK); } if (!ok) ok = tap(n);
                         lastPayPick = now; acted(); balSince = now; log("فتحت شاشة Payment (Pay using Card) للقراءة فقط"); return;
                     }
