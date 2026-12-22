@@ -5893,70 +5893,28 @@ function attWaText(rows,mon){const A=attSummary(rows,mon).filter(r=>r.late||r.no
   return `*نسائم صلالة — تقرير الحضور ${monthName(mon)}*\n\n`+(A.length?A.map((r,i)=>`${i+1}. ${r.name}: تأخير ${r.late} مرة (${r.lm} د)${r.early?` — خروج مبكر ${r.early}`:''}${r.noOut?` — بدون انصراف ${r.noOut}`:''}${r.perm.n?` — استئذان ${r.perm.n}`:''}`).join('\n'):'لا تأخير ولا ملاحظات هذا الشهر ✓')+`\n\nسماحية التأخير: ${attGrace()} دقائق`}
 /* ===== ملصقات QR للخدمات (صفحات A4 جاهزة للطباعة) ===== */
 const QRS_DIR=()=>location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
-function qrsUrl(it){/* it: [أيقونة، عربي، English، app، hash، open] أو {url} */
-  if(it.url)return it.url;const[,, ,app,hash,open]=it;let u=QRS_DIR()+'hr.html',q=[];
-  if(app)q.push('app='+app);if(open)q.push('open='+open);
-  return u+(q.length?'?'+q.join('&'):'')+(hash?'#'+hash:'')}
-function qrsSheets(){
+function qrsSheets(){/* روابط لا تحتاج حساب مرسى — 10 رموز فقط */
   const D=QRS_DIR(),cu=(S.settings.qrCustom||[]);
-  const sheets=[
-   {k:'emp',ic:'👤',ar:'خدمات الموظف',en:'Employee Services',items:[
-    ['📍','بصمة الدوام','Attendance Punch','','punch'],
-    ['🌴','طلب إجازة','Leave Request','','newreq','leave'],
-    ['💵','طلب سلفة','Salary Advance','','newreq','advance'],
-    ['⏱️','استئذان','Permission','','newreq','permission'],
-    ['🌙','عمل إضافي','Overtime','','newreq','overtime'],
-    ['📄','شهادة / خطاب رسمي','Certificate / Letter','','newreq','letter'],
-    ['✏️','تحديث بيانات','Update My Data','','newreq','update'],
-    ['🚪','طلب استقالة','Resignation','','newreq','resign'],
-    ['📨','شكوى أو تظلّم','Complaint','','mycomplaints'],
-    ['📋','طلباتي','My Requests','','myreqs'],
-    ['🌴','رصيد إجازاتي','My Leave Balance','','myleaves'],
-    ['💳','رواتبي','My Payslips','','mypay']]},
-   {k:'fin',ic:'💼',ar:'الاستقبال والمالية',en:'Reception & Finance',items:[
-    ['🧾','طلب صرف / شراء','Payment / Purchase Request','rcp','rpay'],
-    ['💵','القبض والمصروفات','Receipts & Expenses','rcp','rcash'],
-    ['📊','اليومية','Daily Journal','rcp','rday'],
-    ['📉','المديونية','Receivables','rcp','rdebt'],
-    ['🛏️','الحجوزات','Bookings','rcp','rbook'],
-    ['📄','كشف حساب نزيل','Guest Statement','rcp','rstmt'],
-    ['🏠','لوحة الإدارة المالية','Finance Dashboard','fin','fdash'],
-    ['🧾','يوميات الصندوق','Cash Journals','fin','ledger'],
-    ['👛','العهد','Custody','fin','custody'],
-    ['🔔','التنبيهات والشيكات','Alerts & Cheques','fin','falerts'],
-    ['💵','السلف وأذونات الصرف','Advances & Vouchers','','advances'],
-    ['⚖️','المطابقات','Reconciliations','fin','recon']]},
-   {k:'gs',ic:'🛠️',ar:'الإشراف والصيانة',en:'Supervision & Maintenance',items:[
-    ['🏠','الإشراف العام','General Supervision','gs','gsdash'],
-    ['🗓️','خطة الشهر','Monthly Plan','gs','gsprog'],
-    ['🔍','الجولات التفتيشية','Inspection Rounds','gs','gsinsp'],
-    ['🛠️','الصيانة','Maintenance','gs','gsmnt'],
-    ['🎓','الورش والدورات','Workshops & Training','gs','gsws'],
-    ['👥','فريقي','My Team','gs','gsteam'],
-    ['✅','الموافقات','Approvals','','approvals'],
-    ['📌','التكليفات','Assignments','','assign'],
-    ['📘','اللائحة الداخلية','Internal Regulations','','policies'],
-    ['🖨️','النماذج','Forms','','myforms']]},
-   {k:'oth',ic:'🔗',ar:'أنظمة وروابط أخرى',en:'Other Systems & Links',items:[
-    {ic:'⚙️',ar:'مركز التشغيل',en:'Operations Center',url:D+'ops.html'},
-    {ic:'🎓',ar:'التدريب والتطوير',en:'Training & Development',url:D+'training.html'},
-    {ic:'🙋',ar:'خدمات الموظفين',en:'Employee Self-Service',url:D+'ess.html'},
-    {ic:'👁️',ar:'الإشراف العام',en:'General Supervision',url:D+'supervisor.html'},
-    {ic:'☎️',ar:'خدمة العملاء والحجوزات',en:'Customer Service & Bookings',url:D+'cs.html'},
-    {ic:'🧾',ar:'الشيكات الآجلة',en:'Post-dated Cheques',url:D+'pdc.html'},
-    {ic:'📖',ar:'الكتالوج',en:'Catalogue',url:D+'catalog.html'},
-    {ic:'📊',ar:'تقرير اليومية (نت سويت)',en:'Daily Report (NetSuite)',url:'https://11661334.app.netsuite.com/app/site/hosting/scriptlet.nl?script=133&deploy=1&whence='},
-    {ic:'🧾',ar:'إنشاء طلبات الصرف (نت سويت)',en:'Create Payment Requests (NetSuite)',url:'https://11661334.app.netsuite.com/app/site/hosting/scriptlet.nl?script=543&deploy=1'}].concat(cu.map(c=>({ic:'🔗',ar:c.ar,en:c.en||'',url:c.url,custom:1})))}
-  ];
-  sheets.forEach(s=>s.items=s.items.map(it=>Array.isArray(it)?{ic:it[0],ar:it[1],en:it[2],url:qrsUrl(it)}:it));
+  const sheets=[{k:'pub',ic:'🔳',ar:'النماذج والروابط المهمة',en:'Key Forms & Links',items:[
+    {ic:'🌴',ar:'طلب إجازة',en:'Leave Request',url:D+'forms.html?f=HR-F-09'},
+    {ic:'💵',ar:'طلب سلفة / مقدم',en:'Advance Request',url:D+'forms.html?f=FIN-F-01'},
+    {ic:'🌙',ar:'عمل إضافي',en:'Overtime Request',url:D+'forms.html?f=HR-F-07'},
+    {ic:'🔁',ar:'تبديل وردية',en:'Shift Swap',url:D+'forms.html?f=HR-F-06'},
+    {ic:'🚪',ar:'استقالة / إنهاء خدمة',en:'Resignation Notice',url:D+'forms.html?f=HR-F-15'},
+    {ic:'🛒',ar:'طلب شراء',en:'Purchase Request',url:D+'forms.html?f=FIN-F-02'},
+    {ic:'👛',ar:'طلب عهدة نقدية',en:'Cash Custody Request',url:D+'forms.html?f=FIN-F-25'},
+    {ic:'🧾',ar:'تسوية عهدة مصروفات',en:'Custody Settlement',url:D+'forms.html?f=FIN-F-04'},
+    {ic:'🧾',ar:'إنشاء طلب صرف (نت سويت)',en:'Payment Request (NetSuite)',url:'https://11661334.app.netsuite.com/app/site/hosting/scriptlet.nl?script=543&deploy=1'},
+    {ic:'📊',ar:'تقرير اليومية (نت سويت)',en:'Daily Report (NetSuite)',url:'https://11661334.app.netsuite.com/app/site/hosting/scriptlet.nl?script=133&deploy=1'}]}];
+  if(cu.length)sheets.push({k:'oth',ic:'🔗',ar:'روابط أخرى',en:'Other Links',items:cu.map(c=>({ic:'🔗',ar:c.ar,en:c.en||'',url:c.url}))});
   return sheets}
-async function qrsPrint(keys,one){
+async function qrsPrint(keys){
   try{await loadScriptOnce('vendor/qrcode.min.js')}catch(e){toast('تعذّر تحميل مولّد الرمز');return}
-  let base=QRS_DIR(),all=qrsSheets().filter(s=>!keys||keys.includes(s.k));let pages='';const CH=one?48:12;if(one)all=[{ar:'جميع خدمات مرسى',en:'All Marsa Services',items:all.flatMap(s=>s.items)}];
+  let base=QRS_DIR(),all=qrsSheets().filter(s=>!keys||keys.includes(s.k));let pages='';const CH=10;
   const svg=u=>{try{const q=qrcode(0,'M');q.addData(u);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){return ''}};
-  all.forEach(s=>{for(let i=0;i<s.items.length;i+=CH){const ch=s.items.slice(i,i+CH),n=ch.length,cls=one?(n>42?'t t8':'t'):n<=6?'b':n<=9?'m':'s',np=Math.ceil(s.items.length/CH);
-    pages+=`<div class="qsp"><div class="qh"><img src="${base}icons/marsa-lockup.png" alt=""><div class="qt"><b>${esc(s.ar)}${np>1?' ('+(i/CH+1)+')':''}</b><span dir="ltr">${esc(s.en)}</span></div></div>
-     <div class="qin">امسح الرمز بكاميرا الجوال ← يفتح مرسى ← سجّل دخولك بحسابك<br><span dir="ltr">Scan with your phone camera → Marsa opens → sign in with your account</span></div>
+  all.forEach(s=>{for(let i=0;i<s.items.length;i+=CH){const ch=s.items.slice(i,i+CH),n=ch.length,cls='p',np=Math.ceil(s.items.length/CH);
+    pages+=`<div class="qsp"><div class="qh"><img src="${base}icons/saeeda-logo.png" alt=""><div class="qt"><b>${esc(s.ar)}${np>1?' ('+(i/CH+1)+')':''}</b><span dir="ltr">${esc(s.en)}</span></div></div>
+     <div class="qin">امسح الرمز بكاميرا الجوال ← عبّئ النموذج ← اطبعه ووقّعه<br><span dir="ltr">Scan with your phone camera → fill the form → print and sign</span></div>
      <div class="qg ${cls}">${ch.map(it=>`<div class="qc"><div class="qn">${esc(it.ic||'')} ${esc(it.ar)}</div><div class="qe" dir="ltr">${esc(it.en||'')}</div><div class="qq">${svg(it.url)}</div></div>`).join('')}</div>
      <div class="qf">نسائم صلالة — شركة العالمية السعيدة المتحدة · Nassayem Salalah — Al Alamiya Al Saeeda United Co.</div></div>`}});
   if(!pages){toast('لا توجد رموز للطباعة');return}
@@ -5964,20 +5922,20 @@ async function qrsPrint(keys,one){
    .qh{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #1b2430;padding-bottom:3mm}.qh img{height:16mm}.qt{text-align:left;display:flex;flex-direction:column;align-items:flex-end}.qt b{font-size:24px}.qt span{font-size:14px;color:#55606e}
    .qin{text-align:center;font-size:13px;line-height:1.7;padding:3mm 0;color:#2d3846}.qin span{font-size:11px;color:#667}
    .qg{height:212mm;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:4mm}.qc{border:1px solid #9aa3ad;border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3mm;text-align:center;overflow:hidden}
-   .qn{font-weight:700;font-size:14px;line-height:1.4}.qe{font-size:10.5px;color:#55606e;margin:1px 0 3mm}.qq{width:36mm;height:36mm}.qg.m .qq{width:46mm;height:46mm}.qg.b .qq{width:58mm;height:58mm}.qg.b .qn{font-size:17px}.qg.t{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(7,1fr);gap:1.5mm;height:216mm}.qg.t .qc{padding:1mm;border-radius:2mm;justify-content:space-between}.qg.t .qq{width:19mm;height:19mm}.qg.t8{grid-template-rows:repeat(8,1fr)}.qg.t8 .qq{width:16mm;height:16mm}.qg.t .qn{font-size:8.5px;line-height:1.15;height:2.3em;display:flex;align-items:center;justify-content:center;overflow:hidden}.qg.t .qe{font-size:6.5px;margin:0 0 .5mm;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:ellipsis}.qq svg{width:100%;height:100%;display:block}
+   .qn{font-weight:700;font-size:14px;line-height:1.4}.qe{font-size:10.5px;color:#55606e;margin:1px 0 3mm}.qq{width:36mm;height:36mm}.qg.m .qq{width:46mm;height:46mm}.qg.b .qq{width:58mm;height:58mm}.qg.b .qn{font-size:17px}.qg.p{grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr)}.qg.p .qc{display:grid;grid-template-columns:1fr 35mm;grid-template-rows:1fr 1fr;column-gap:3mm;text-align:right}.qg.p .qn{align-self:end;font-size:16px}.qg.p .qe{align-self:start;font-size:11.5px;margin:1mm 0 0;text-align:right}.qg.p .qq{grid-column:2;grid-row:1/3;align-self:center;width:35mm;height:35mm}.qq svg{width:100%;height:100%;display:block}
    .qf{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:9.5px;color:#667;border-top:1px solid #c5ccd3;padding-top:2mm}</style>`+pages,'ملصقات QR — مرسى')}
 VIEWS.qrs=()=>{const SH=qrsSheets();
-  return ph('🔳 ملصقات QR للخدمات','صفحات A4 جاهزة للطباعة — يمسح الموظف الرمز فتفتح الخدمة مباشرة بعد تسجيل دخوله',`<button class="btn" id="qrAll">🖨️ طباعة كل الصفحات</button> <button class="btn sec" id="qrOne">📄 كل الرموز في ورقة واحدة</button>`)+
-  `<div class="note small">الرمز يفتح مرسى على الخدمة المطلوبة، وإذا لم يكن الموظف مسجّلاً يطلب منه الدخول أولاً. الصلاحيات كما هي: من لا يملك الخدمة لا تفتح له.</div>`+
-  SH.map(s=>`<div class="card"><h2>${s.ic} ${esc(s.ar)} <small>${s.items.length} رمز · ${Math.ceil(s.items.length/12)} ورقة</small></h2>
+  return ph('🔳 ملصقات QR للخدمات','ورقة A4 واحدة بأهم 10 رموز — تفتح للموظف بدون حساب مرسى',`<button class="btn" id="qrAll">🖨️ طباعة الورقة</button>`)+
+  `<div class="note small">الموظف يمسح الرمز فيفتح النموذج، يعبّئه ويطبعه ويوقّعه. رمزا نت سويت يحتاجان حساب نت سويت.</div>`+
+  SH.map(s=>`<div class="card"><h2>${s.ic} ${esc(s.ar)} <small>${s.items.length} رمز · ${Math.ceil(s.items.length/10)} ورقة</small></h2>
    <div class="small muted" style="line-height:1.9">${s.items.map(i=>esc(i.ar)).join(' · ')}</div>
    <div style="margin-top:10px"><button class="btn sec" data-qp="${s.k}">🖨️ طباعة هذه الصفحة</button></div></div>`).join('')+
-  `<div class="card"><h2>➕ رابط نظام آخر <small>يُضاف لصفحة «أنظمة وروابط أخرى»</small></h2>
+  `<div class="card"><h2>➕ رابط نظام آخر <small>يُطبع في ورقة ثانية «روابط أخرى»</small></h2>
    <div class="frow"><div class="fld"><label>الاسم بالعربي</label><input id="qcA"></div><div class="fld"><label>English name</label><input id="qcE" dir="ltr"></div></div>
    <div class="fld"><label>الرابط</label><input id="qcU" dir="ltr" placeholder="https://"></div>
    <button class="btn" id="qcAdd">إضافة</button>
    ${(S.settings.qrCustom||[]).length?`<div class="tw" style="margin-top:10px"><table><tbody>${S.settings.qrCustom.map((c,i)=>`<tr><td><b>${esc(c.ar)}</b><div class="small muted" dir="ltr">${esc(c.url)}</div></td><td><button class="btn sec" data-qd="${i}">حذف</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>`};
-BIND.qrs=()=>{$('#qrAll').onclick=()=>qrsPrint();$('#qrOne').onclick=()=>qrsPrint(null,true);$$('[data-qp]').forEach(b=>b.onclick=()=>qrsPrint([b.dataset.qp]));
+BIND.qrs=()=>{$('#qrAll').onclick=()=>qrsPrint();$$('[data-qp]').forEach(b=>b.onclick=()=>qrsPrint([b.dataset.qp]));
   $('#qcAdd').onclick=()=>{const ar=$('#qcA').value.trim(),en=$('#qcE').value.trim(),url=$('#qcU').value.trim();
     if(!ar||!/^https?:\/\//i.test(url)){toast('اكتب الاسم ورابطاً يبدأ بـ https://');return}
     (S.settings.qrCustom=S.settings.qrCustom||[]).push({ar,en,url});commit();render();toast('أُضيف الرابط')};
