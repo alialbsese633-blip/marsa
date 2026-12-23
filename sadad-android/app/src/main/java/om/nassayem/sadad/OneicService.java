@@ -89,7 +89,14 @@ public class OneicService extends AccessibilityService {
 
     public static void start(String metersCsv, String amount) {
         List<String> l = new ArrayList<>();
-        for (String m : metersCsv.split("[,\\s]+")) if (!m.trim().isEmpty()) l.add(m.trim());
+        java.util.HashMap<String, String> al = new java.util.HashMap<>();
+        for (String m : metersCsv.split("[,\\s]+")) {
+            if (m.trim().isEmpty()) continue;
+            String[] kv = m.trim().split("=");   // "رقم الحساب=رقم الشحن": نكتب الأول، ونقبل ظهور أيٍّ منهما في ONEIC
+            if (!l.contains(kv[0])) l.add(kv[0]);
+            if (kv.length > 1) al.put(kv[1], kv[0]);
+        }
+        alias = al;
         waterAcc = null;
         balMode = false;
         log("بدء: " + l.size() + " عداد " + l + " مبلغ " + amount);
@@ -100,6 +107,8 @@ public class OneicService extends AccessibilityService {
     }
 
     static boolean reset = false;
+    static java.util.Map<String, String> alias = new java.util.HashMap<>();
+    static String norm(String n) { String a = n == null ? null : alias.get(n); return a == null ? n : a; }
 
     @Override protected void onServiceConnected() { tick(); }
     static long alreadyAt = 0, invPendAt = 0;
@@ -130,7 +139,7 @@ public class OneicService extends AccessibilityService {
     }
 
     void run() {
-        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; balScrolls = 0; balNoNew = 0; balProceed = 0; balSince = 0; amtSame = 0; balCleaned = false; balCleanTaps = 0; cleanTapAt = 0; }
+        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; balScrolls = 0; balNoNew = 0; balProceed = 0; balSince = 0; amtSame = 0; balCleaned = false; balCleanTaps = 0; cleanTapAt = 0; cleanMiss = 0; cleanSame = 0; cleanLeft = 999; oldSel = -1; payPicks = 0; lastPayPick = 0; }
         if (waterAcc != null) { runWater(); return; }
         if (jobMeters == null) return;
         long timeout = BASE_TIMEOUT_MS + jobMeters.size() * 6000L + (balMode ? 60000L + jobMeters.size() * 5000L : 0L);
@@ -150,8 +159,8 @@ public class OneicService extends AccessibilityService {
             AccessibilityNodeInfo del = find(root, DELETE);
             AccessibilityNodeInfo cls = find(root, CLOSE);
             if (del != null && cls != null) {
-                cleanTapAt = 0;
-                if (step == S_ADD && !balCleaned) { log("حذف عداد قديم من قائمة ONEIC (Delete)"); if (!click(del)) tap(del); acted(); return; }
+                cleanTapAt = 0; cleanMiss = 0;
+                if (step == S_ADD && !balCleaned) { log("حذف عداد قديم من قائمة ONEIC (Delete)"); if (!click(del)) tap(del); lastAction = System.currentTimeMillis() + 900; return; }
                 log("نافذة Information — أغلقها (Close)"); if (!click(cls)) tap(cls); acted(); return;
             }
             if (step == S_ADD && !balCleaned && balCleanTaps > 0) {
@@ -181,23 +190,36 @@ public class OneicService extends AccessibilityService {
         if (step == S_ADD) {
             if (!onRecharge) return;
             if (balMode && !balCleaned) {
+                // الحذف في ONEIC يظهر بالضغط المطوّل على البطاقة (اللمسة العادية تغيّر التحديد فقط)
                 if (cleanTapAt > 0) {
-                    if (System.currentTimeMillis() - cleanTapAt < 2500) return;
-                    log("لم تظهر نافذة الحذف (لغة ONEIC مختلفة؟) — أتخطى تنظيف القائمة"); balCleaned = true; cleanTapAt = 0; return;
+                    if (System.currentTimeMillis() - cleanTapAt < 3000) return;
+                    cleanTapAt = 0;
+                    if (++cleanMiss >= 2) { log("لم تظهر نافذة الحذف — أتخطى تنظيف القائمة"); dump(root); balCleaned = true; return; }
                 }
                 List<AccessibilityNodeInfo> old = allChips(root, meterField);
-                if (old.isEmpty() || balCleanTaps >= 30) { log("القائمة نظيفة — أبدأ الإضافة"); balCleaned = true; return; }
+                if (old.isEmpty()) { log("القائمة نظيفة — أبدأ الإضافة"); balCleaned = true; return; }
+                if (old.size() < cleanLeft) cleanSame = 0; else cleanSame++;
+                cleanLeft = old.size();
+                if (balCleanTaps >= 60 || cleanSame > 3) { log("الحذف لا يُنقص القائمة — أتخطاه"); balCleaned = true; return; }
                 balCleanTaps++;
+                jobStart = System.currentTimeMillis();   // وقت التنظيف لا يُحسب من مهلة الفحص
                 AccessibilityNodeInfo c0 = old.get(0);
-                c0.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
-                if (!tap(c0)) click(c0);
+                boolean ok = cleanMiss == 0 ? longPress(c0) : longClick(c0);
+                if (!ok) longPress(c0);
                 cleanTapAt = System.currentTimeMillis();
-                acted(); lastAction = System.currentTimeMillis() + 600;
+                acted();
                 return;
             }
             if (idx >= jobMeters.size()) { if (balMode) { log("فحص الرصيد: أتخطى التحديد"); step = S_AMOUNT; } else { step = S_SELECT; selTries = 0; } return; }
             String m = jobMeters.get(idx);
             if (chipExists(root, m, meterField)) {
+                if (balMode && addTries == 0) {   // كان محفوظاً من قبل: نتأكد أنه محدد (لمسة، وإن نقص العدد لمسة ثانية)
+                    int cnt = Math.max(0, selectedCount(root));
+                    AccessibilityNodeInfo c = chip(root, m, meterField);
+                    if (oldSel < 0 && c != null) { oldSel = cnt; if (!tap(c)) click(c); acted(); return; }
+                    if (cnt < oldSel && c != null) { oldSel = cnt; if (!tap(c)) click(c); acted(); }
+                    oldSel = -1;
+                }
                 log("أُضيف " + m);
                 idx++; addTries = 0;
                 return;
@@ -238,7 +260,7 @@ public class OneicService extends AccessibilityService {
             if (probeList == null) {
                 probeList = new ArrayList<>();
                 boolean allJob = true;
-                for (AccessibilityNodeInfo c : allChips(root, meterField)) { String v = meterOf(c); if (v != null) { probeList.add(v); if (!jobMeters.contains(v)) allJob = false; } }
+                for (AccessibilityNodeInfo c : allChips(root, meterField)) { String v = meterOf(c); if (v != null) { probeList.add(v); if (!jobMeters.contains(norm(v))) allJob = false; } }
                 log("كروت: " + probeList + " — المحدد " + count);
                 if (allJob && count == probeList.size()) { log("التحديد صحيح"); step = S_AMOUNT; return; }
                 if (count < 0) { log("ما لقيت عدد المحدد — أكمل"); step = S_AMOUNT; return; }
@@ -248,7 +270,7 @@ public class OneicService extends AccessibilityService {
             String m = probeList.get(probeIdx);
             AccessibilityNodeInfo c = chip(root, m, meterField);
             if (c == null) { probeIdx++; probePhase = 0; return; }
-            boolean want = jobMeters.contains(m);
+            boolean want = jobMeters.contains(norm(m));
             if (probePhase == 0) {
                 countBefore = count;
                 c.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
@@ -366,7 +388,7 @@ public class OneicService extends AccessibilityService {
         finish("سداد: " + why);
     }
 
-    long lastPayPick = 0; boolean balCleaned = false; int balCleanTaps = 0; long cleanTapAt = 0;
+    long lastPayPick = 0; boolean balCleaned = false; int balCleanTaps = 0; long cleanTapAt = 0; int cleanMiss = 0, cleanSame = 0, cleanLeft = 999, oldSel = -1, payPicks = 0;
     void balStep(AccessibilityNodeInfo root) {
         long now = System.currentTimeMillis();
         List<AccessibilityNodeInfo> l = new ArrayList<>();
@@ -383,12 +405,13 @@ public class OneicService extends AccessibilityService {
                 // نافذة طرق الدفع: شاشة Payment (وفيها Balance) لا تظهر إلا بعد اختيار "Pay using Card".
                 // هذا مجرد انتقال للشاشة؛ لا نضغط أي زر دفع/تأكيد فيها أبداً.
                 if (now - lastPayPick < 4000) return;
+                if (payPicks >= 2) { balFail("نافذة طرق الدفع تتكرر"); return; }
                 for (AccessibilityNodeInfo n : l) {
                     if (!n.isVisibleToUser()) continue;
                     String t = label(n).trim();
                     if (t.contains("Pay using Card") || t.contains("بالبطاقة")) {
                         boolean ok = click(n); if (!ok) { AccessibilityNodeInfo pr = n.getParent(); ok = pr != null && pr.performAction(AccessibilityNodeInfo.ACTION_CLICK); } if (!ok) ok = tap(n);
-                        lastPayPick = now; acted(); balSince = now; log("فتحت شاشة Payment (Pay using Card) للقراءة فقط"); return;
+                        lastPayPick = now; payPicks++; acted(); balSince = now; log("فتحت شاشة Payment (Pay using Card) للقراءة فقط"); return;
                     }
                 }
                 return;
@@ -410,6 +433,8 @@ public class OneicService extends AccessibilityService {
             if (m.find()) { cur = m.group(1); expectNum = false; }
             else if (t.toUpperCase(Locale.ROOT).contains("NAMASUPPLY")) expectNum = true;
             else if (expectNum && t.trim().matches("\\d{6,12}")) { cur = t.trim(); expectNum = false; }
+            else { Matcher k = METER.matcher(t); if (k.find() && jobMeters.contains(norm(k.group()))) { cur = k.group(); expectNum = false; } }
+            cur = norm(cur);
             Matcher b = BAL.matcher(t);
             if (b.find() && cur != null) {
                 String nm = t.substring(0, b.start()).replaceAll("[;؛:\\s]+$", "").trim();
@@ -868,7 +893,10 @@ public class OneicService extends AccessibilityService {
             if (n.isEditable()) continue;
             Rect r = new Rect(); n.getBoundsInScreen(r);
             if (field != null && Rect.intersects(r, fr) && r.height() < fr.height() * 2) continue;
-            if (label(n).contains(m)) return true;
+            String lb = label(n);
+            if (lb.contains(m)) return true;
+            Matcher mt = METER.matcher(lb);
+            if (mt.find() && m.equals(norm(mt.group()))) return true;
         }
         return false;
     }
@@ -962,7 +990,7 @@ public class OneicService extends AccessibilityService {
 
     /** Smallest non-editable node that shows the meter number (the chip), lifted to its clickable container. */
     static AccessibilityNodeInfo chip(AccessibilityNodeInfo root, String m, AccessibilityNodeInfo field) {
-        for (AccessibilityNodeInfo c : allChips(root, field)) if (m.equals(meterOf(c))) return c;
+        for (AccessibilityNodeInfo c : allChips(root, field)) { String v = meterOf(c); if (m.equals(v) || m.equals(norm(v))) return c; }
         return null;
     }
 
@@ -1044,6 +1072,25 @@ public class OneicService extends AccessibilityService {
         GestureDescription g = new GestureDescription.Builder()
                 .addStroke(new GestureDescription.StrokeDescription(path, 0, 60)).build();
         return dispatchGesture(g, null, null);
+    }
+
+    boolean longPress(AccessibilityNodeInfo n) {
+        Rect r = new Rect();
+        n.getBoundsInScreen(r);
+        if (r.isEmpty()) return false;
+        log("ضغط مطوّل \"" + label(n) + "\"");
+        Path path = new Path();
+        path.moveTo(r.centerX(), r.centerY());
+        return dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path, 0, 900)).build(), null, null);
+    }
+
+    boolean longClick(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo p = n;
+        for (int i = 0; i < 6 && p != null; i++) {
+            if (p.isLongClickable() && p.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)) return true;
+            p = p.getParent();
+        }
+        return false;
     }
 
     boolean click(AccessibilityNodeInfo n) {

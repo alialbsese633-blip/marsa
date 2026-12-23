@@ -20,14 +20,14 @@ button.r{background:var(--bad)}
 button.s{padding:7px 12px;font-size:13px}
 button:disabled{opacity:.45}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.br{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:right;background:#fff;color:var(--ink);border:1px solid var(--line);padding:12px 14px}
+.br{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:start;background:#fff;color:var(--ink);border:1px solid var(--line);padding:12px 14px}
 .br.on{border-color:var(--teal);background:var(--teal-l)}
 .br small{color:var(--mut);font-size:12px}
 .bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0}
 .bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}
-th{background:var(--teal-d);color:#fff;padding:7px;text-align:right;white-space:nowrap}
+th{background:var(--teal-d);color:#fff;padding:7px;text-align:start;white-space:nowrap}
 td{padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
 td.n{direction:ltr;text-align:left}
 tr.v td.b{background:var(--badl);color:var(--bad);font-weight:700}
@@ -48,51 +48,51 @@ tr.u td{color:var(--mut)}
 </style>
 </head>
 <body>
-<header><h1>رصيد العدادات (الدفع المسبق)</h1><a href="home.html" data-i="home"></a></header>
+<header><h1 data-en="Meter balances (prepaid)">رصيد العدادات (الدفع المسبق)</h1><button class="langbtn s g"></button><a href="home.html" data-i="home"></a></header>
 
-<div class="card warnbox" id="needSvc" style="display:none">فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول قبل البدء (الصفحة الرئيسية ← تجهيز التطبيق).</div>
+<div class="card warnbox" id="needSvc" style="display:none" data-en="Turn on “سداد — تعبئة ONEIC” in Accessibility settings first (Home → App setup).">فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول قبل البدء (الصفحة الرئيسية ← تجهيز التطبيق).</div>
 
 <div class="card">
-  <h2>1) اختر البناية</h2>
+  <h2 data-en="1) Choose the building">1) اختر البناية</h2>
   <div id="brs"></div>
-  <div class="mut" style="margin-top:8px">الفحص للقراءة فقط: يفتح ONEIC ويصل لشاشة الدفع ليقرأ الرصيد، ثم يرجع <b>بدون أي دفع</b>.</div>
+  <div class="mut" style="margin-top:8px" data-en="Read-only check: it opens ONEIC, reaches the payment screen to read the balance, then goes back <b>without paying</b>.">الفحص للقراءة فقط: يفتح ONEIC ويصل لشاشة الدفع ليقرأ الرصيد، ثم يرجع <b>بدون أي دفع</b>.</div>
 </div>
 
 <div class="card" id="runbox" style="display:none">
   <h2 id="bt"></h2>
   <div class="mut" id="due"></div>
-  <div class="row"><button id="go">فحص المطلوب الآن</button><button class="g" id="full">فحص كامل</button><button class="r" id="stop" style="display:none">إيقاف</button></div>
+  <div class="row"><button id="go">فحص المطلوب الآن</button><button class="g" id="full" data-en="Full check">فحص كامل</button><button class="r" id="stop" style="display:none" data-en="Stop">إيقاف</button></div>
   <div class="bar"><i id="pb"></i></div>
   <div class="mut" id="ps"></div>
 </div>
 
 <div class="card" id="sumbox" style="display:none">
-  <h2>الملخص</h2>
+  <h2 data-en="Summary">الملخص</h2>
   <div class="sum" id="sum"></div>
   <div class="lst" id="lst"></div>
-  <div class="row"><button id="wa">مشاركة الملخص (واتساب)</button><button class="g" id="xl">تصدير Excel</button></div>
+  <div class="row"><button id="wa" data-en="Share summary (WhatsApp)">مشاركة الملخص (واتساب)</button><button class="g" id="xl" data-en="Export Excel">تصدير Excel</button></div>
   <div class="mut" id="xm" style="margin-top:8px"></div>
 </div>
 
 <div class="card" id="chbox" style="display:none">
-  <h2>شحن العدادات المنخفضة</h2>
+  <h2 data-en="Recharge low meters">شحن العدادات المنخفضة</h2>
   <div class="mut" id="chi"></div>
-  <div class="row" style="margin:8px 0"><span>المبلغ لكل عداد (ر.ع)</span><input id="chamt" type="number" min="1" step="1" value="5" style="width:80px;padding:8px;border:1px solid var(--line);border-radius:8px"></div>
-  <div class="row"><button id="chgo">اشحن المنخفضة</button></div>
-  <div id="chpend" style="display:none;margin-top:10px"><div class="mut" id="chpt"></div><div class="row"><button id="chdone">تم الدفع ✓</button><button class="g" id="chno">لم أدفع</button></div></div>
-  <div class="mut" id="chm" style="margin-top:8px">التطبيق يجهّز العدادات والمبلغ ويتوقف عند الملخص، وأنت تدفع بنفسك. بعد الدفع اضغط «تم الدفع».</div>
+  <div class="row" style="margin:8px 0"><span data-en="Amount per meter (OMR)">المبلغ لكل عداد (ر.ع)</span><input id="chamt" type="number" min="1" step="1" value="5" style="width:80px;padding:8px;border:1px solid var(--line);border-radius:8px"></div>
+  <div class="row"><button id="chgo" data-en="Recharge low meters">اشحن المنخفضة</button></div>
+  <div id="chpend" style="display:none;margin-top:10px"><div class="mut" id="chpt"></div><div class="row"><button id="chdone" data-en="Paid ✓">تم الدفع ✓</button><button class="g" id="chno" data-en="Not paid">لم أدفع</button></div></div>
+  <div class="mut" id="chm" style="margin-top:8px" data-en="The app adds the meters and amount and stops at the summary; you pay yourself. After paying, press “Paid”.">التطبيق يجهّز العدادات والمبلغ ويتوقف عند الملخص، وأنت تدفع بنفسك. بعد الدفع اضغط «تم الدفع».</div>
 </div>
 <div class="card" id="tbox" style="display:none">
-  <h2>كل العدادات</h2>
+  <h2 data-en="All meters">كل العدادات</h2>
   <div class="chips" id="chips"></div>
   <div class="tw"><table id="tb"></table></div>
 </div>
 
 <details class="card" id="cfgbox">
-  <summary style="font-size:15px;font-weight:700">إعدادات الجدولة</summary>
+  <summary style="font-size:15px;font-weight:700" data-en="Schedule settings">إعدادات الجدولة</summary>
   <div class="set" style="margin-top:10px" id="cfg"></div>
-  <div class="row"><button class="s" id="cfgs">حفظ</button><button class="s g" id="cfgr">القيم الافتراضية</button></div>
-  <div class="mut" style="margin-top:8px">الرصيد المرتفع يُفحص بعد أيام أكثر، والمنخفض يُفحص كل يوم. كما يُحسب معدل الاستهلاك من القراءات السابقة ويُقدَّم الفحص إذا كان الرصيد سيقترب من حدّ التنبيه.</div>
+  <div class="row"><button class="s" id="cfgs" data-en="Save">حفظ</button><button class="s g" id="cfgr" data-en="Defaults">القيم الافتراضية</button></div>
+  <div class="mut" style="margin-top:8px" data-en="High balances are rechecked after more days and low ones every day. Usage is estimated from past readings, and the check is brought forward if the balance is about to run low.">الرصيد المرتفع يُفحص بعد أيام أكثر، والمنخفض يُفحص كل يوم. كما يُحسب معدل الاستهلاك من القراءات السابقة ويُقدَّم الفحص إذا كان الرصيد سيقترب من حدّ التنبيه.</div>
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -101,10 +101,15 @@ tr.u td{color:var(--mut)}
 <script src="meters.js"></script>
 <script>
 const $=id=>document.getElementById(id),A=window.Android;
+/* الواجهة عربي/إنجليزي حسب لغة التطبيق (البنغالي يعرض الإنجليزي هنا). واتساب وExcel يبقيان بالعربي */
+const EN=window.LANG&&window.LANG!=='ar',T=(a,e)=>EN?e:a;
+if(EN)document.querySelectorAll('[data-en]').forEach(e=>{e.innerHTML=e.dataset.en});
+const NOTE=t=>!EN||!t?t:/طرق الدفع/.test(t)?'the payment-method window kept reopening':/شاشة الدفع/.test(t)?'the payment screen was not reached':/يدوي/.test(t)?'stopped by hand':/لم يبدأ/.test(t)?'ONEIC check did not start':t.replace(/قُرئ (\d+) من (\d+) عداد/,'read $1 of $2 meters').replace(/سداد: /,'');
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 const CFG0={vlow:1,low:2,watch:3,mid:5,hi:10,dMid:2,dHi:3,rate:1,batch:5,fullDay:0};delete CFG0.watch;
 const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'تنبيه عند رصيد (ر.ع) أو أقل',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',mid:'رصيد «متوسط» من (ر.ع)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',batch:'عدد العدادات في كل دفعة',fullDay:'يوم الفحص الكامل لكل العدادات (0=الأحد … 6=السبت، -1=إيقاف)'};
+if(EN)Object.assign(CFGL,{vlow:'Urgent alert at balance (OMR) or less',low:'Alert at balance (OMR) or less',rate:'Expected daily use (OMR) before readings exist',mid:'“Medium” balance from (OMR)',hi:'“High” balance from (OMR)',dMid:'Days to wait — medium',dHi:'Days to wait — high',batch:'Meters per batch',fullDay:'Weekly full-check day (0=Sun … 6=Sat, -1=off)'});
 let CFG=Object.assign({},CFG0);
 try{Object.assign(CFG,JSON.parse(lsGet('bal_cfg')||'{}'))}catch(e){}
 let BK=null,D={m:{}},FILT='all',RUN=null;
@@ -114,8 +119,9 @@ const dayS=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1
 const todayS=()=>dayS(Date.now());
 const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return dayS(d)};
 const fmt3=x=>(Math.round(x*1000)/1000).toFixed(3);
-const BR=k=>METERS.find(b=>b.k===k);
-function units(k){const R=[];BR(k).g.forEach(g=>g.u.forEach(u=>R.push({label:u.l,meter:String(u.m),group:g.t})));return R}
+const BR=k=>METERS.find(b=>b.k===k),BN=k=>EN?(BR(k).ne||BR(k).name):BR(k).name;
+const uniq=L=>L.filter((u,i)=>L.findIndex(x=>x.meter===u.meter)===i);
+function units(k){const R=[];BR(k).g.forEach(g=>g.u.forEach(u=>R.push({label:u.l,lab:EN?(u.le||u.l):u.l,meter:String(u.m),no:String(u.a||u.m),send:u.a?u.a+'='+u.m:String(u.m)})));return R}
 function load(k){try{return JSON.parse(lsGet('b1_'+k))||{m:{}}}catch(e){return{m:{}}}}
 function persist(){lsSet('b1_'+BK,JSON.stringify(D))}
 
@@ -123,42 +129,42 @@ function persist(){lsSet('b1_'+BK,JSON.stringify(D))}
 function rate(h){let tot=0,n=0;for(let i=h.length-1;i>0&&n<3;i--){const dt=(h[i][0]-h[i-1][0])/864e5,db=h[i-1][1]-h[i][1];if(dt>=0.5&&db>=0){tot+=db/dt;n++}}return n?tot/n:0}
 function waitDays(bal,h){let d=bal>=CFG.hi?CFG.dHi:(bal>CFG.low?CFG.dMid:1);h=h||[];const r=h.length>1?rate(h):(+CFG.rate||0);if(r>0){const left=Math.floor((bal-CFG.vlow)/r);d=Math.min(d,Math.max(1,left))}return d}
 function isDue(m){if(!m||m.b==null||!m.nx)return true;if(+CFG.fullDay>=0&&new Date().getDay()===+CFG.fullDay&&(!m.t||dayS(m.t)!==todayS()))return true;return m.nx<=todayS()}
-function daysLeft(m){if(!m||m.b==null)return '';const r=rate(m.h||[]);return r>0?'≈ '+Math.floor(m.b/r)+' يوم':''}
+function daysLeft(m,ui){if(!m||m.b==null)return '';const r=rate(m.h||[]);return r>0?'≈ '+Math.floor(m.b/r)+(ui?T(' يوم',' days'):' يوم'):''}
 const dueUnits=()=>units(BK).filter(u=>isDue(D.m[u.meter]));
 
 /* ===== الواجهة ===== */
 function brSummary(k){const d=load(k);let low=0,n=0;units(k).forEach(u=>{const m=d.m[u.meter];if(m&&m.b!=null){n++;if(m.b<=CFG.low)low++}});return{n,low,last:d.last}}
 function drawBranches(){const box=$('brs');box.innerHTML='';METERS.forEach(b=>{const s=brSummary(b.k),tot=units(b.k).length,e=document.createElement('button');e.className='br'+(b.k===BK?' on':'');
- e.innerHTML='<span><b>'+b.name+'</b><br><small>'+tot+' عداد'+(s.last?' · آخر فحص '+s.last:' · لم يُفحص بعد')+(s.n&&s.low?' · ⚠ '+s.low+' منخفض':'')+'</small></span><span>‹</span>';
+ e.innerHTML='<span><b>'+BN(b.k)+'</b><br><small>'+tot+T(' عداد',' meters')+(s.last?T(' · آخر فحص ',' · last check ')+s.last:T(' · لم يُفحص بعد',' · not checked yet'))+(s.n&&s.low?' · ⚠ '+s.low+T(' منخفض',' low'):'')+'</small></span><span>'+T('‹','›')+'</span>';
  e.style.marginTop='8px';e.onclick=()=>pick(b.k);box.append(e)})}
 function pick(k){if(RUN)return;BK=k;D=load(k);lsSet('bal_last',k);drawBranches();$('runbox').style.display='';$('sumbox').style.display='';$('tbox').style.display='';
- $('bt').textContent='2) '+BR(k).name;renderAll()}
+ $('bt').textContent='2) '+BN(k);renderAll()}
 function renderAll(){const du=dueUnits(),tot=units(BK).length;
- $('due').innerHTML=D.last?('المطلوب فحصه اليوم: <b>'+du.length+'</b> من '+tot+' عداد (الباقي رصيده كافٍ وسيُفحص في موعده).'):('أول مرة: سيُفحص كل العدادات ('+tot+').');
- $('go').disabled=!du.length;$('go').textContent='فحص المطلوب الآن ('+du.length+')';
+ $('due').innerHTML=D.last?T('المطلوب فحصه اليوم: <b>'+du.length+'</b> من '+tot+' عداد (الباقي رصيده كافٍ وسيُفحص في موعده).','Due today: <b>'+du.length+'</b> of '+tot+' meters (the rest have enough balance and will be checked on their date).'):T('أول مرة: سيُفحص كل العدادات ('+tot+').','First time: all meters will be checked ('+tot+').');
+ $('go').disabled=!du.length;$('go').textContent=T('فحص المطلوب الآن','Check due now')+' ('+du.length+')';
  renderSum();renderCh();renderTable()}
 function level(m){if(!m||m.b==null)return 'u';return m.b<=CFG.vlow?'v':(m.b<=CFG.low?'l':'')}
 function renderSum(){const U=units(BK);let v=[],l=[],ok=0,un=0;
  U.forEach(u=>{const m=D.m[u.meter],lv=level(m);if(lv==='u')un++;else if(lv==='v')v.push([u,m]);else if(lv==='l')l.push([u,m]);else ok++});
- $('sum').innerHTML='<div class="s1"><b>'+v.length+'</b>≤ '+CFG.vlow+' ريال</div><div class="s2"><b>'+l.length+'</b>أكثر من '+CFG.vlow+' وحتى '+CFG.low+'</div><div class="s3"><b>'+ok+'</b>رصيد كافٍ</div><div class="s4"><b>'+un+'</b>لم يُقرأ</div>';
- const li=a=>a.map(([u,m])=>u.label+' ('+fmt3(m.b)+')').join('، ')||'—';
-  $('lst').innerHTML='<div><b>⚠ ≤ '+CFG.vlow+' ريال:</b>'+li(v)+'</div><div><b>≤ '+CFG.low+' ريال (يصل التقرير):</b>'+li(v.concat(l))+'</div>';
+ $('sum').innerHTML='<div class="s1"><b>'+v.length+'</b>≤ '+CFG.vlow+T(' ريال',' OMR')+'</div><div class="s2"><b>'+l.length+'</b>'+T('أكثر من '+CFG.vlow+' وحتى '+CFG.low,'Over '+CFG.vlow+' to '+CFG.low)+'</div><div class="s3"><b>'+ok+'</b>'+T('رصيد كافٍ','Enough')+'</div><div class="s4"><b>'+un+'</b>'+T('لم يُقرأ','Not read')+'</div>';
+ const li=a=>a.map(([u,m])=>u.lab+' ('+fmt3(m.b)+')').join(T('، ',', '))||'—';
+  $('lst').innerHTML='<div><b>⚠ ≤ '+CFG.vlow+T(' ريال',' OMR')+':</b>'+li(v)+'</div><div><b>≤ '+CFG.low+T(' ريال (يصل التقرير)',' OMR (in the report)')+':</b>'+li(v.concat(l))+'</div>';
  SUMDATA={v,l,w:[],un}}
 let SUMDATA={v:[],l:[],w:[],un:0};
 function renderTable(){
- const ch=$('chips');ch.innerHTML='';[['all','الكل'],['low','≤ '+CFG.low],['vlow','≤ '+CFG.vlow],['un','لم يُقرأ']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=FILT===k?'on':'';b.onclick=()=>{FILT=k;renderTable()};ch.append(b)});
+ const ch=$('chips');ch.innerHTML='';[['all',T('الكل','All')],['low','≤ '+CFG.low],['vlow','≤ '+CFG.vlow],['un',T('لم يُقرأ','Not read')]].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=FILT===k?'on':'';b.onclick=()=>{FILT=k;renderTable()};ch.append(b)});
  let R=units(BK).map(u=>({u,m:D.m[u.meter]}));
  R=R.filter(r=>FILT==='all'||(FILT==='un'&&level(r.m)==='u')||(FILT==='low'&&(level(r.m)==='v'||level(r.m)==='l'))||(FILT==='vlow'&&level(r.m)==='v'));
  R.sort((a,b)=>(a.m&&a.m.b!=null?a.m.b:1e9)-(b.m&&b.m.b!=null?b.m.b:1e9));
- const t=$('tb');t.innerHTML='<tr><th>الشقة</th><th>العداد</th><th>الرصيد (ر.ع)</th><th>الاستهلاك</th><th>آخر فحص</th><th>الفحص القادم</th><th>آخر شحن</th></tr>';
+ const t=$('tb');t.innerHTML='<tr>'+T(['الشقة','رقم الحساب/العداد','الرصيد (ر.ع)','الاستهلاك','آخر فحص','الفحص القادم','آخر شحن'],['Unit','Account/meter no.','Balance (OMR)','Lasts','Last check','Next check','Last recharge']).map(x=>'<th>'+x+'</th>').join('')+'</tr>';
  R.forEach(({u,m})=>{const tr=t.insertRow();tr.className=level(m);
-  [[u.label,''],[u.meter,'n'],[m&&m.b!=null?(m.e?'~':'')+fmt3(m.b):'—','n b'],[daysLeft(m),''],[m&&m.t?dayS(m.t):'',''],[m&&m.nx||'',''],[m&&m.ch?'+'+m.ch.a+' · '+dayS(m.ch.t):'','']].forEach(([x,c])=>{const td=tr.insertCell();td.textContent=x;td.className=c})})}
+  [[u.lab,''],[u.no,'n'],[m&&m.b!=null?(m.e?'~':'')+fmt3(m.b):'—','n b'],[daysLeft(m,1),''],[m&&m.t?dayS(m.t):'',''],[m&&m.nx||'',''],[m&&m.ch?'+'+m.ch.a+' · '+dayS(m.ch.t):'','']].forEach(([x,c])=>{const td=tr.insertCell();td.textContent=x;td.className=c})})}
 
 /* ===== تشغيل الفحص على الجوال ===== */
 function say(t){$('ps').textContent=t}
-function startScan(list){
- if(!list.length){say('لا يوجد ما يُفحص الآن.');return}
- if(!(A&&A.startBalance&&A.balanceState)){say('الفحص التلقائي يعمل داخل تطبيق سداد على أندرويد فقط.');return}
+function startScan(list){list=uniq(list);
+ if(!list.length){say(T('لا يوجد ما يُفحص الآن.','Nothing to check now.'));return}
+ if(!(A&&A.startBalance&&A.balanceState)){say(T('الفحص التلقائي يعمل داخل تطبيق سداد على أندرويد فقط.','Automatic check works only inside the Sadad Android app.'));return}
  if(A.autoReady&&!A.autoReady()){$('needSvc').style.display='';return}
  RUN={q:list.slice(),total:list.length,done:0,fail:[],notes:[],cur:null,stop:false,poll:null};
  $('go').disabled=true;$('full').disabled=true;$('stop').style.display='';$('pb').style.width='0';nextBatch()}
@@ -166,8 +172,8 @@ function nextBatch(){
  if(RUN.stop||!RUN.q.length)return endScan();
  const b=RUN.q.splice(0,Math.max(1,+CFG.batch||5));let seq0=0;try{seq0=JSON.parse(A.balanceState()).seq||0}catch(e){}
  RUN.cur={b,t:Date.now(),seq0};
- say('فحص '+(RUN.done+1)+'–'+(RUN.done+b.length)+' من '+RUN.total+' … لا تغلق ONEIC');
- try{A.startBalance(b.map(u=>u.meter).join(','))}catch(e){}
+ say(T('فحص '+(RUN.done+1)+'–'+(RUN.done+b.length)+' من '+RUN.total+' … لا تغلق ONEIC','Checking '+(RUN.done+1)+'–'+(RUN.done+b.length)+' of '+RUN.total+' … do not close ONEIC'));
+ try{A.startBalance(b.map(u=>u.send).join(','))}catch(e){}
  RUN.poll=setInterval(poll,1500)}
 function poll(){
  let s;try{s=JSON.parse(A.balanceState())}catch(e){return}
@@ -177,7 +183,7 @@ function poll(){
  clearInterval(RUN.poll);batchDone(s.rows||[],s.note||'')}
 function batchDone(rows,note){
  const now=Date.now(),by={};rows.forEach(r=>by[r[0]]=r);let got=0;
- RUN.cur.b.forEach(u=>{const r=by[u.meter];
+ RUN.cur.b.forEach(u=>{const r=by[u.no]||by[u.meter];
   if(r&&isFinite(parseFloat(r[2]))){const b=parseFloat(r[2]),old=D.m[u.meter]||{},h=(old.h||[]).slice(-39);h.push([now,b]);
    D.m[u.meter]={b,n:r[1],t:now,h,nx:addDays(todayS(),waitDays(b,h)),ch:old.ch};got++}
   else RUN.fail.push(u)});
@@ -187,51 +193,52 @@ function batchDone(rows,note){
  setTimeout(nextBatch,2500)}
 function endScan(){const f=RUN.fail,notes=RUN.notes;RUN=null;
  $('stop').style.display='none';$('full').disabled=false;renderAll();
- say(f.length?('انتهى. تعذّر قراءة '+f.length+' عداد ('+f.map(u=>u.label).join('، ')+')'+(notes.length?' — '+notes[notes.length-1]:'')+'. اضغط «فحص المطلوب الآن» لإعادة المحاولة لها.'):'انتهى الفحص ✓ كل العدادات قُرئت.')}
+ const nt=notes.length?' — '+NOTE(notes[notes.length-1]):'',ls=f.map(u=>u.lab).join(T('، ',', '));
+ say(f.length?T('انتهى. تعذّر قراءة '+f.length+' عداد ('+ls+')'+nt+'. اضغط «فحص المطلوب الآن» لإعادة المحاولة لها.','Finished. Could not read '+f.length+' meter(s) ('+ls+')'+nt+'. Press “Check due now” to retry them.'):T('انتهى الفحص ✓ كل العدادات قُرئت.','Check finished ✓ all meters were read.'))}
 $('go').onclick=()=>startScan(dueUnits());
-$('full').onclick=()=>{if(confirm('فحص كل عدادات البناية الآن؟'))startScan(units(BK))};
-$('stop').onclick=()=>{if(!RUN)return;RUN.stop=true;RUN.q=[];try{A.stopBalance&&A.stopBalance()}catch(e){}say('جارٍ الإيقاف …')};
+$('full').onclick=()=>{if(confirm(T('فحص كل عدادات البناية الآن؟','Check all meters of this building now?')))startScan(units(BK))};
+$('stop').onclick=()=>{if(!RUN)return;RUN.stop=true;RUN.q=[];try{A.stopBalance&&A.stopBalance()}catch(e){}say(T('جارٍ الإيقاف …','Stopping …'))};
 
 
 /* ===== شحن العدادات المنخفضة (يجهّز ONEIC ويتوقف عند الملخص؛ الدفع بيد المستخدم) ===== */
 let CH=null;
-const lowUnits=()=>units(BK).filter(u=>{const l=level(D.m[u.meter]);return l==='v'||l==='l'});
+const lowUnits=()=>uniq(units(BK).filter(u=>{const l=level(D.m[u.meter]);return l==='v'||l==='l'}));
 function renderCh(){const L=lowUnits();$('chbox').style.display='';
- $('chi').textContent=L.length?('عدادات ≤ '+CFG.low+' ريال ('+L.length+'): '+L.map(u=>u.label).join('، ')):'لا توجد عدادات منخفضة الآن.';
+ $('chi').textContent=L.length?(T('عدادات ≤ '+CFG.low+' ريال (','Meters ≤ '+CFG.low+' OMR (')+L.length+'): '+L.map(u=>u.lab).join(T('، ',', '))):T('لا توجد عدادات منخفضة الآن.','No low meters now.');
  $('chgo').disabled=!L.length||!!CH}
 function nextCh(){if(!CH||!CH.q.length)return;
- CH.cur=CH.q.splice(0,8);
+ CH.cur=CH.q.splice(0,Math.max(1,+CFG.batch||5));
  $('chpend').style.display='';
- $('chpt').textContent='الدفعة: '+CH.cur.map(u=>u.label).join('، ')+' — بمبلغ '+CH.amt+' ر.ع لكل عداد. ادفع في ONEIC ثم ارجع واضغط «تم الدفع».';
- try{A.startBatch(CH.cur.map(u=>String(u.meter)).join(','),String(CH.amt))}catch(e){$('chm').textContent='تعذّر تشغيل الشحن: '+e}}
+ $('chpt').textContent=T('الدفعة: '+CH.cur.map(u=>u.lab).join('، ')+' — بمبلغ '+CH.amt+' ر.ع لكل عداد. ادفع في ONEIC ثم ارجع واضغط «تم الدفع».','Batch: '+CH.cur.map(u=>u.lab).join(', ')+' — '+CH.amt+' OMR per meter. Pay in ONEIC, then come back and press “Paid”.');
+ try{A.startBatch(CH.cur.map(u=>u.send).join(','),String(CH.amt))}catch(e){$('chm').textContent=T('تعذّر تشغيل الشحن: ','Could not start the recharge: ')+e}}
 $('chgo').onclick=()=>{
- if(!(A&&A.startBatch&&A.autoReady)){$('chm').textContent='الشحن التلقائي يعمل داخل تطبيق سداد على أندرويد فقط.';return}
+ if(!(A&&A.startBatch&&A.autoReady)){$('chm').textContent=T('الشحن التلقائي يعمل داخل تطبيق سداد على أندرويد فقط.','Automatic recharge works only inside the Sadad Android app.');return}
  if(!A.autoReady()){$('needSvc').style.display='';return}
- const amt=+$('chamt').value;if(!(amt>0)){$('chm').textContent='أدخل مبلغًا صحيحًا.';return}
+ const amt=+$('chamt').value;if(!(amt>0)){$('chm').textContent=T('أدخل مبلغًا صحيحًا.','Enter a valid amount.');return}
  const L=lowUnits();if(!L.length)return;
- if(!confirm('تجهيز شحن '+L.length+' عداد بمبلغ '+amt+' ر.ع لكل عداد؟\nالتطبيق يتوقف عند الملخص وتدفع أنت.'))return;
+ if(!confirm(T('تجهيز شحن '+L.length+' عداد بمبلغ '+amt+' ر.ع لكل عداد؟\nالتطبيق يتوقف عند الملخص وتدفع أنت.','Prepare recharge of '+L.length+' meter(s), '+amt+' OMR each?\nThe app stops at the summary and you pay.')))return;
  CH={q:L.slice(),amt,cur:[]};renderCh();nextCh()};
 $('chdone').onclick=()=>{if(!CH)return;const t=Date.now();
  CH.cur.forEach(u=>{const m=D.m[u.meter]||{};D.m[u.meter]=Object.assign({},m,{b:Math.round(((m.b||0)+CH.amt)*1000)/1000,e:1,ch:{t,a:CH.amt},nx:addDays(todayS(),1)})});
  persist();
  if(CH.q.length){renderAll();nextCh();return}
  CH=null;$('chpend').style.display='none';renderAll();drawBranches();
- $('chm').textContent='سُجّل الشحن ✓ الأرصدة المعروضة تقديرية (~) وسيُفحص هذه العدادات غدًا للتأكد.'};
-$('chno').onclick=()=>{CH=null;$('chpend').style.display='none';renderCh();$('chm').textContent='لم يُسجَّل شيء.'};
+ $('chm').textContent=T('سُجّل الشحن ✓ الأرصدة المعروضة تقديرية (~) وستُفحص هذه العدادات غدًا للتأكد.','Recharge recorded ✓ Balances shown are estimates (~); these meters will be checked tomorrow.')};
+$('chno').onclick=()=>{CH=null;$('chpend').style.display='none';renderCh();$('chm').textContent=T('لم يُسجَّل شيء.','Nothing was recorded.')};
 /* ===== مشاركة وتصدير ===== */
 function shareText(){const b=BR(BK).name,li=a=>a.map(([u,m])=>u.label+' ('+fmt3(m.b)+')').join('، ')||'—';
  return '*أرصدة العدادات — '+b+'*\n'+todayS()+'\n\n⚠ '+CFG.vlow+' ريال أو أقل ('+SUMDATA.v.length+'): '+li(SUMDATA.v)+'\n\n'+CFG.low+' ريال أو أقل ('+(SUMDATA.v.length+SUMDATA.l.length)+'): '+li(SUMDATA.v.concat(SUMDATA.l))+(SUMDATA.un?'\n\nلم يُقرأ: '+SUMDATA.un+' عداد':'')}
-$('wa').onclick=()=>{const t=shareText();if(A&&A.shareText){A.shareText(t);return}try{navigator.clipboard.writeText(t);$('xm').textContent='تم نسخ الملخص ✓'}catch(e){$('xm').textContent=t}};
+$('wa').onclick=()=>{const t=shareText();if(A&&A.shareText){A.shareText(t);return}try{navigator.clipboard.writeText(t);$('xm').textContent=T('تم نسخ الملخص ✓','Summary copied ✓')}catch(e){$('xm').textContent=t}};
 function b64(buf){let s='',u=new Uint8Array(buf);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
-function saveFile(name,buf,mime){if(A&&A.saveFile){const r=A.saveFile(name,b64(buf),mime);$('xm').textContent=r.startsWith('ok')?'تم الحفظ: '+r.slice(3)+'/'+name:'تعذّر الحفظ: '+r}
+function saveFile(name,buf,mime){if(A&&A.saveFile){const r=A.saveFile(name,b64(buf),mime);$('xm').textContent=r.startsWith('ok')?T('تم الحفظ: ','Saved: ')+r.slice(3)+'/'+name:T('تعذّر الحفظ: ','Could not save: ')+r}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:mime}));a.download=name;a.click()}}
-$('xl').onclick=async()=>{if(!window.ExcelJS){$('xm').textContent='مكتبة Excel غير محمّلة (تحتاج إنترنت مرة).';return}
+$('xl').onclick=async()=>{if(!window.ExcelJS){$('xm').textContent=T('مكتبة Excel غير محمّلة (تحتاج إنترنت مرة).','Excel library not loaded (needs internet once).');return}
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('أرصدة العدادات',{views:[{rightToLeft:true}]});
  ws.mergeCells('A1:H1');ws.getCell('A1').value='أرصدة عدادات الدفع المسبق — '+BR(BK).name+' — '+todayS();ws.getCell('A1').font={bold:true,size:14};
- const H=['م','الشقة','رقم العداد','الاسم','الرصيد (ر.ع)','الاستهلاك المتوقع','آخر فحص','الفحص القادم'];ws.addRow([]);const hr=ws.addRow(H);
+ const H=['م','الشقة','رقم الحساب/العداد','الاسم','الرصيد (ر.ع)','الاستهلاك المتوقع','آخر فحص','الفحص القادم'];ws.addRow([]);const hr=ws.addRow(H);
  hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1D6F72'}};c.alignment={horizontal:'center'}});
  const R=units(BK).map(u=>({u,m:D.m[u.meter]})).sort((a,b)=>(a.m&&a.m.b!=null?a.m.b:1e9)-(b.m&&b.m.b!=null?b.m.b:1e9));
- R.forEach(({u,m},i)=>{const row=ws.addRow([i+1,u.label,u.meter,m&&m.n||'',m&&m.b!=null?m.b:'',daysLeft(m),m&&m.t?dayS(m.t):'',m&&m.nx||'']);
+ R.forEach(({u,m},i)=>{const row=ws.addRow([i+1,u.label,u.no,m&&m.n||'',m&&m.b!=null?m.b:'',daysLeft(m),m&&m.t?dayS(m.t):'',m&&m.nx||'']);
   const lv=level(m);if(lv==='v'||lv==='l'){const c=row.getCell(5);c.fill={type:'pattern',pattern:'solid',fgColor:{argb:lv==='v'?'FFFDECEA':'FFFFF4D6'}};c.font={bold:true,color:{argb:lv==='v'?'FFB3261E':'FF8A6100'}}}
   row.getCell(5).numFmt='0.000'});
  [6,10,14,18,14,18,12,12].forEach((w,i)=>ws.getColumn(i+1).width=w);
@@ -241,7 +248,7 @@ $('xl').onclick=async()=>{if(!window.ExcelJS){$('xm').textContent='مكتبة Ex
 
 /* ===== الإعدادات ===== */
 function drawCfg(){const c=$('cfg');c.innerHTML='';Object.keys(CFG0).forEach(k=>{const l=document.createElement('label');l.textContent=CFGL[k];const i=document.createElement('input');i.type='number';i.step='any';i.value=CFG[k];i.dataset.k=k;c.append(l,i)})}
-$('cfgs').onclick=()=>{document.querySelectorAll('#cfg input').forEach(i=>{const v=parseFloat(i.value);if(isFinite(v)&&v>=0)CFG[i.dataset.k]=v});lsSet('bal_cfg',JSON.stringify(CFG));if(BK)renderAll();drawBranches()};
+$('cfgs').onclick=()=>{document.querySelectorAll('#cfg input').forEach(i=>{const v=parseFloat(i.value);if(isFinite(v)&&(v>=0||i.dataset.k==='fullDay'))CFG[i.dataset.k]=v});lsSet('bal_cfg',JSON.stringify(CFG));if(BK)renderAll();drawBranches()};
 $('cfgr').onclick=()=>{CFG=Object.assign({},CFG0);lsSet('bal_cfg',JSON.stringify(CFG));drawCfg();if(BK)renderAll();drawBranches()};
 
 if(A&&A.autoReady&&!A.autoReady())$('needSvc').style.display='';

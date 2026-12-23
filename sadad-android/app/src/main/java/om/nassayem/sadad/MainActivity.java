@@ -250,7 +250,7 @@ public class MainActivity extends Activity {
         public void startBatch(String metersCsv, String amount) {
             runOnUiThread(() -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                cm.setPrimaryClip(ClipData.newPlainText("meters", metersCsv.replace(",", "\n")));
+                cm.setPrimaryClip(ClipData.newPlainText("meters", metersCsv.replaceAll("=\\d+", "").replace(",", "\n")));
                 if (OneicService.isEnabled(MainActivity.this)) OneicService.start(metersCsv, amount);
                 openOneic();
             });
