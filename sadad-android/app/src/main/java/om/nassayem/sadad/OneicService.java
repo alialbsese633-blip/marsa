@@ -107,6 +107,7 @@ public class OneicService extends AccessibilityService {
     }
 
     static boolean reset = false;
+    long addAt = 0; int typeTries = 0;
     static java.util.Map<String, String> alias = new java.util.HashMap<>();
     static String norm(String n) { String a = n == null ? null : alias.get(n); return a == null ? n : a; }
 
@@ -139,7 +140,7 @@ public class OneicService extends AccessibilityService {
     }
 
     void run() {
-        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; balScrolls = 0; balNoNew = 0; balProceed = 0; balSince = 0; amtSame = 0; balCleaned = false; balCleanTaps = 0; cleanTapAt = 0; cleanMiss = 0; cleanSame = 0; cleanLeft = 999; oldSel = -1; payPicks = 0; lastPayPick = 0; }
+        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; balScrolls = 0; balNoNew = 0; balProceed = 0; balSince = 0; amtSame = 0; balCleaned = false; balCleanTaps = 0; cleanTapAt = 0; cleanMiss = 0; cleanSame = 0; cleanLeft = 999; oldSel = -1; payPicks = 0; lastPayPick = 0; addAt = 0; typeTries = 0; }
         if (waterAcc != null) { runWater(); return; }
         if (jobMeters == null) return;
         long timeout = BASE_TIMEOUT_MS + jobMeters.size() * 6000L + (balMode ? 60000L + jobMeters.size() * 5000L : 0L);
@@ -221,34 +222,63 @@ public class OneicService extends AccessibilityService {
                     oldSel = -1;
                 }
                 log("أُضيف " + m);
-                idx++; addTries = 0;
+                idx++; addTries = 0; addAt = 0; pendingAdd = false; typeTries = 0;
+                if (balMode) jobStart = System.currentTimeMillis();
                 return;
             }
             if (addTries > 0 && (anyLabel(root, ALREADY) || System.currentTimeMillis() - alreadyAt < 4000)) {
                 alreadyAt = 0;
                 log("ONEIC يقول " + m + " مضاف من قبل — أعتبره مضاف");
                 setText(meterField, "");
-                idx++; addTries = 0;
+                idx++; addTries = 0; addAt = 0; pendingAdd = false; typeTries = 0;
                 return;
             }
-            if (addTries >= 3) {
-                log("ما انضاف " + m + " بعد 3 محاولات — أتخطاه");
-                idx++; addTries = 0;
+            // بعد لمس Add ننتظر رد ONEIC (بحث عن العداد) ولا نكتب الرقم من جديد أثناء الانتظار
+            if (addAt > 0) {
+                if (System.currentTimeMillis() - addAt < 6000) return;
+                addAt = 0;
+            }
+            if (!pendingAdd && addTries >= (balMode ? 2 : 3)) {
+                if (balMode && idx > 0) {
+                    // انضاف قبله غيره ثم رفض: غالباً وصلنا حدّ ONEIC — نقرأ ما انضاف ونرجّع الباقي للدفعة التالية
+                    balLeft = new ArrayList<>(jobMeters.subList(idx, jobMeters.size()));
+                    jobMeters = new ArrayList<>(jobMeters.subList(0, idx));
+                    log("ONEIC لم يقبل " + m + " بعد " + idx + " عداد — أكمل بما انضاف، والباقي للدفعة التالية");
+                    setText(meterField, "");
+                    addTries = 0; acted();
+                    return;
+                }
+                log("ما انضاف " + m + " بعد " + addTries + " محاولات — أتخطاه");
+                if (balMode) {
+                    jobMeters = new ArrayList<>(jobMeters); jobMeters.remove(idx);
+                    if (jobMeters.isEmpty()) { balFail("ONEIC لم يقبل العداد " + m); return; }
+                } else idx++;
+                addTries = 0;
                 return;
             }
             if (pendingAdd) {
-                pendingAdd = false;
+                // نتأكد أن الرقم ظهر فعلاً في الخانة قبل لمس Add (كانت أحياناً تبقى فارغة)
+                CharSequence ft = meterField.getText();
+                String typed = ft == null ? "" : ft.toString().replaceAll("\\D", "");
+                if (!typed.equals(m) && typeTries < 4) {
+                    typeTries++;
+                    log("الخانة فيها \"" + typed + "\" بدل " + m + " — أعيد الكتابة " + typeTries);
+                    if (typeTries % 2 == 0) tap(meterField);
+                    setText(meterField, m);
+                    lastAction = System.currentTimeMillis() - 300;
+                    return;
+                }
+                pendingAdd = false; typeTries = 0;
                 AccessibilityNodeInfo b2 = find(root, ADD);
-                if (b2 != null) { log("ألمس زر Add"); if (!tap(b2)) click(b2); }
+                if (b2 != null) { log("ألمس زر Add"); if (!tap(b2)) click(b2); addAt = System.currentTimeMillis(); }
                 else log("ما لقيت زر Add");
-                lastAction = System.currentTimeMillis() + 300;
+                acted();
                 return;
             }
             addTries++;
-            if (setText(meterField, m)) {
-                pendingAdd = true;
-                lastAction = System.currentTimeMillis() - 400;
-            }
+            setText(meterField, m);
+            pendingAdd = true;
+            lastAction = System.currentTimeMillis() - 400;
             return;
         }
 
@@ -352,6 +382,7 @@ public class OneicService extends AccessibilityService {
     static boolean balMode = false, balDone = false, balOk = false;
     static int balSeq = 0;
     static String balNote = "";
+    static List<String> balLeft = new ArrayList<>();   // لم يقبلها ONEIC في هذه الدفعة
     static final java.util.LinkedHashMap<String, String[]> balRes = new java.util.LinkedHashMap<>(); // acct -> {name, balance}
     int balScrolls = 0, balNoNew = 0, balProceed = 0;
     long balSince = 0;
@@ -360,7 +391,7 @@ public class OneicService extends AccessibilityService {
 
     public static void startBalance(String metersCsv) {
         start(metersCsv, "1");
-        balMode = true; balDone = false; balOk = false; balNote = ""; balSeq++;
+        balMode = true; balDone = false; balOk = false; balNote = ""; balLeft = new ArrayList<>(); balSeq++;
         synchronized (balRes) { balRes.clear(); }
         log("وضع الأرصدة: " + (jobMeters == null ? 0 : jobMeters.size()) + " عداد");
     }
@@ -379,6 +410,9 @@ public class OneicService extends AccessibilityService {
                         .append("\",\"").append(e.getValue()[1]).append("\"]");
             }
         }
+        b.append("],\"left\":[");
+        List<String> lf = balLeft;
+        for (int i = 0; i < lf.size(); i++) { if (i > 0) b.append(','); b.append('"').append(lf.get(i)).append('"'); }
         return b.append("]}").toString();
     }
 

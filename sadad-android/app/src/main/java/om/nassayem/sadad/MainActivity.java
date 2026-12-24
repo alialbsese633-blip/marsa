@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         if (b != null) web.restoreState(b);
-        else web.loadUrl("file:///android_asset/home.html");
+        else web.loadUrl("file:///android_asset/" + ("balance".equals(getIntent().getStringExtra("page")) ? "balance.html" : "home.html"));
     }
 
     boolean handle(String url) {
@@ -241,6 +241,17 @@ public class MainActivity extends Activity {
                 OneicService.startBalance(metersCsv);
                 openOneic();
             });
+        }
+        /** تذكيرات فحص الأرصدة: [{"t":ms,"title":"..","text":".."}] — تستبدل كل التذكيرات السابقة */
+        @JavascriptInterface
+        public void setReminders(String json) { Reminder.save(MainActivity.this, json); }
+        @JavascriptInterface
+        public boolean notifOk() {
+            return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        }
+        @JavascriptInterface
+        public void askNotif() {
+            runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 79); });
         }
         @JavascriptInterface
         public void stopBalance() { OneicService.stopBalance(); }

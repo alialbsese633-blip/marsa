@@ -37,6 +37,14 @@ tr.u td{color:var(--mut)}
 .sum div{flex:1;min-width:130px;border-radius:12px;padding:10px;text-align:center}
 .sum b{display:block;font-size:24px}
 .s1{background:var(--badl);color:var(--bad)}.s2{background:var(--warnl);color:var(--warn)}.s3{background:var(--okl);color:var(--ok)}.s4{background:#eef1f2;color:var(--mut)}
+.day{font-weight:700;color:var(--teal-d);margin:2px 0 4px}
+.up{display:flex;gap:6px;overflow-x:auto;margin-top:12px}
+.up div{flex:0 0 74px;border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:12px;color:var(--mut)}
+.up b{display:block;font-size:18px;color:var(--ink)}
+.up .on{border-color:var(--teal);background:var(--teal-l)}
+.xs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.xs button{padding:6px 10px;font-size:13px;background:#fff;color:var(--ink);border:1px solid var(--line)}
+.xs button.on{background:var(--mut);color:#fff}
 .lst{margin:8px 0;font-size:14px;line-height:1.9}
 .lst b{display:inline-block;margin-left:6px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
@@ -60,10 +68,13 @@ tr.u td{color:var(--mut)}
 
 <div class="card" id="runbox" style="display:none">
   <h2 id="bt"></h2>
+  <div class="day" id="day"></div>
   <div class="mut" id="due"></div>
-  <div class="row"><button id="go">فحص المطلوب الآن</button><button class="g" id="full" data-en="Full check">فحص كامل</button><button class="r" id="stop" style="display:none" data-en="Stop">إيقاف</button></div>
+  <div class="row"><button id="go">فحص المطلوب الآن</button><button class="g" id="full" data-en="Full check">فحص شامل</button><button class="r" id="stop" style="display:none" data-en="Stop">إيقاف</button></div>
   <div class="bar"><i id="pb"></i></div>
   <div class="mut" id="ps"></div>
+  <div class="up" id="up"></div>
+  <div class="row" id="nrow" style="display:none"><button class="s g" id="nbtn" data-en="Turn on daily reminders">تفعيل التذكير اليومي</button></div>
 </div>
 
 <div class="card" id="sumbox" style="display:none">
@@ -88,6 +99,12 @@ tr.u td{color:var(--mut)}
   <div class="tw"><table id="tb"></table></div>
 </div>
 
+<details class="card" id="xbox" style="display:none">
+  <summary style="font-size:15px;font-weight:700" id="xt"></summary>
+  <div class="mut" style="margin-top:8px" data-en="Tap a unit to skip it in checks and reports, tap again to bring it back.">اضغط الشقة لاستثنائها من الفحص والتقرير، واضغطها ثانية لإرجاعها.</div>
+  <div class="xs" id="xs"></div>
+</details>
+
 <details class="card" id="cfgbox">
   <summary style="font-size:15px;font-weight:700" data-en="Schedule settings">إعدادات الجدولة</summary>
   <div class="set" style="margin-top:10px" id="cfg"></div>
@@ -107,12 +124,12 @@ if(EN)document.querySelectorAll('[data-en]').forEach(e=>{e.innerHTML=e.dataset.e
 const NOTE=t=>!EN||!t?t:/طرق الدفع/.test(t)?'the payment-method window kept reopening':/شاشة الدفع/.test(t)?'the payment screen was not reached':/يدوي/.test(t)?'stopped by hand':/لم يبدأ/.test(t)?'ONEIC check did not start':t.replace(/قُرئ (\d+) من (\d+) عداد/,'read $1 of $2 meters').replace(/سداد: /,'');
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-const CFG0={vlow:1,low:2,watch:3,mid:5,hi:10,dMid:2,dHi:3,rate:1,batch:5,fullDay:0};delete CFG0.watch;
-const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'تنبيه عند رصيد (ر.ع) أو أقل',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',mid:'رصيد «متوسط» من (ر.ع)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',batch:'عدد العدادات في كل دفعة',fullDay:'يوم الفحص الكامل لكل العدادات (0=الأحد … 6=السبت، -1=إيقاف)'};
-if(EN)Object.assign(CFGL,{vlow:'Urgent alert at balance (OMR) or less',low:'Alert at balance (OMR) or less',rate:'Expected daily use (OMR) before readings exist',mid:'“Medium” balance from (OMR)',hi:'“High” balance from (OMR)',dMid:'Days to wait — medium',dHi:'Days to wait — high',batch:'Meters per batch',fullDay:'Weekly full-check day (0=Sun … 6=Sat, -1=off)'});
+const CFG0={vlow:1,low:2,hi:10,dMid:2,dHi:3,rate:1,fullN:7,satLow:5,satHour:17,remHour:10,batch:9};
+const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'منخفض عند رصيد (ر.ع) أو أقل (يُفحص كل يوم)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',fullN:'فحص شامل كل كم يوم (0=إيقاف)',satLow:'السبت مساءً: فحص من رصيده أقل من (ر.ع)',satHour:'ساعة فحص السبت (24 ساعة)',remHour:'ساعة التذكير اليومي (24 ساعة)',batch:'أقصى عدد عدادات في الدفعة'};
+if(EN)Object.assign(CFGL,{vlow:'Urgent at balance (OMR) or less',low:'Low at balance (OMR) or less (checked daily)',hi:'“High” balance from (OMR)',dMid:'Days to wait — medium',dHi:'Days to wait — high',rate:'Expected daily use (OMR) before readings exist',fullN:'Full check every N days (0=off)',satLow:'Saturday evening: check meters below (OMR)',satHour:'Saturday check hour (24h)',remHour:'Daily reminder hour (24h)',batch:'Max meters per batch'});
 let CFG=Object.assign({},CFG0);
-try{Object.assign(CFG,JSON.parse(lsGet('bal_cfg')||'{}'))}catch(e){}
-let BK=null,D={m:{}},FILT='all',RUN=null;
+try{const c=JSON.parse(lsGet('bal_cfg')||'{}');if(!('fullN' in c))delete c.batch;Object.keys(CFG0).forEach(k=>{if(k in c)CFG[k]=c[k]})}catch(e){}
+let BK=null,D={m:{}},FILT='due',RUN=null;
 
 const pad=n=>String(n).padStart(2,'0');
 const dayS=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -121,28 +138,68 @@ const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);r
 const fmt3=x=>(Math.round(x*1000)/1000).toFixed(3);
 const BR=k=>METERS.find(b=>b.k===k),BN=k=>EN?(BR(k).ne||BR(k).name):BR(k).name;
 const uniq=L=>L.filter((u,i)=>L.findIndex(x=>x.meter===u.meter)===i);
-function units(k){const R=[];BR(k).g.forEach(g=>g.u.forEach(u=>R.push({label:u.l,lab:EN?(u.le||u.l):u.l,meter:String(u.m),no:String(u.a||u.m),send:u.a?u.a+'='+u.m:String(u.m)})));return R}
+/* شقق بعقد سنوي: لا تُفحص ولا تدخل في الملخص (تُغيَّر من بطاقة «شقق سنوية») */
+const XDEF={awqad:['402','403','502','505']};
+function exOf(k){try{const v=JSON.parse(lsGet('bx_'+k));if(Array.isArray(v))return v}catch(e){}return XDEF[k]||[]}
+function allUnits(k){const R=[];BR(k).g.forEach(g=>g.u.forEach(u=>R.push({label:u.l,lab:EN?(u.le||u.l):u.l,meter:String(u.m),no:String(u.a||u.m),send:u.a?u.a+'='+u.m:String(u.m)})));return R}
+function units(k){const x=exOf(k);return allUnits(k).filter(u=>!x.includes(u.label))}
 function load(k){try{return JSON.parse(lsGet('b1_'+k))||{m:{}}}catch(e){return{m:{}}}}
 function persist(){lsSet('b1_'+BK,JSON.stringify(D))}
 
 /* ===== منطق الجدولة ===== */
 function rate(h){let tot=0,n=0;for(let i=h.length-1;i>0&&n<3;i--){const dt=(h[i][0]-h[i-1][0])/864e5,db=h[i-1][1]-h[i][1];if(dt>=0.5&&db>=0){tot+=db/dt;n++}}return n?tot/n:0}
 function waitDays(bal,h){let d=bal>=CFG.hi?CFG.dHi:(bal>CFG.low?CFG.dMid:1);h=h||[];const r=h.length>1?rate(h):(+CFG.rate||0);if(r>0){const left=Math.floor((bal-CFG.vlow)/r);d=Math.min(d,Math.max(1,left))}return d}
-function isDue(m){if(!m||m.b==null||!m.nx)return true;if(+CFG.fullDay>=0&&new Date().getDay()===+CFG.fullDay&&(!m.t||dayS(m.t)!==todayS()))return true;return m.nx<=todayS()}
+/* سبب الفحص في يوم معيّن: new لم يُقرأ · full شامل · sat السبت مساءً · day موعده. فارغ = لا يحتاج */
+const isSat=s=>new Date(s+'T12:00:00').getDay()===6;
+const fullDate=d=>+CFG.fullN>0&&d.full?addDays(d.full,+CFG.fullN):null;
+function why(m,d,day,eve){if(!m||m.b==null||!m.nx)return 'new';
+ const seen=m.t?dayS(m.t):'',fd=fullDate(d);
+ if(fd&&day>=fd&&seen<fd)return 'full';
+ /* السبت: من رصيده أقل من 5 يُفحص مرة واحدة مساءً (لا قطع من ليل الخميس حتى السبت) */
+ if(isSat(day)&&m.b<CFG.satLow){if(!eve)return '';if(seen<day||(seen===day&&new Date(m.t).getHours()<CFG.satHour-4))return 'sat'}
+ if(m.nx<=day)return 'day';
+ return ''}
+const eveNow=()=>new Date().getHours()>=CFG.satHour;
+const whyNow=u=>why(D.m[u.meter],D,todayS(),eveNow());
+/* يُغلق الفحص الشامل عندما تُقرأ كل العدادات، فيبدأ عدّ الأيام من جديد */
+function closeFull(k,d){const U=units(k);if(!U.length||U.some(u=>!d.m[u.meter]||!d.m[u.meter].t||d.m[u.meter].b==null))return;
+ const old=U.map(u=>dayS(d.m[u.meter].t)).sort()[0];
+ if(!d.full)d.full=old;else{const fd=fullDate(d);if(fd&&old>=fd)d.full=old}}
 function daysLeft(m,ui){if(!m||m.b==null)return '';const r=rate(m.h||[]);return r>0?'≈ '+Math.floor(m.b/r)+(ui?T(' يوم',' days'):' يوم'):''}
-const dueUnits=()=>units(BK).filter(u=>isDue(D.m[u.meter]));
+const dueUnits=()=>units(BK).filter(u=>whyNow(u));
 
 /* ===== الواجهة ===== */
 function brSummary(k){const d=load(k);let low=0,n=0;units(k).forEach(u=>{const m=d.m[u.meter];if(m&&m.b!=null){n++;if(m.b<=CFG.low)low++}});return{n,low,last:d.last}}
 function drawBranches(){const box=$('brs');box.innerHTML='';METERS.forEach(b=>{const s=brSummary(b.k),tot=units(b.k).length,e=document.createElement('button');e.className='br'+(b.k===BK?' on':'');
  e.innerHTML='<span><b>'+BN(b.k)+'</b><br><small>'+tot+T(' عداد',' meters')+(s.last?T(' · آخر فحص ',' · last check ')+s.last:T(' · لم يُفحص بعد',' · not checked yet'))+(s.n&&s.low?' · ⚠ '+s.low+T(' منخفض',' low'):'')+'</small></span><span>'+T('‹','›')+'</span>';
  e.style.marginTop='8px';e.onclick=()=>pick(b.k);box.append(e)})}
-function pick(k){if(RUN)return;BK=k;D=load(k);lsSet('bal_last',k);drawBranches();$('runbox').style.display='';$('sumbox').style.display='';$('tbox').style.display='';
+function pick(k){if(RUN)return;BK=k;D=load(k);closeFull(k,D);persist();FILT=dueUnits().length?'due':'all';lsSet('bal_last',k);drawBranches();$('runbox').style.display='';$('sumbox').style.display='';$('tbox').style.display='';
  $('bt').textContent='2) '+BN(k);renderAll()}
-function renderAll(){const du=dueUnits(),tot=units(BK).length;
- $('due').innerHTML=D.last?T('المطلوب فحصه اليوم: <b>'+du.length+'</b> من '+tot+' عداد (الباقي رصيده كافٍ وسيُفحص في موعده).','Due today: <b>'+du.length+'</b> of '+tot+' meters (the rest have enough balance and will be checked on their date).'):T('أول مرة: سيُفحص كل العدادات ('+tot+').','First time: all meters will be checked ('+tot+').');
+const DN=EN?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const dnm=s=>DN[new Date(s+'T12:00:00').getDay()];
+/* لكل يوم قادم: كم عداد يحين فحصه لأول مرة في ذلك اليوم */
+function plan(k,d,n){const U=units(k),done={},P=[];for(let i=0;i<n;i++){const day=addDays(todayS(),i),c={n:0,full:0,sat:0};
+  U.forEach(u=>{if(done[u.meter])return;const w=why(d.m[u.meter],d,day,true);if(w){done[u.meter]=1;c.n++;if(w==='full')c.full++;if(w==='sat')c.sat++}});P.push(Object.assign({day},c))}return P}
+function renderAll(){const du=dueUnits(),tot=units(BK).length,first=!D.last,R={};du.forEach(u=>{const w=whyNow(u);(R[w]=R[w]||[]).push(u.lab)});
+ const kind=first?T('فحص شامل (أول مرة)','Full check (first time)'):R.full?T('فحص شامل','Full check'):du.length?T('متابعة: '+du.length+' عداد فقط','Follow-up: '+du.length+' meters only'):T('لا يوجد فحص مطلوب الآن ✓','Nothing to check now ✓');
+ $('day').textContent=dnm(todayS())+' '+todayS().slice(5).split('-').reverse().join('/')+' — '+kind;
+ const RN={new:T('لم تُقرأ','Not read'),full:T('ضمن الفحص الشامل','Part of the full check'),sat:T('فحص السبت (أقل من '+CFG.satLow+' ريال)','Saturday check (below '+CFG.satLow+' OMR)'),day:T('حان موعدها','Due today')};
+ $('due').innerHTML=first?T('سيُفحص كل العدادات ('+tot+').','All meters will be checked ('+tot+').'):Object.keys(R).map(w=>RN[w]+' ('+R[w].length+')'+(R[w].length<=25?': '+R[w].join(T('، ',', ')):'')).join('<br>');
  $('go').disabled=!du.length;$('go').textContent=T('فحص المطلوب الآن','Check due now')+' ('+du.length+')';
+ const P=plan(BK,D,8);$('up').innerHTML=first?'':P.map((p,i)=>'<div class="'+(p.n?'on':'')+'">'+(i?dnm(p.day):T('اليوم','Today'))+'<b>'+p.n+'</b>'+(p.full?T('شامل','full'):p.sat?T('مساءً','evening'):p.n?T('متابعة','follow-up'):'—')+'</div>').join('');
+ const x=exOf(BK);$('xbox').style.display='';$('xt').textContent=T('شقق سنوية لا تُفحص','Yearly units (skipped)')+' ('+x.length+')'+(x.length?': '+x.join(T('، ',', ')):'');
+ $('xs').innerHTML='';allUnits(BK).forEach(u=>{const b=document.createElement('button');b.textContent=u.lab;b.className=x.includes(u.label)?'on':'';b.onclick=()=>{if(RUN||CH)return;const y=exOf(BK);lsSet('bx_'+BK,JSON.stringify(y.includes(u.label)?y.filter(z=>z!==u.label):y.concat(u.label)));closeFull(BK,D);persist();renderAll();drawBranches()};$('xs').append(b)});
+ remind();
  renderSum();renderCh();renderTable()}
+/* تذكير الجوال: يومياً إن وُجد فحص مطلوب، والسبت مساءً لمن رصيده منخفض. يُعاد حسابه بعد كل فحص */
+function remind(){if(!(A&&A.setReminders))return;$('nrow').style.display=A.notifOk&&!A.notifOk()?'':'none';
+ const L=[],at=(day,h)=>new Date(day+'T'+pad(Math.floor(h))+':00:00').getTime();
+ METERS.forEach(b=>{const d=load(b.k);if(!d.last)return;let sum=0;plan(b.k,d,14).forEach(p=>{const sat=p.sat;sum+=p.n;if(!sum)return;
+  const h=isSat(p.day)&&sat&&sum===sat?CFG.satHour:CFG.remHour,t=at(p.day,h);if(t<=Date.now())return;
+  L.push({t,title:T('سداد: ','Sadad: ')+BN(b.k),text:p.full?T('اليوم فحص شامل لأرصدة العدادات','Full balance check today'):h===CFG.satHour&&sat?T('فحص مساء السبت: '+sum+' عداد رصيدها أقل من '+CFG.satLow+' ريال','Saturday evening check: '+sum+' meters below '+CFG.satLow+' OMR'):T(sum+' عداد مطلوب فحصها اليوم',sum+' meters to check today')});
+  if(sat&&h!==CFG.satHour)L.push({t:at(p.day,CFG.satHour),title:T('سداد: ','Sadad: ')+BN(b.k),text:T('فحص مساء السبت: عدادات رصيدها أقل من '+CFG.satLow+' ريال','Saturday evening check: meters below '+CFG.satLow+' OMR')})})});
+ L.sort((a,b)=>a.t-b.t);try{A.setReminders(JSON.stringify(L.slice(0,30)))}catch(e){}}
+$('nbtn').onclick=()=>{try{A.askNotif()}catch(e){}setTimeout(remind,6000)};
 function level(m){if(!m||m.b==null)return 'u';return m.b<=CFG.vlow?'v':(m.b<=CFG.low?'l':'')}
 function renderSum(){const U=units(BK);let v=[],l=[],ok=0,un=0;
  U.forEach(u=>{const m=D.m[u.meter],lv=level(m);if(lv==='u')un++;else if(lv==='v')v.push([u,m]);else if(lv==='l')l.push([u,m]);else ok++});
@@ -152,9 +209,9 @@ function renderSum(){const U=units(BK);let v=[],l=[],ok=0,un=0;
  SUMDATA={v,l,w:[],un}}
 let SUMDATA={v:[],l:[],w:[],un:0};
 function renderTable(){
- const ch=$('chips');ch.innerHTML='';[['all',T('الكل','All')],['low','≤ '+CFG.low],['vlow','≤ '+CFG.vlow],['un',T('لم يُقرأ','Not read')]].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=FILT===k?'on':'';b.onclick=()=>{FILT=k;renderTable()};ch.append(b)});
+ const ch=$('chips');ch.innerHTML='';[['due',T('المطلوب الآن','Due now')],['all',T('الكل','All')],['low','≤ '+CFG.low],['vlow','≤ '+CFG.vlow],['un',T('لم يُقرأ','Not read')]].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=FILT===k?'on':'';b.onclick=()=>{FILT=k;renderTable()};ch.append(b)});
  let R=units(BK).map(u=>({u,m:D.m[u.meter]}));
- R=R.filter(r=>FILT==='all'||(FILT==='un'&&level(r.m)==='u')||(FILT==='low'&&(level(r.m)==='v'||level(r.m)==='l'))||(FILT==='vlow'&&level(r.m)==='v'));
+ R=R.filter(r=>FILT==='all'||(FILT==='due'&&whyNow(r.u))||(FILT==='un'&&level(r.m)==='u')||(FILT==='low'&&(level(r.m)==='v'||level(r.m)==='l'))||(FILT==='vlow'&&level(r.m)==='v'));
  R.sort((a,b)=>(a.m&&a.m.b!=null?a.m.b:1e9)-(b.m&&b.m.b!=null?b.m.b:1e9));
  const t=$('tb');t.innerHTML='<tr>'+T(['الشقة','رقم الحساب/العداد','الرصيد (ر.ع)','الاستهلاك','آخر فحص','الفحص القادم','آخر شحن'],['Unit','Account/meter no.','Balance (OMR)','Lasts','Last check','Next check','Last recharge']).map(x=>'<th>'+x+'</th>').join('')+'</tr>';
  R.forEach(({u,m})=>{const tr=t.insertRow();tr.className=level(m);
@@ -170,7 +227,7 @@ function startScan(list){list=uniq(list);
  $('go').disabled=true;$('full').disabled=true;$('stop').style.display='';$('pb').style.width='0';nextBatch()}
 function nextBatch(){
  if(RUN.stop||!RUN.q.length)return endScan();
- const b=RUN.q.splice(0,Math.max(1,+CFG.batch||5));let seq0=0;try{seq0=JSON.parse(A.balanceState()).seq||0}catch(e){}
+ const mx=Math.max(1,Math.min(+CFG.batch||9,+lsGet('bal_max')||99)),b=RUN.q.splice(0,mx);let seq0=0;try{seq0=JSON.parse(A.balanceState()).seq||0}catch(e){}
  RUN.cur={b,t:Date.now(),seq0};
  say(T('فحص '+(RUN.done+1)+'–'+(RUN.done+b.length)+' من '+RUN.total+' … لا تغلق ONEIC','Checking '+(RUN.done+1)+'–'+(RUN.done+b.length)+' of '+RUN.total+' … do not close ONEIC'));
  try{A.startBalance(b.map(u=>u.send).join(','))}catch(e){}
@@ -178,25 +235,31 @@ function nextBatch(){
 function poll(){
  let s;try{s=JSON.parse(A.balanceState())}catch(e){return}
  const age=Date.now()-RUN.cur.t;
- if((s.seq||0)<=RUN.cur.seq0){if(age>25000){clearInterval(RUN.poll);batchDone([],'لم يبدأ فحص ONEIC');}return}
+ if((s.seq||0)<=RUN.cur.seq0){if(age>25000){clearInterval(RUN.poll);batchDone([],'لم يبدأ فحص ONEIC',[]);}return}
  if(s.running&&age<10*60e3)return;
- clearInterval(RUN.poll);batchDone(s.rows||[],s.note||'')}
-function batchDone(rows,note){
+ clearInterval(RUN.poll);batchDone(s.rows||[],s.note||'',s.left||[])}
+function batchDone(rows,note,left){
  const now=Date.now(),by={};rows.forEach(r=>by[r[0]]=r);let got=0;
- RUN.cur.b.forEach(u=>{const r=by[u.no]||by[u.meter];
+ /* ما لم يقبله ONEIC في هذه الدفعة يرجع لأول الطابور؛ وإن قُبل أول واحد منه لاحقاً فالسبب حدّ العدد، فنحفظ الحد */
+ const back=RUN.stop?[]:RUN.cur.b.filter(u=>left.includes(u.no)&&(u.re||0)<3);
+ if(RUN.lim&&by[RUN.lim.no])lsSet('bal_max',RUN.lim.n);
+ RUN.lim=back.length&&rows.length?{no:back[0].no,n:RUN.cur.b.length-back.length}:null;
+ back.forEach(u=>u.re=(u.re||0)+1);RUN.q=back.concat(RUN.q);
+ RUN.cur.b.forEach(u=>{if(back.includes(u))return;const r=by[u.no]||by[u.meter];
   if(r&&isFinite(parseFloat(r[2]))){const b=parseFloat(r[2]),old=D.m[u.meter]||{},h=(old.h||[]).slice(-39);h.push([now,b]);
    D.m[u.meter]={b,n:r[1],t:now,h,nx:addDays(todayS(),waitDays(b,h)),ch:old.ch};got++}
   else RUN.fail.push(u)});
  if(note)RUN.notes.push(note);
- RUN.done+=RUN.cur.b.length;D.last=todayS();persist();
+ RUN.done+=RUN.cur.b.length-back.length;D.last=todayS();closeFull(BK,D);persist();
  $('pb').style.width=Math.round(RUN.done/RUN.total*100)+'%';renderAll();drawBranches();
  setTimeout(nextBatch,2500)}
 function endScan(){const f=RUN.fail,notes=RUN.notes;RUN=null;
  $('stop').style.display='none';$('full').disabled=false;renderAll();
  const nt=notes.length?' — '+NOTE(notes[notes.length-1]):'',ls=f.map(u=>u.lab).join(T('، ',', '));
+ if(!dueUnits().length)FILT='all',renderTable();
  say(f.length?T('انتهى. تعذّر قراءة '+f.length+' عداد ('+ls+')'+nt+'. اضغط «فحص المطلوب الآن» لإعادة المحاولة لها.','Finished. Could not read '+f.length+' meter(s) ('+ls+')'+nt+'. Press “Check due now” to retry them.'):T('انتهى الفحص ✓ كل العدادات قُرئت.','Check finished ✓ all meters were read.'))}
 $('go').onclick=()=>startScan(dueUnits());
-$('full').onclick=()=>{if(confirm(T('فحص كل عدادات البناية الآن؟','Check all meters of this building now?')))startScan(units(BK))};
+$('full').onclick=()=>{if(confirm(T('فحص شامل لكل عدادات البناية الآن؟','Check all meters of this building now?')))startScan(units(BK))};
 $('stop').onclick=()=>{if(!RUN)return;RUN.stop=true;RUN.q=[];try{A.stopBalance&&A.stopBalance()}catch(e){}say(T('جارٍ الإيقاف …','Stopping …'))};
 
 
@@ -207,7 +270,7 @@ function renderCh(){const L=lowUnits();$('chbox').style.display='';
  $('chi').textContent=L.length?(T('عدادات ≤ '+CFG.low+' ريال (','Meters ≤ '+CFG.low+' OMR (')+L.length+'): '+L.map(u=>u.lab).join(T('، ',', '))):T('لا توجد عدادات منخفضة الآن.','No low meters now.');
  $('chgo').disabled=!L.length||!!CH}
 function nextCh(){if(!CH||!CH.q.length)return;
- CH.cur=CH.q.splice(0,Math.max(1,+CFG.batch||5));
+ CH.cur=CH.q.splice(0,Math.max(1,Math.min(+CFG.batch||9,+lsGet('bal_max')||99)));
  $('chpend').style.display='';
  $('chpt').textContent=T('الدفعة: '+CH.cur.map(u=>u.lab).join('، ')+' — بمبلغ '+CH.amt+' ر.ع لكل عداد. ادفع في ONEIC ثم ارجع واضغط «تم الدفع».','Batch: '+CH.cur.map(u=>u.lab).join(', ')+' — '+CH.amt+' OMR per meter. Pay in ONEIC, then come back and press “Paid”.');
  try{A.startBatch(CH.cur.map(u=>u.send).join(','),String(CH.amt))}catch(e){$('chm').textContent=T('تعذّر تشغيل الشحن: ','Could not start the recharge: ')+e}}
@@ -248,7 +311,7 @@ $('xl').onclick=async()=>{if(!window.ExcelJS){$('xm').textContent=T('مكتبة 
 
 /* ===== الإعدادات ===== */
 function drawCfg(){const c=$('cfg');c.innerHTML='';Object.keys(CFG0).forEach(k=>{const l=document.createElement('label');l.textContent=CFGL[k];const i=document.createElement('input');i.type='number';i.step='any';i.value=CFG[k];i.dataset.k=k;c.append(l,i)})}
-$('cfgs').onclick=()=>{document.querySelectorAll('#cfg input').forEach(i=>{const v=parseFloat(i.value);if(isFinite(v)&&(v>=0||i.dataset.k==='fullDay'))CFG[i.dataset.k]=v});lsSet('bal_cfg',JSON.stringify(CFG));if(BK)renderAll();drawBranches()};
+$('cfgs').onclick=()=>{document.querySelectorAll('#cfg input').forEach(i=>{const v=parseFloat(i.value);if(isFinite(v)&&v>=0)CFG[i.dataset.k]=v});lsSet('bal_cfg',JSON.stringify(CFG));if(BK)renderAll();drawBranches()};
 $('cfgr').onclick=()=>{CFG=Object.assign({},CFG0);lsSet('bal_cfg',JSON.stringify(CFG));drawCfg();if(BK)renderAll();drawBranches()};
 
 if(A&&A.autoReady&&!A.autoReady())$('needSvc').style.display='';
