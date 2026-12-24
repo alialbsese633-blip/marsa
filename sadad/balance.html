@@ -223,44 +223,36 @@ function startScan(list){list=uniq(list);
  if(!list.length){say(T('لا يوجد ما يُفحص الآن.','Nothing to check now.'));return}
  if(!(A&&A.startBalance&&A.balanceState)){say(T('الفحص التلقائي يعمل داخل تطبيق سداد على أندرويد فقط.','Automatic check works only inside the Sadad Android app.'));return}
  if(A.autoReady&&!A.autoReady()){$('needSvc').style.display='';return}
- RUN={q:list.slice(),total:list.length,done:0,fail:[],notes:[],cur:null,stop:false,poll:null};
- $('go').disabled=true;$('full').disabled=true;$('stop').style.display='';$('pb').style.width='0';nextBatch()}
-function nextBatch(){
- if(RUN.stop||!RUN.q.length)return endScan();
- const mx=Math.max(1,Math.min(+CFG.batch||9,+lsGet('bal_max')||99)),b=RUN.q.splice(0,mx);let seq0=0;try{seq0=JSON.parse(A.balanceState()).seq||0}catch(e){}
- RUN.cur={b,t:Date.now(),seq0};
- say(T('فحص '+(RUN.done+1)+'–'+(RUN.done+b.length)+' من '+RUN.total+' … لا تغلق ONEIC','Checking '+(RUN.done+1)+'–'+(RUN.done+b.length)+' of '+RUN.total+' … do not close ONEIC'));
- try{A.startBalance(b.map(u=>u.send).join(','))}catch(e){}
+ let seq0=0;try{seq0=JSON.parse(A.balanceState()).seq||0}catch(e){}
+ RUN={U:list,got:{},t:Date.now(),seq0,stop:false,poll:null};
+ $('go').disabled=true;$('full').disabled=true;$('stop').style.display='';$('pb').style.width='0';
+ say(T('فحص '+list.length+' عداد … اترك الجوال حتى يرجع سداد من نفسه','Checking '+list.length+' meters … leave the phone until Sadad comes back by itself'));
+ /* تُرسل كل العدادات مرة واحدة، والخدمة تقسمها دفعات داخل ONEIC */
+ try{A.startBalance(list.map(u=>u.send).join(','),Math.max(1,Math.min(+CFG.batch||9,+lsGet('bal_max')||99)))}catch(e){}
  RUN.poll=setInterval(poll,1500)}
+/* تُحفظ كل قراءة فور وصولها، فلا تضيع لو توقف الفحص في النصف */
+function absorb(rows){const now=Date.now(),by={};rows.forEach(r=>by[r[0]]=r);let n=0;
+ RUN.U.forEach(u=>{if(RUN.got[u.meter])return;const r=by[u.no]||by[u.meter];if(!r||!isFinite(parseFloat(r[2])))return;
+  const b=parseFloat(r[2]),old=D.m[u.meter]||{},h=(old.h||[]).slice(-39);h.push([now,b]);
+  D.m[u.meter]={b,n:r[1],t:now,h,nx:addDays(todayS(),waitDays(b,h)),ch:old.ch};RUN.got[u.meter]=1;n++});
+ if(!n)return;D.last=todayS();closeFull(BK,D);persist();
+ const g=Object.keys(RUN.got).length;$('pb').style.width=Math.round(g/RUN.U.length*100)+'%';
+ say(T('قُرئ '+g+' من '+RUN.U.length+' …','Read '+g+' of '+RUN.U.length+' …'));renderSum();renderTable()}
 function poll(){
  let s;try{s=JSON.parse(A.balanceState())}catch(e){return}
- const age=Date.now()-RUN.cur.t;
- if((s.seq||0)<=RUN.cur.seq0){if(age>25000){clearInterval(RUN.poll);batchDone([],'لم يبدأ فحص ONEIC',[]);}return}
- if(s.running&&age<10*60e3)return;
- clearInterval(RUN.poll);batchDone(s.rows||[],s.note||'',s.left||[])}
-function batchDone(rows,note,left){
- const now=Date.now(),by={};rows.forEach(r=>by[r[0]]=r);let got=0;
- /* ما لم يقبله ONEIC في هذه الدفعة يرجع لأول الطابور؛ وإن قُبل أول واحد منه لاحقاً فالسبب حدّ العدد، فنحفظ الحد */
- const back=RUN.stop?[]:RUN.cur.b.filter(u=>left.includes(u.no)&&(u.re||0)<3);
- if(RUN.lim&&by[RUN.lim.no])lsSet('bal_max',RUN.lim.n);
- RUN.lim=back.length&&rows.length?{no:back[0].no,n:RUN.cur.b.length-back.length}:null;
- back.forEach(u=>u.re=(u.re||0)+1);RUN.q=back.concat(RUN.q);
- RUN.cur.b.forEach(u=>{if(back.includes(u))return;const r=by[u.no]||by[u.meter];
-  if(r&&isFinite(parseFloat(r[2]))){const b=parseFloat(r[2]),old=D.m[u.meter]||{},h=(old.h||[]).slice(-39);h.push([now,b]);
-   D.m[u.meter]={b,n:r[1],t:now,h,nx:addDays(todayS(),waitDays(b,h)),ch:old.ch};got++}
-  else RUN.fail.push(u)});
- if(note)RUN.notes.push(note);
- RUN.done+=RUN.cur.b.length-back.length;D.last=todayS();closeFull(BK,D);persist();
- $('pb').style.width=Math.round(RUN.done/RUN.total*100)+'%';renderAll();drawBranches();
- setTimeout(nextBatch,2500)}
-function endScan(){const f=RUN.fail,notes=RUN.notes;RUN=null;
- $('stop').style.display='none';$('full').disabled=false;renderAll();
- const nt=notes.length?' — '+NOTE(notes[notes.length-1]):'',ls=f.map(u=>u.lab).join(T('، ',', '));
+ if((s.seq||0)<=RUN.seq0){if(Date.now()-RUN.t>25000)endScan('لم يبدأ فحص ONEIC');return}
+ absorb(s.rows||[]);
+ if(s.running)return;
+ if(s.max)lsSet('bal_max',s.max);
+ endScan(s.note||'')}
+function endScan(note){clearInterval(RUN.poll);const f=RUN.U.filter(u=>!RUN.got[u.meter]);RUN=null;
+ $('stop').style.display='none';$('full').disabled=false;renderAll();drawBranches();
+ const nt=note?' — '+NOTE(note):'',ls=f.map(u=>u.lab).join(T('، ',', '));
  if(!dueUnits().length)FILT='all',renderTable();
  say(f.length?T('انتهى. تعذّر قراءة '+f.length+' عداد ('+ls+')'+nt+'. اضغط «فحص المطلوب الآن» لإعادة المحاولة لها.','Finished. Could not read '+f.length+' meter(s) ('+ls+')'+nt+'. Press “Check due now” to retry them.'):T('انتهى الفحص ✓ كل العدادات قُرئت.','Check finished ✓ all meters were read.'))}
 $('go').onclick=()=>startScan(dueUnits());
 $('full').onclick=()=>{if(confirm(T('فحص شامل لكل عدادات البناية الآن؟','Check all meters of this building now?')))startScan(units(BK))};
-$('stop').onclick=()=>{if(!RUN)return;RUN.stop=true;RUN.q=[];try{A.stopBalance&&A.stopBalance()}catch(e){}say(T('جارٍ الإيقاف …','Stopping …'))};
+$('stop').onclick=()=>{if(!RUN)return;RUN.stop=true;try{A.stopBalance&&A.stopBalance()}catch(e){}say(T('جارٍ الإيقاف …','Stopping …'))};
 
 
 /* ===== شحن العدادات المنخفضة (يجهّز ONEIC ويتوقف عند الملخص؛ الدفع بيد المستخدم) ===== */

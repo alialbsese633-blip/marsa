@@ -232,13 +232,13 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
-        public void startBalance(String metersCsv) {
+        public void startBalance(String metersCsv, int max) {
             runOnUiThread(() -> {
                 if (!OneicService.isEnabled(MainActivity.this)) {
                     Toast.makeText(MainActivity.this, "فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول أولاً", Toast.LENGTH_LONG).show();
                     return;
                 }
-                OneicService.startBalance(metersCsv);
+                OneicService.startBalance(metersCsv, max);
                 openOneic();
             });
         }
@@ -325,8 +325,14 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() { front = false; super.onPause(); }
+
+    static volatile boolean front = false;
+
+    @Override
     protected void onResume() {
         super.onResume();
+        front = true;
         if (web != null) web.evaluateJavascript("window.onNativeResume&&onNativeResume()", null);
     }
 
