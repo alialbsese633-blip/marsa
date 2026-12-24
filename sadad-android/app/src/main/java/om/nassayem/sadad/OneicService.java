@@ -119,6 +119,11 @@ public class OneicService extends AccessibilityService {
         if (e == null || e.getText() == null) return;
         String t = e.getText().toString().toLowerCase(Locale.ROOT);
         for (String k : ALREADY) if (t.contains(k.toLowerCase(Locale.ROOT))) { alreadyAt = System.currentTimeMillis(); log("رسالة: " + t); break; }
+        if (balMode && !balDone && jobMeters != null) {
+            boolean toast = e.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED;
+            if (toast) log("رسالة ONEIC: " + t);
+            if (toast && step == S_BAL && isPostpaid(t)) postAt = System.currentTimeMillis();
+        }
         for (String k : PENDING) if (t.contains(k.toLowerCase(Locale.ROOT))) { invPendAt = System.currentTimeMillis(); log("رسالة الفاتورة: " + t); break; }
     }
     @Override public void onInterrupt() { }
@@ -140,7 +145,7 @@ public class OneicService extends AccessibilityService {
     }
 
     void run() {
-        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; balScrolls = 0; balNoNew = 0; balProceed = 0; balSince = 0; amtSame = 0; balCleaned = false; balCleanTaps = 0; cleanTapAt = 0; cleanMiss = 0; cleanSame = 0; cleanLeft = 999; oldSel = -1; payPicks = 0; lastPayPick = 0; addAt = 0; typeTries = 0; homeTries = 0; lastIn = System.currentTimeMillis(); }
+        if (reset) { reset = false; step = S_NAV; idx = 0; addTries = 0; amountTries = 0; contTries = 0; selTries = 0; probeList = null; probeIdx = 0; probePhase = 0; pendingAdd = false; stepperTaps = 0; lastVal = null; prevVal = -1; lastStep = -1; alreadyAt = 0; balScrolls = 0; balNoNew = 0; balProceed = 0; balSince = 0; amtSame = 0; balCleaned = false; balCleanTaps = 0; cleanTapAt = 0; cleanMiss = 0; cleanSame = 0; cleanLeft = 999; oldSel = -1; payPicks = 0; lastPayPick = 0; postAt = 0; popSince = 0; popAt = ""; addAt = 0; typeTries = 0; homeTries = 0; lastIn = System.currentTimeMillis(); }
         goHome();
         if (waterAcc != null) { runWater(); return; }
         if (jobMeters == null) return;
@@ -371,6 +376,7 @@ public class OneicService extends AccessibilityService {
                 finish("سداد: ⚠️ المحدد " + cnt + " عداد والمطلوب " + want + " — راجع العدادات ثم اضغط Proceed");
                 return;
             }
+            if (balMode && isPayPopup(root)) { step = S_WAIT; return; }
             AccessibilityNodeInfo c = find(root, CONTINUE);
             if (c == null) { if (++contTries > 6) finish("سداد: اضغط استمرار"); return; }
             if (click(c)) { step = S_WAIT; acted(); }
@@ -417,7 +423,7 @@ public class OneicService extends AccessibilityService {
         balTotal = all.size();
         balQueue = new ArrayList<>(all.size() > balMax ? all.subList(balMax, all.size()) : new ArrayList<String>());
         jobMeters = new ArrayList<>(all.subList(0, Math.min(balMax, all.size())));
-        balSkip.clear(); balBad = 0; balTry = 0; relaunch = 0;
+        balSkip.clear(); balPost.clear(); balSplit.clear(); balSplits = 0; balBad = 0; balTry = 0; relaunch = 0;
         balDone = false; balOk = false; balNote = ""; balLeft = new ArrayList<>(); balSeq++;
         synchronized (balRes) { balRes.clear(); }
         balMode = true;
@@ -437,21 +443,76 @@ public class OneicService extends AccessibilityService {
         }
         return false;
     }
-    /** نافذة اختيار طريقة الدفع: فيها خيار البطاقة وزر الإلغاء معاً. */
-    static AccessibilityNodeInfo cardOption(AccessibilityNodeInfo root) {
+    /*
+     * نافذة طرق الدفع قد تعرض بطاقات بنكية محفوظة (اسم البنك ورقم مثل 1234******5678).
+     * قاعدة أمان: لا نلمس بطاقة محفوظة أبداً. نختار فقط "Pay using Card" أو "Pay with different Card" (بطاقة جديدة بلا بيانات)،
+     * وإن لم نجد هذا الخيار نلغي النافذة ونوقف الفحص.
+     */
+    static final Pattern SAVED = Pattern.compile("[*•xX]{3,}|\\d{4,}");
+    static boolean isPayPopup(AccessibilityNodeInfo root) {
         List<AccessibilityNodeInfo> l = new ArrayList<>(); all(root, l);
-        AccessibilityNodeInfo card = null; boolean cancel = false;
+        boolean cancel = false, pay = false;
         for (AccessibilityNodeInfo n : l) {
             if (!n.isVisibleToUser()) continue;
-            String t = label(n).trim();
-            if (t.isEmpty() || t.length() > 60) continue;
-            String lo = t.toLowerCase(Locale.ROOT);
-            if (lo.contains("cancel") || t.contains("إلغاء") || t.contains("الغاء")) cancel = true;
-            else if (lo.contains("using card") || lo.contains("by card") || lo.contains("with card") || t.contains("بطاقة") || t.contains("البطاقه") || t.contains("بالبطاق")) card = n;
+            String t = label(n).trim(), lo = t.toLowerCase(Locale.ROOT);
+            if (lo.contains("available payment") || lo.contains("payment method") || t.contains("طرق الدفع") || t.contains("وسائل الدفع") || t.contains("طريقة الدفع")) return true;
+            if (lo.equals("cancel") || t.equals("إلغاء") || t.equals("الغاء")) cancel = true;
+            if (newCard(t) || t.matches(".*\\d{4,6}[*•xX]{3,}\\d{2,4}.*")) pay = true;
         }
-        return cancel ? card : null;
+        return cancel && pay;
     }
-    static boolean isPayPopup(AccessibilityNodeInfo root) { return cardOption(root) != null; }
+    static boolean newCard(String t) {
+        if (t.isEmpty() || t.length() > 40 || SAVED.matcher(t).find()) return false;
+        String lo = t.toLowerCase(Locale.ROOT);
+        if (lo.contains("bank") || lo.contains("visa") || lo.contains("mastercard") || lo.contains("delete") || lo.contains("remove") || t.contains("بنك") || t.contains("حذف") || t.contains("محفوظ")) return false;
+        if (lo.startsWith("pay") && lo.contains("card")) return true;
+        return (t.contains("بطاقة") || t.contains("بطاقه") || t.contains("بالبطاق")) && (t.contains("دفع") || t.contains("أخرى") || t.contains("اخرى") || t.contains("مختلف") || t.contains("جديد"));
+    }
+    static AccessibilityNodeInfo cardOption(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> l = new ArrayList<>(); all(root, l);
+        AccessibilityNodeInfo card = null;
+        for (AccessibilityNodeInfo n : l) if (n.isVisibleToUser() && newCard(label(n).trim())) card = n;
+        return card;
+    }
+    /** هل تحت هذا العنصر بطاقة محفوظة؟ (لا نضغط عنصراً أباً يضمّها) */
+    static boolean hasSaved(AccessibilityNodeInfo n) {
+        List<AccessibilityNodeInfo> l = new ArrayList<>(); all(n, l);
+        for (AccessibilityNodeInfo x : l) if (SAVED.matcher(label(x)).find()) return true;
+        return false;
+    }
+    /** ضغط العنصر نفسه دون لمس إحداثيات الشاشة (حتى لا تقع اللمسة على نافذة ظهرت فوقه). */
+    boolean pressOnly(AccessibilityNodeInfo n, boolean safe) {
+        AccessibilityNodeInfo p = n;
+        for (int i = 0; i < 6 && p != null; i++) {
+            if (safe && hasSaved(p)) return false;
+            if (p.isClickable() && p.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+            p = p.getParent();
+        }
+        return false;
+    }
+
+    static final String[] POSTPAID = {"postpaid", "post paid", "post-paid", "الدفع الآجل", "آجل الدفع", "الدفع الاجل", "مؤجل الدفع", "لاحق الدفع"};
+    static boolean isPostpaid(String t) { String lo = t.toLowerCase(Locale.ROOT); for (String k : POSTPAID) if (lo.contains(k)) return true; return false; }
+    static final List<String> balPost = java.util.Collections.synchronizedList(new ArrayList<String>());   // حسابات آجلة لا تُشحن
+    static final List<List<String>> balSplit = new ArrayList<>();
+    static int balSplits = 0;
+    long postAt = 0, popSince = 0; String popAt = "";
+
+    /** ONEIC يرفض الدفعة كلها إذا فيها حساب واحد آجل (Postpaid): نقسمها نصفين حتى نعرفه ونستثنيه ونقرأ الباقي. */
+    void splitBatch(boolean post) {
+        List<String> j = jobMeters;
+        if (j.size() <= 1) {
+            for (String m : j) { balSkip.add(m); if (post && !balPost.contains(m)) balPost.add(m); }
+            log((post ? "حساب آجل (Postpaid)، يُستثنى: " : "تعذّر: ") + j);
+        } else {
+            int n = (j.size() + 1) / 2;
+            balSplit.add(0, new ArrayList<>(j.subList(n, j.size())));
+            balSplit.add(0, new ArrayList<>(j.subList(0, n)));
+            log("أقسم الدفعة: " + balSplit.get(0) + " ثم " + balSplit.get(1));
+        }
+        jobMeters = new ArrayList<>(); balTry = 0;
+        toBack(false);
+    }
 
     /** الخروج من شاشة الدفع أو نافذة الطرق بدون أي دفع. */
     void leavePay(AccessibilityNodeInfo root) {
@@ -484,6 +545,10 @@ public class OneicService extends AccessibilityService {
         if (jobMeters != null) for (String m : jobMeters) {
             boolean got; synchronized (balRes) { got = balRes.containsKey(m); }
             if (!got && balSkip.add(m)) next.add(m);   // محاولة ثانية واحدة في الآخر
+        }
+        if (!balSplit.isEmpty() && balBad < 2) {
+            balQueue = next; jobMeters = balSplit.remove(0); balTry = 0;
+            log("جزء من الدفعة: " + jobMeters); reset = true; return;
         }
         if (next.isEmpty() || balBad >= 2) { endBalance(); return; }
         int n = Math.min(balMax, next.size());
@@ -556,6 +621,9 @@ public class OneicService extends AccessibilityService {
         b.append("],\"max\":").append(balMax).append(",\"left\":[");
         List<String> lf = balLeft;
         for (int i = 0; i < lf.size(); i++) { if (i > 0) b.append(','); b.append('"').append(lf.get(i)).append('"'); }
+        b.append("],\"post\":[");
+        String[] ps = balPost.toArray(new String[0]);
+        for (int i = 0; i < ps.length; i++) { if (i > 0) b.append(','); b.append('"').append(ps[i]).append('"'); }
         return b.append("]}").toString();
     }
 
@@ -565,6 +633,7 @@ public class OneicService extends AccessibilityService {
         try { AccessibilityNodeInfo r = getRootInActiveWindow(); if (r != null) dump(r); } catch (Exception e) { }
         if (jobMeters == null) return;
         if (balTry++ < 1) toBack(true);
+        else if (jobMeters.size() > 1 && balSplits < 3) { balSplits++; splitBatch(false); }
         else { balBad++; toBack(false); }
     }
 
@@ -573,22 +642,35 @@ public class OneicService extends AccessibilityService {
         long now = System.currentTimeMillis();
         List<AccessibilityNodeInfo> l = new ArrayList<>();
         all(root, l);
+        if (postAt == 0) for (AccessibilityNodeInfo n : l) if (n.isVisibleToUser() && isPostpaid(label(n)) && label(n).matches("(?is).*(top.?up|can.?not|لا يمكن).*")) { postAt = now; break; }
+        if (postAt > 0) { postAt = 0; splitBatch(true); return; }
         if (!isPayPage(root)) {
-            AccessibilityNodeInfo card = cardOption(root);
-            if (card != null) {
-                // شاشة Payment (وفيها الرصيد) لا تظهر إلا بعد اختيار "الدفع بالبطاقة" من هذه النافذة.
-                // هذا انتقال للشاشة فقط؛ لا نضغط أي زر دفع/تأكيد فيها أبداً.
-                if (now - lastPayPick < 2500) return;
+            if (isPayPopup(root)) {
+                AccessibilityNodeInfo card = cardOption(root);
+                if (card == null) {
+                    if (popSince == 0) popSince = now;
+                    if (now - popSince < 2500) return;
+                    log("لا يوجد خيار بطاقة جديدة في النافذة — ألغيها وأوقف الفحص (لا ألمس البطاقات المحفوظة)"); dump(root);
+                    balNote = "نافذة الدفع لا تعرض خيار بطاقة جديدة، فتوقف الفحص حفاظاً على البطاقات المحفوظة";
+                    balQueue = new ArrayList<>(); balSplit.clear(); balLeft = new ArrayList<>(); jobMeters = new ArrayList<>();
+                    toBack(false); return;
+                }
+                // شاشة الرصيد لا تظهر إلا بعد اختيار بطاقة جديدة من هذه النافذة. هذا انتقال فقط؛ لا نضغط أي زر دفع/تأكيد بعدها.
+                Rect cr = new Rect(); card.getBoundsInScreen(cr);
+                if (!cr.toShortString().equals(popAt)) { popAt = cr.toShortString(); popSince = now; return; }   // النافذة ما زالت تتحرك
+                if (now - popSince < 700 || now - lastPayPick < 5000) return;
                 if (payPicks >= 4) { balFail("نافذة طرق الدفع تتكرر"); return; }
-                boolean ok = payPicks % 2 == 0 ? click(card) : tap(card);   // بعض الجوالات تستجيب لطريقة دون الأخرى
-                if (!ok) tap(card);
+                boolean ok = payPicks % 2 == 0 && pressOnly(card, true);
+                if (!ok) tap(card);   // وسط زر البطاقة الجديدة نفسه، بعد ثبات النافذة
                 lastPayPick = now; payPicks++; acted(); balSince = now;
-                log("اختيار البطاقة للوصول لشاشة الرصيد (قراءة فقط) — محاولة " + payPicks);
+                log("اختيار بطاقة جديدة للوصول لشاشة الرصيد (قراءة فقط) — محاولة " + payPicks);
                 return;
             }
-            if (now - balSince > 6000 && balProceed < 4) {
+            popAt = ""; popSince = 0;
+            // لا نعيد Proceed إلا إذا كانت النافذة مغلقة فعلاً
+            if (now - balSince > 9000 && balProceed < 3) {
                 AccessibilityNodeInfo c = find(root, CONTINUE);
-                if (c != null) { log("أعيد Proceed"); click(c); acted(); balProceed++; balSince = now; return; }
+                if (c != null) { log("أعيد Proceed"); pressOnly(c, false); acted(); balProceed++; balSince = now; return; }
             }
             if (now - balSince > 45000) balFail("ما وصلت لشاشة الدفع (Transaction Details)");
             return;

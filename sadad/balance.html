@@ -135,7 +135,7 @@ const $=id=>document.getElementById(id),A=window.Android;
 /* الواجهة عربي/إنجليزي حسب لغة التطبيق (البنغالي يعرض الإنجليزي هنا). واتساب وExcel يبقيان بالعربي */
 const EN=window.LANG&&window.LANG!=='ar',T=(a,e)=>EN?e:a;
 if(EN)document.querySelectorAll('[data-en]').forEach(e=>{e.innerHTML=e.dataset.en});
-const NOTE=t=>!EN||!t?t:/طرق الدفع/.test(t)?'the payment-method window kept reopening':/شاشة الدفع/.test(t)?'the payment screen was not reached':/يدوي/.test(t)?'stopped by hand':/لم يبدأ/.test(t)?'ONEIC check did not start':t.replace(/قُرئ (\d+) من (\d+) عداد/,'read $1 of $2 meters').replace(/سداد: /,'');
+const NOTE=t=>!EN||!t?t:/بطاقة جديدة/.test(t)?'no “new card” option was shown, so the check stopped to keep saved cards safe':/طرق الدفع/.test(t)?'the payment-method window kept reopening':/شاشة الدفع/.test(t)?'the payment screen was not reached':/يدوي/.test(t)?'stopped by hand':/لم يبدأ/.test(t)?'ONEIC check did not start':t.replace(/قُرئ (\d+) من (\d+) عداد/,'read $1 of $2 meters').replace(/سداد: /,'');
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 const CFG0={vlow:1,low:2,hi:10,dMid:2,dHi:3,rate:1,fullN:7,satLow:5,satHour:17,remHour:9,remEnd:22,urgEvery:1,remEvery:2,dueEvery:3,batch:9};
@@ -223,7 +223,7 @@ function renderAll(){const du=dueUnits(),tot=units(BK).length,first=!D.last,R={}
  $('go').disabled=!du.length;$('go').textContent=T('فحص المطلوب الآن','Check due now')+' ('+du.length+')';
  const P=plan(BK,D,8);$('up').innerHTML=first?'':P.map((p,i)=>'<div class="'+(p.n?'on':'')+'">'+(i?dnm(p.day):T('اليوم','Today'))+'<b>'+p.n+'</b>'+(p.full?T('شامل','full'):p.sat?T('مساءً','evening'):p.n?T('متابعة','follow-up'):'—')+'</div>').join('');
  const x=exOf(BK);$('xt').textContent=T('عدادات مستثناة من الفحص','Skipped meters')+' ('+x.length+')'+(x.length?': '+allUnits(BK).filter(u=>x.includes(u.label)).map(u=>u.lab).join(T('، ',', ')):'');
- $('xs').innerHTML='';allUnits(BK).forEach(u=>{const b=document.createElement('button');b.textContent=u.lab;b.className=x.includes(u.label)?'on':'';b.onclick=()=>{if(RUN||CH)return;const y=exOf(BK);lsSet('bx_'+BK,JSON.stringify(y.includes(u.label)?y.filter(z=>z!==u.label):y.concat(u.label)));closeFull(BK,D);persist();renderAll();drawBranches()};$('xs').append(b)});
+ $('xs').innerHTML='';allUnits(BK).forEach(u=>{const b=document.createElement('button');b.textContent=u.lab+(x.includes(u.label)&&ppOf(BK).includes(u.label)?T(' · آجل',' · postpaid'):'');b.className=x.includes(u.label)?'on':'';b.onclick=()=>{if(RUN||CH)return;const y=exOf(BK);lsSet('bx_'+BK,JSON.stringify(y.includes(u.label)?y.filter(z=>z!==u.label):y.concat(u.label)));closeFull(BK,D);persist();renderAll();drawBranches()};$('xs').append(b)});
  remind();
  renderSum();renderCh();renderTable();renderMenu()}
 /* ===== الإشعارات الذكية =====
@@ -295,18 +295,24 @@ function absorb(rows){const now=Date.now(),by={};rows.forEach(r=>by[r[0]]=r);let
  if(!n)return;D.last=todayS();closeFull(BK,D);persist();
  const g=Object.keys(RUN.got).length;$('pb').style.width=Math.round(g/RUN.U.length*100)+'%';
  say(T('قُرئ '+g+' من '+RUN.U.length+' …','Read '+g+' of '+RUN.U.length+' …'));renderSum();renderCh();renderTable();renderMenu()}
+/* حسابات آجلة (Postpaid): لا رصيد لها ولا تُشحن، فتُستثنى تلقائياً ولا تعطل الدفعات القادمة */
+const ppOf=k=>{try{return JSON.parse(lsGet('bp_'+k))||[]}catch(e){return []}};
+function postpaid(a){RUN.post=RUN.U.filter(u=>a.includes(u.no)||a.includes(u.meter));if(!RUN.post.length)return;const L=RUN.post.map(u=>u.label);
+ lsSet('bp_'+BK,JSON.stringify([...new Set(ppOf(BK).concat(L))]));lsSet('bx_'+BK,JSON.stringify([...new Set(exOf(BK).concat(L))]))}
 function poll(){
  let s;try{s=JSON.parse(A.balanceState())}catch(e){return}
  if((s.seq||0)<=RUN.seq0){if(Date.now()-RUN.t>25000)endScan('لم يبدأ فحص ONEIC');return}
  absorb(s.rows||[]);
  if(s.running)return;
+ postpaid(s.post||[]);
  if(s.max)lsSet('bal_max',s.max);
  endScan(s.note||'')}
-function endScan(note){clearInterval(RUN.poll);const f=RUN.U.filter(u=>!RUN.got[u.meter]);RUN=null;
+function endScan(note){clearInterval(RUN.poll);const pp=RUN.post||[],f=RUN.U.filter(u=>!RUN.got[u.meter]&&!pp.includes(u));RUN=null;closeFull(BK,D);persist();
  $('stop').style.display='none';$('full').disabled=false;renderAll();drawBranches();
  const nt=note?' — '+NOTE(note):'',ls=f.map(u=>u.lab).join(T('، ',', '));
  if(!dueUnits().length)FILT='all',renderTable();
- say(f.length?T('انتهى. تعذّر قراءة '+f.length+' عداد ('+ls+')'+nt+'. اضغط «فحص المطلوب الآن» لإعادة المحاولة لها.','Finished. Could not read '+f.length+' meter(s) ('+ls+')'+nt+'. Press “Check due now” to retry them.'):T('انتهى الفحص ✓ كل العدادات قُرئت.','Check finished ✓ all meters were read.'))}
+ const pt=pp.length?T(' حسابات آجلة (Postpaid) استُثنيت: ',' Postpaid accounts skipped: ')+pp.map(u=>u.lab).join(T('، ',', '))+'.':'';
+ say((f.length?T('انتهى. تعذّر قراءة '+f.length+' عداد ('+ls+')'+nt+'. اضغط «فحص المطلوب الآن» لإعادة المحاولة لها.','Finished. Could not read '+f.length+' meter(s) ('+ls+')'+nt+'. Press “Check due now” to retry them.'):T('انتهى الفحص ✓ كل العدادات قُرئت.','Check finished ✓ all meters were read.'))+pt)}
 $('go').onclick=()=>startScan(dueUnits());
 $('full').onclick=()=>{if(confirm(T('فحص شامل لكل عدادات البناية الآن؟','Check all meters of this building now?')))startScan(units(BK))};
 $('stop').onclick=()=>{if(!RUN)return;RUN.stop=true;try{A.stopBalance&&A.stopBalance()}catch(e){}say(T('جارٍ الإيقاف …','Stopping …'))};
