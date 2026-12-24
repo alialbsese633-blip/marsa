@@ -139,7 +139,9 @@ const fmt3=x=>(Math.round(x*1000)/1000).toFixed(3);
 const BR=k=>METERS.find(b=>b.k===k),BN=k=>EN?(BR(k).ne||BR(k).name):BR(k).name;
 const uniq=L=>L.filter((u,i)=>L.findIndex(x=>x.meter===u.meter)===i);
 /* شقق بعقد سنوي: لا تُفحص ولا تدخل في الملخص (تُغيَّر من بطاقة «شقق سنوية») */
-const XDEF={awqad:['402','403','502','505']};
+const XDEF={awqad:['402','403','502','505','503','الاستقبال G','اللفت والسرداب']};
+/* من عدّل القائمة على جواله قبل هذه النسخة: نضيف له المستثناة الجديدة مرة واحدة */
+if(!lsGet('bx_v2')){try{const v=JSON.parse(lsGet('bx_awqad'));if(Array.isArray(v))lsSet('bx_awqad',JSON.stringify([...new Set(v.filter(x=>x!=='G').concat('503','الاستقبال G','اللفت والسرداب'))]))}catch(e){}lsSet('bx_v2','1')}
 function exOf(k){try{const v=JSON.parse(lsGet('bx_'+k));if(Array.isArray(v))return v}catch(e){}return XDEF[k]||[]}
 function allUnits(k){const R=[];BR(k).g.forEach(g=>g.u.forEach(u=>R.push({label:u.l,lab:EN?(u.le||u.l):u.l,meter:String(u.m),no:String(u.a||u.m),send:u.a?u.a+'='+u.m:String(u.m)})));return R}
 function units(k){const x=exOf(k);return allUnits(k).filter(u=>!x.includes(u.label))}
@@ -187,7 +189,7 @@ function renderAll(){const du=dueUnits(),tot=units(BK).length,first=!D.last,R={}
  $('due').innerHTML=first?T('سيُفحص كل العدادات ('+tot+').','All meters will be checked ('+tot+').'):Object.keys(R).map(w=>RN[w]+' ('+R[w].length+')'+(R[w].length<=25?': '+R[w].join(T('، ',', ')):'')).join('<br>');
  $('go').disabled=!du.length;$('go').textContent=T('فحص المطلوب الآن','Check due now')+' ('+du.length+')';
  const P=plan(BK,D,8);$('up').innerHTML=first?'':P.map((p,i)=>'<div class="'+(p.n?'on':'')+'">'+(i?dnm(p.day):T('اليوم','Today'))+'<b>'+p.n+'</b>'+(p.full?T('شامل','full'):p.sat?T('مساءً','evening'):p.n?T('متابعة','follow-up'):'—')+'</div>').join('');
- const x=exOf(BK);$('xbox').style.display='';$('xt').textContent=T('شقق سنوية لا تُفحص','Yearly units (skipped)')+' ('+x.length+')'+(x.length?': '+x.join(T('، ',', ')):'');
+ const x=exOf(BK);$('xbox').style.display='';$('xt').textContent=T('عدادات مستثناة من الفحص','Skipped meters')+' ('+x.length+')'+(x.length?': '+allUnits(BK).filter(u=>x.includes(u.label)).map(u=>u.lab).join(T('، ',', ')):'');
  $('xs').innerHTML='';allUnits(BK).forEach(u=>{const b=document.createElement('button');b.textContent=u.lab;b.className=x.includes(u.label)?'on':'';b.onclick=()=>{if(RUN||CH)return;const y=exOf(BK);lsSet('bx_'+BK,JSON.stringify(y.includes(u.label)?y.filter(z=>z!==u.label):y.concat(u.label)));closeFull(BK,D);persist();renderAll();drawBranches()};$('xs').append(b)});
  remind();
  renderSum();renderCh();renderTable()}
