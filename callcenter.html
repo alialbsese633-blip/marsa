@@ -3,36 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0B3E4A">
+<meta name="theme-color" content="#007480">
 <title>مركز الاتصال | مرسى</title>
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap">
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(160deg,#0B3E4A 0 45%,#00748E);color:#fff;font:17px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif}
-main{max-width:1080px;margin:auto;padding:22px 18px 60px}a{color:#8fe4f8}
-.top{display:flex;align-items:center;gap:14px;margin-bottom:34px}.top img{height:62px}.top a{margin-inline-start:auto;color:#fff;text-decoration:none;border:1px solid #ffffff55;border-radius:9px;padding:9px 16px;font-size:15px}
-h1{font-size:clamp(32px,5vw,50px);line-height:1.15;margin:0 0 10px}.sub{font-size:19px;color:#cfeaf1;margin:0 0 24px;max-width:36em}
-.go{display:inline-flex;align-items:center;gap:12px;min-height:72px;padding:12px 38px;border:0;border-radius:14px;background:#00BEEA;color:#04252E;font:700 24px "IBM Plex Sans Arabic",Tahoma,sans-serif;cursor:pointer}.go:hover{background:#4FD6F4}
-.two{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.two button{min-height:48px;padding:8px 20px;border:1px solid #ffffff60;border-radius:10px;background:none;color:#fff;font:600 16px "IBM Plex Sans Arabic",Tahoma,sans-serif;cursor:pointer}.two button:hover{border-color:#00BEEA}
-:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#msg{margin:16px 0 0;background:#FCEFD0;color:#5F4005;border-radius:10px;padding:12px 16px;max-width:44em}[hidden]{display:none!important}
-.scr{display:grid;grid-template-columns:56fr 44fr;gap:6px;direction:ltr;margin:38px 0 10px;border:8px solid #052a33;border-radius:14px;overflow:hidden;background:#052a33;min-height:230px}.scr>div{direction:rtl;padding:18px;background:#F7FBFB;color:#0B2A33}.scr>div+div{background:#fff}.scr b{display:block;font-size:19px;margin-bottom:8px}
-.bub{width:fit-content;max-width:90%;padding:7px 13px;border-radius:10px;background:#fff;margin:6px 0;box-shadow:0 1px 2px #0002}.bub.me{background:#d8f0df;margin-inline-start:auto}.rep{background:#0B3E4A;color:#fff;border-radius:10px;padding:12px 14px}.rep i{display:block;font-style:normal;background:#00BEEA;color:#04252E;font-weight:700;text-align:center;border-radius:7px;padding:5px;margin-top:9px}
-.note{font-size:14px;color:#b9dbe3;margin:0 0 36px}
-h2{font-size:25px;margin:0 0 12px}ol,ul{margin:0;padding-inline-start:1.3em}li{margin:7px 0}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:38px}
-kbd{font:600 14px system-ui;background:#00BEEA;color:#04252E;border-radius:5px;padding:1px 8px;direction:ltr;unicode-bidi:isolate}
-@media(max-width:640px){.scr{grid-template-columns:1fr}.go{width:100%;justify-content:center}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#fff;color:#06262b;font:17px/1.65 "Readex Pro",Tahoma,sans-serif}
+main{max-width:1120px;margin:auto;padding:0 20px 60px}[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:14px;padding:16px 0}.top img{height:46px}.top b{font-size:19px}.top a{margin-inline-start:auto;color:#007480;text-decoration:none;border:1px solid #cfe1e3;border-radius:10px;padding:9px 16px;font-size:15px}
+.hero{display:grid;grid-template-columns:1fr 1fr;border-radius:18px;overflow:hidden;background:#f1f8f8}.hero>div{padding:44px 40px}.hero .ph{background:url(icons/ns-cover.jpg) center/cover;min-height:380px}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.2;margin:0 0 10px}.sub{font-size:18px;color:#45666b;margin:0 0 26px}
+button,.lk{font:600 16px "Readex Pro",Tahoma,sans-serif;cursor:pointer}
+.go{width:100%;min-height:68px;border:0;border-radius:14px;background:#007480;color:#fff;font-size:22px}.go:hover{background:#00606a}
+.two{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.two button{flex:1;min-height:50px;padding:8px 16px;border:1px solid #bcd6d9;border-radius:12px;background:#fff;color:#007480}.two button:hover{border-color:#007480}
+:focus-visible{outline:3px solid #18a4b8;outline-offset:3px}
+#msg{margin:16px 0 0;background:#fcefd0;color:#5f4005;border-radius:10px;padding:12px 16px}
+.new{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin:26px 0 40px;padding:24px 28px;border-radius:18px;background:#00545d;color:#fff}.new div{flex:1 1 340px}.new h2{margin:0 0 4px}.new p{margin:0;color:#d5eaec}.lk{display:inline-flex;align-items:center;min-height:52px;padding:8px 26px;border-radius:12px;background:#fff;color:#00545d;text-decoration:none}
+h2{font-size:23px;line-height:1.4;margin:0 0 10px}ol,ul{margin:0;padding-inline-start:1.3em}li{margin:7px 0}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px}
+kbd{white-space:nowrap;font:600 14px system-ui;background:#e0f1f2;color:#00545d;border-radius:5px;padding:1px 8px;direction:ltr;unicode-bidi:isolate}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero .ph{min-height:190px;order:-1}.hero>div{padding:26px 22px}}
 </style>
 </head>
 <body><main>
-<div class="top"><img src="catalog/ns-logo-dark.svg" alt="نسائم صلالة"><a href="./">رجوع لمرسى</a></div>
+<div class="top"><img src="icons/ns-mark.svg" alt=""><b>نسائم صلالة</b><a href="./">رجوع لمرسى</a></div>
+<div class="hero"><div>
 <h1>مركز الاتصال</h1>
-<p class="sub">واتساب في جهة، والمساعد في الجهة الثانية. تنسخ رسالة الزبون، ويجهّز لك الرد والسعر والشاغر من نت سويت.</p>
+<p class="sub">واتساب في جهة، والمساعد في الجهة الثانية. تلصق رسالة الزبون، فيجهز الرد والسعر والشاغر من نت سويت.</p>
 <button class="go" id="go" type="button">ابدأ الدوام</button>
 <div class="two"><button id="cc" type="button">مركز الاتصال فقط</button><button id="wa" type="button">واتساب فقط</button></div>
 <p id="msg" role="status" hidden></p>
-<div class="scr" aria-hidden="true"><div><b>واتساب</b><p class="bub">عندكم غرفتين من ٢٦ إلى ٢٨ ديسمبر؟</p><p class="bub me">متوفر لك الحمد لله…</p></div><div><b>مركز الاتصال</b><div class="rep">متوفر لك الحمد لله<br>من 26/12 إلى 28/12، ليلتين<i>انسخ الرد</i></div></div></div>
-<p class="note">شكل توضيحي لترتيب الشاشة.</p>
+</div><div class="ph" role="img" aria-label="واجهة إحدى بنايات نسائم صلالة ليلاً"></div></div>
+<div class="new"><div><h2>النسخة المباشرة، بدون نسخ ولصق</h2><p>الرسائل تدخل وحدها والرد جاهز. عرض تجريبي بزبائن وهميين حتى يُربط واتساب الرسمي.</p></div><a class="lk" href="https://claude.ai/artifact/L1BTXcrYs53A8p2mdCj663" target="_blank" rel="noopener">افتح العرض</a></div>
 <div class="cols"><section><h2>طريقة العمل</h2><ol><li>ظلّل رسالة الزبون في واتساب واضغط <kbd>Ctrl C</kbd></li><li>اضغط على مركز الاتصال ثم <kbd>Ctrl V</kbd>. يجهز الرد خلال ثوانٍ</li><li>راجع الرد واضغط «انسخ الرد»</li><li>الصقه في واتساب وأرسله بنفسك</li></ol></section>
 <section><h2>أمان رقم الشركة</h2><ul><li>واتساب هنا نافذة عادية. مرسى لا يقرأها ولا يرسل منها شيئاً</li><li>لا ترسل نفس الرسالة لناس كثير دفعة واحدة</li><li>لا تعطِ رمز التحقق لأي أحد</li><li>العربون لا يُؤكَّد إلا بعد الحسابات</li></ul></section></div>
 </main>
