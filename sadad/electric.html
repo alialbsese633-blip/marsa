@@ -53,7 +53,6 @@ th{text-align:start}
 <div id="stbar"><div id="stxt"></div><div class="dots" id="dots"></div></div>
 
 <div class="card step">
-  <h2 data-i="h1"></h2>
   <select id="br" style="max-width:none;width:100%;font-size:16px;padding:10px"></select>
   <div class="mut" id="brinfo" style="margin-top:6px"></div>
   <div class="row" style="align-items:center"><select id="runs" style="max-width:none;flex:1;font-size:14px;padding:8px"></select><button class="g" id="newrun" data-i="newrun"></button><button class="g" id="delrun" data-i="delrun" style="color:#b3261e;border-color:#b3261e"></button></div>
@@ -293,8 +292,9 @@ function showStep(n){cur=Math.max(0,Math.min(STEPK.length-1,n));
  $('sprev').style.visibility=cur===0?'hidden':'';$('snext').style.visibility=cur===STEPK.length-1?'hidden':'';
  window.scrollTo(0,0)}
 $('sprev').onclick=()=>showStep(cur-1);$('snext').onclick=()=>showStep(cur+1);
-showStep(0);
+
 pick();
 </script>
+<script src="tiles.js"></script>
 </body>
 </html>

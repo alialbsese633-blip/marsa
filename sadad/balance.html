@@ -63,17 +63,6 @@ body[data-view=tbl] [data-v=tbl]{display:block!important}
 body[data-view=ex] [data-v=ex]{display:block!important}
 body[data-view=cfg] [data-v=cfg]{display:block!important}
 summary{pointer-events:none;list-style:none}summary::-webkit-details-marker{display:none}
-.menu{margin:12px 16px}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:132px;text-align:start;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:15px}
-.tile:active{background:var(--teal-l)}
-.tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--teal-l);color:var(--teal-d)}
-.tile .ic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tile b{font-size:15px;line-height:1.4}.tile small{color:var(--mut);font-size:12.5px;line-height:1.5}
-.tile.big{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:0;padding:16px}
-.tile.big br{display:none}#ttl small{display:block;font-size:12px;font-weight:400;color:var(--mut)}.tile.big .ic{flex:0 0 52px;height:52px}.tile.big b{display:block;font-size:16px}
-.tile.hot{border-color:var(--teal);background:var(--teal-l)}.tile.hot .ic{background:var(--teal-d);color:#fff}
-.tile.warn .ic{background:var(--badl);color:var(--bad)}.tile.warn small{color:var(--bad);font-weight:700}
 </style>
 <link rel="stylesheet" href="theme.css">
 </head>
@@ -97,7 +86,6 @@ summary{pointer-events:none;list-style:none}summary::-webkit-details-marker{disp
   <div class="bar"><i id="pb"></i></div>
   <div class="mut" id="ps"></div>
   <div class="up" id="up"></div>
-  <div class="row" id="nrow" style="display:none"><button class="s g" id="nbtn" data-en="Turn on daily reminders">تفعيل التذكير اليومي</button></div>
 </div>
 
 <div class="card" data-v="sum" id="sumbox">
@@ -112,14 +100,16 @@ summary{pointer-events:none;list-style:none}summary::-webkit-details-marker{disp
   <h2 data-en="Recharge low meters">شحن العدادات المنخفضة</h2>
   <div class="mut" id="chi"></div>
   <div class="row" style="margin:8px 0"><span data-en="Amount per meter (OMR)">المبلغ لكل عداد (ر.ع)</span><input id="chamt" type="number" min="1" step="1" value="5" style="width:80px;padding:8px;border:1px solid var(--line);border-radius:8px"></div>
+  <div class="units" id="chl"></div>
   <div class="row"><button id="chgo" data-en="Recharge low meters">اشحن المنخفضة</button></div>
   <div id="chpend" style="display:none;margin-top:10px"><div class="mut" id="chpt"></div><div class="row"><button id="chdone" data-en="Paid ✓">تم الدفع ✓</button><button class="g" id="chno" data-en="Not paid">لم أدفع</button></div></div>
+  <div class="row"><button class="g" id="chall" style="display:none" data-en="I recharged them all ✓">عبّيتها كلها ✓</button><button class="g" id="chundo" style="display:none" data-en="Undo last change">تراجع عن آخر تعديل</button></div>
   <div class="mut" id="chm" style="margin-top:8px" data-en="The app adds the meters and amount and stops at the summary; you pay yourself. After paying, press “Paid”.">التطبيق يجهّز العدادات والمبلغ ويتوقف عند الملخص، وأنت تدفع بنفسك. بعد الدفع اضغط «تم الدفع».</div>
 </div>
 <div class="card" data-v="tbl" id="tbox">
   <h2 data-en="All meters">كل العدادات</h2>
   <div class="chips" id="chips"></div>
-  <div class="tw"><table id="tb"></table></div>
+  <div class="units" id="tb"></div>
 </div>
 
 <details class="card" data-v="ex" id="xbox" open>
@@ -148,11 +138,11 @@ if(EN)document.querySelectorAll('[data-en]').forEach(e=>{e.innerHTML=e.dataset.e
 const NOTE=t=>!EN||!t?t:/طرق الدفع/.test(t)?'the payment-method window kept reopening':/شاشة الدفع/.test(t)?'the payment screen was not reached':/يدوي/.test(t)?'stopped by hand':/لم يبدأ/.test(t)?'ONEIC check did not start':t.replace(/قُرئ (\d+) من (\d+) عداد/,'read $1 of $2 meters').replace(/سداد: /,'');
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-const CFG0={vlow:1,low:2,hi:10,dMid:2,dHi:3,rate:1,fullN:7,satLow:5,satHour:17,remHour:10,batch:9};
-const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'منخفض عند رصيد (ر.ع) أو أقل (يُفحص كل يوم)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',fullN:'فحص شامل كل كم يوم (0=إيقاف)',satLow:'السبت مساءً: فحص من رصيده أقل من (ر.ع)',satHour:'ساعة فحص السبت (24 ساعة)',remHour:'ساعة التذكير اليومي (24 ساعة)',batch:'أقصى عدد عدادات في الدفعة'};
-if(EN)Object.assign(CFGL,{vlow:'Urgent at balance (OMR) or less',low:'Low at balance (OMR) or less (checked daily)',hi:'“High” balance from (OMR)',dMid:'Days to wait — medium',dHi:'Days to wait — high',rate:'Expected daily use (OMR) before readings exist',fullN:'Full check every N days (0=off)',satLow:'Saturday evening: check meters below (OMR)',satHour:'Saturday check hour (24h)',remHour:'Daily reminder hour (24h)',batch:'Max meters per batch'});
+const CFG0={vlow:1,low:2,hi:10,dMid:2,dHi:3,rate:1,fullN:7,satLow:5,satHour:17,remHour:9,remEnd:22,urgEvery:1,remEvery:2,dueEvery:3,batch:9};
+const CFGL={vlow:'تنبيه عاجل عند رصيد (ر.ع) أو أقل',low:'منخفض عند رصيد (ر.ع) أو أقل (يُفحص كل يوم)',hi:'رصيد «مرتفع» من (ر.ع)',dMid:'أيام الانتظار للمتوسط',dHi:'أيام الانتظار للمرتفع',rate:'الاستهلاك اليومي المتوقع (ر.ع) قبل توفر قراءات',fullN:'فحص شامل كل كم يوم (0=إيقاف)',satLow:'السبت مساءً: فحص من رصيده أقل من (ر.ع)',satHour:'ساعة فحص السبت (24 ساعة)',remHour:'أول إشعار في اليوم (ساعة، 24)',remEnd:'آخر إشعار في اليوم (ساعة، 24)',urgEvery:'عداد 1 ريال أو أقل: إشعار كل كم ساعة',remEvery:'عداد 2 ريال أو أقل: إشعار كل كم ساعة',dueEvery:'فحص مطلوب لم يُنفّذ: إشعار كل كم ساعة',batch:'أقصى عدد عدادات في الدفعة'};
+if(EN)Object.assign(CFGL,{vlow:'Urgent at balance (OMR) or less',low:'Low at balance (OMR) or less (checked daily)',hi:'“High” balance from (OMR)',dMid:'Days to wait — medium',dHi:'Days to wait — high',rate:'Expected daily use (OMR) before readings exist',fullN:'Full check every N days (0=off)',satLow:'Saturday evening: check meters below (OMR)',satHour:'Saturday check hour (24h)',remHour:'First alert of the day (hour, 24h)',remEnd:'Last alert of the day (hour, 24h)',urgEvery:'Meters at 1 OMR or less: alert every N hours',remEvery:'Meters at 2 OMR or less: alert every N hours',dueEvery:'Check due but not done: alert every N hours',batch:'Max meters per batch'});
 let CFG=Object.assign({},CFG0);
-try{const c=JSON.parse(lsGet('bal_cfg')||'{}');if(!('fullN' in c))delete c.batch;Object.keys(CFG0).forEach(k=>{if(k in c)CFG[k]=c[k]})}catch(e){}
+try{const c=JSON.parse(lsGet('bal_cfg')||'{}');if(!('fullN' in c))delete c.batch;if(!('remEnd' in c))delete c.remHour;Object.keys(CFG0).forEach(k=>{if(k in c)CFG[k]=c[k]})}catch(e){}
 let BK=null,D={m:{}},FILT='due',RUN=null;
 
 const pad=n=>String(n).padStart(2,'0');
@@ -167,7 +157,7 @@ const XDEF={awqad:['402','403','502','505','503','الاستقبال G','الل�
 /* من عدّل القائمة على جواله قبل هذه النسخة: نضيف له المستثناة الجديدة مرة واحدة */
 if(!lsGet('bx_v2')){try{const v=JSON.parse(lsGet('bx_awqad'));if(Array.isArray(v))lsSet('bx_awqad',JSON.stringify([...new Set(v.filter(x=>x!=='G').concat('503','الاستقبال G','اللفت والسرداب'))]))}catch(e){}lsSet('bx_v2','1')}
 function exOf(k){try{const v=JSON.parse(lsGet('bx_'+k));if(Array.isArray(v))return v}catch(e){}return XDEF[k]||[]}
-function allUnits(k){const R=[];BR(k).g.forEach(g=>g.u.forEach(u=>R.push({label:u.l,lab:EN?(u.le||u.l):u.l,meter:String(u.m),no:String(u.a||u.m),send:u.a?u.a+'='+u.m:String(u.m)})));return R}
+function allUnits(k){const R=[];BR(k).g.forEach(g=>g.u.forEach(u=>R.push({grp:EN?(g.te||g.t):g.t,label:u.l,lab:EN?(u.le||u.l):u.l,meter:String(u.m),no:String(u.a||u.m),send:u.a?u.a+'='+u.m:String(u.m)})));return R}
 function units(k){const x=exOf(k);return allUnits(k).filter(u=>!x.includes(u.label))}
 function load(k){try{return JSON.parse(lsGet('b1_'+k))||{m:{}}}catch(e){return{m:{}}}}
 function persist(){lsSet('b1_'+BK,JSON.stringify(D))}
@@ -196,7 +186,7 @@ const dueUnits=()=>units(BK).filter(u=>whyNow(u));
 
 /* ===== الواجهة ===== */
 function brSummary(k){const d=load(k);let low=0,n=0;units(k).forEach(u=>{const m=d.m[u.meter];if(m&&m.b!=null){n++;if(m.b<=CFG.low)low++}});return{n,low,last:d.last}}
-const IC={b:'<path d="M5 21V4.5L13 3v18M13 8h6v13M3 21h18M8 8h2M8 12h2M8 16h2M16 12h.5M16 16h.5"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12.8 7 9.5 12.5h5L11.2 17"/>',sum:'<path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.9A9 9 0 0 1 20.1 8H16z"/>',ch:'<path d="M3 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM21.5 10.5v3M6 9.5v5"/>',tbl:'<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>',ex:'<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',cfg:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'};
+const IC={bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',b:'<path d="M5 21V4.5L13 3v18M13 8h6v13M3 21h18M8 8h2M8 12h2M8 16h2M16 12h.5M16 16h.5"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12.8 7 9.5 12.5h5L11.2 17"/>',sum:'<path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.9A9 9 0 0 1 20.1 8H16z"/>',ch:'<path d="M3 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM21.5 10.5v3M6 9.5v5"/>',tbl:'<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>',ex:'<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',cfg:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'};
 function tile(ic,t,sub,cls,fn){const e=document.createElement('button');e.className='tile '+(cls||'');e.innerHTML='<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[ic]+'</svg></span><span><b></b><br><small></small></span>';
  e.querySelector('b').textContent=t;e.querySelector('small').textContent=sub||'';e.onclick=fn;return e}
 /* ===== التنقل: البنايات ← قائمة البناية ← القسم ===== */
@@ -206,22 +196,25 @@ function go(v){VIEW=v;document.body.dataset.view=v;$('ttl').textContent=v==='men
  $('back').style.display=v==='home'?'none':'';$('back').textContent=T('→ رجوع','← Back');if(v==='menu')renderMenu();scrollTo(0,0)}
 $('back').onclick=()=>go(VIEW==='menu'?'home':'menu');
 function renderMenu(){if(!BK)return;const M=$('menu'),n=dueUnits().length,low=SUMDATA.v.length+SUMDATA.l.length,U=units(BK).length,x=exOf(BK).length;M.innerHTML='';
+ const nn=needN();if(nn)M.append(tile('bell',nn==='n'?T('فعّل الإشعارات','Turn on alerts'):T('اسمح بالإشعارات في كل وقت','Allow alerts at all times'),nn==='n'?T('بدونها لن يصلك تنبيه العدادات المنخفضة','Without them you get no low-meter alerts'):T('حتى لا يؤخرها توفير البطارية','So battery saving does not delay them'),'big warn',fixNotif));
  const g=RUN?Object.keys(RUN.got).length:0;
  M.append(tile('scan',RUN?T('الفحص يعمل الآن','Check is running'):$('day').textContent,RUN?T('قُرئ '+g+' من '+RUN.U.length,'Read '+g+' of '+RUN.U.length):n?T('اضغط لبدء الفحص ('+n+' عداد)','Tap to start ('+n+' meters)'):T('اضغط لعرض الأيام القادمة','Tap to see the coming days'),'big'+(n||RUN?' hot':''),()=>go('scan')));
  M.append(tile('sum',TT.sum,D.last?T('آخر فحص ','Last check ')+D.last:T('لم يُفحص بعد','Not checked yet'),'',()=>go('sum')));
  M.append(tile('ch',TT.ch,CH?T('بانتظار تأكيد الدفع','Waiting for payment'):low?T(low+' عداد منخفض',low+' low meters'):T('لا توجد عدادات منخفضة','No low meters'),low||CH?'warn':'',()=>go('ch')));
- M.append(tile('tbl',TT.tbl,T(U+' عداد مع الرصيد والموعد',U+' meters with balance and date'),'',()=>go('tbl')));
+ M.append(tile('tbl',TT.tbl,T(U+' شقة بالرصيد والموعد',U+' units with balance and date'),'',()=>go('tbl')));
  M.append(tile('ex',TT.ex,T(x+' عداد لا يُفحص',x+' not checked'),'',()=>go('ex')));
  M.append(tile('cfg',TT.cfg,T('الحدود والمواعيد والتذكير','Limits, dates and reminders'),'big',()=>go('cfg')))}
 function drawBranches(){const box=$('brs');box.innerHTML='';METERS.forEach(b=>{const s=brSummary(b.k),n=units(b.k).length;
  box.append(tile('b',BN(b.k),s.n&&s.low?'⚠ '+s.low+T(' منخفض · آخر فحص ',' low · last check ')+s.last:n+T(' عداد',' meters')+(s.last?T(' · آخر فحص ',' · last check ')+s.last:T(' · لم يُفحص بعد',' · not checked yet')),s.n&&s.low?'warn':'',()=>pick(b.k)))})}
 function pick(k){if((RUN||CH)&&k!==BK){alert(T('يوجد فحص أو شحن لم ينتهِ في ','A check or recharge is not finished in ')+BN(BK));return}
- if(!RUN&&!CH){BK=k;D=load(k);closeFull(k,D);persist();FILT=dueUnits().length?'due':'all'}lsSet('bal_last',k);renderAll();go('menu')}
+ if(!RUN&&!CH){BK=k;D=load(k);closeFull(k,D);persist();FILT=dueUnits().length?'due':'all'}lsSet('bal_last',k);renderAll();go('menu');if(D.last&&needN()==='n'&&!lsGet('asked_n')){lsSet('asked_n','1');fixNotif()}}
 const DN=EN?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const dnm=s=>DN[new Date(s+'T12:00:00').getDay()];
 /* لكل يوم قادم: كم عداد يحين فحصه لأول مرة في ذلك اليوم */
 function plan(k,d,n){const U=units(k),done={},P=[];for(let i=0;i<n;i++){const day=addDays(todayS(),i),c={n:0,full:0,sat:0};
   U.forEach(u=>{if(done[u.meter])return;const w=why(d.m[u.meter],d,day,true);if(w){done[u.meter]=1;c.n++;if(w==='full')c.full++;if(w==='sat')c.sat++}});P.push(Object.assign({day},c))}return P}
+/* أول يوم يحين فيه فحص الشقة فعلاً (يشمل السبت والفحص الشامل) */
+function nextDay(u){for(let i=1;i<15;i++){const d=addDays(todayS(),i);if(why(D.m[u.meter],D,d,true))return d}return ''}
 function renderAll(){const du=dueUnits(),tot=units(BK).length,first=!D.last,R={};du.forEach(u=>{const w=whyNow(u);(R[w]=R[w]||[]).push(u.lab)});
  const kind=first?T('فحص شامل (أول مرة)','Full check (first time)'):R.full?T('فحص شامل','Full check'):du.length?T('متابعة: '+du.length+' عداد فقط','Follow-up: '+du.length+' meters only'):T('لا يوجد فحص مطلوب الآن ✓','Nothing to check now ✓');
  $('day').textContent=dnm(todayS())+' '+todayS().slice(5).split('-').reverse().join('/')+' — '+kind;
@@ -233,15 +226,29 @@ function renderAll(){const du=dueUnits(),tot=units(BK).length,first=!D.last,R={}
  $('xs').innerHTML='';allUnits(BK).forEach(u=>{const b=document.createElement('button');b.textContent=u.lab;b.className=x.includes(u.label)?'on':'';b.onclick=()=>{if(RUN||CH)return;const y=exOf(BK);lsSet('bx_'+BK,JSON.stringify(y.includes(u.label)?y.filter(z=>z!==u.label):y.concat(u.label)));closeFull(BK,D);persist();renderAll();drawBranches()};$('xs').append(b)});
  remind();
  renderSum();renderCh();renderTable();renderMenu()}
-/* تذكير الجوال: يومياً إن وُجد فحص مطلوب، والسبت مساءً لمن رصيده منخفض. يُعاد حسابه بعد كل فحص */
-function remind(){if(!(A&&A.setReminders))return;$('nrow').style.display=A.notifOk&&!A.notifOk()?'':'none';
- const L=[],at=(day,h)=>new Date(day+'T'+pad(Math.floor(h))+':00:00').getTime();
- METERS.forEach(b=>{const d=load(b.k);if(!d.last)return;let sum=0;plan(b.k,d,14).forEach(p=>{const sat=p.sat;sum+=p.n;if(!sum)return;
-  const h=isSat(p.day)&&sat&&sum===sat?CFG.satHour:CFG.remHour,t=at(p.day,h);if(t<=Date.now())return;
-  L.push({t,title:T('سداد: ','Sadad: ')+BN(b.k),text:p.full?T('اليوم فحص شامل لأرصدة العدادات','Full balance check today'):h===CFG.satHour&&sat?T('فحص مساء السبت: '+sum+' عداد رصيدها أقل من '+CFG.satLow+' ريال','Saturday evening check: '+sum+' meters below '+CFG.satLow+' OMR'):T(sum+' عداد مطلوب فحصها اليوم',sum+' meters to check today')});
-  if(sat&&h!==CFG.satHour)L.push({t:at(p.day,CFG.satHour),title:T('سداد: ','Sadad: ')+BN(b.k),text:T('فحص مساء السبت: عدادات رصيدها أقل من '+CFG.satLow+' ريال','Saturday evening check: meters below '+CFG.satLow+' OMR')})})});
- L.sort((a,b)=>a.t-b.t);try{A.setReminders(JSON.stringify(L.slice(0,30)))}catch(e){}}
-$('nbtn').onclick=()=>{try{A.askNotif()}catch(e){}setTimeout(remind,6000)};
+/* ===== الإشعارات الذكية =====
+   تُحسب مسبقاً لأسبوعين وتُرسل للجوال، وتُعاد من جديد بعد كل فحص أو تعديل حالة، فيتوقف التكرار بمجرد أن تُعبّأ العدادات أو يُنفّذ الفحص.
+   1) عداد منخفض لم تُعدَّل حالته: كل ساعة (≤1) أو ساعتين (≤2)  2) عداد متوقع أن يخلص اليوم  3) فحص دوري/شامل/السبت مطلوب: كل 3 ساعات */
+const est=(m,t)=>{const h=m.h||[],r=(h.length>1?rate(h):0)||+CFG.rate||0;return m.b-r*Math.max(0,(t-(m.ch&&m.ch.t>m.t?m.ch.t:m.t))/864e5)};
+function alerts(b,now){const d=load(b.k),out=[];if(!d.last)return out;const U=uniq(units(b.k)),nm=a=>a.slice(0,6).join(T('، ',', '))+(a.length>6?T(' و'+(a.length-6)+' غيرها',' +'+(a.length-6)+' more'):'');
+ const low=U.filter(u=>{const l=level(d.m[u.meter]);return l==='v'||l==='l'}),urg=low.some(u=>level(d.m[u.meter])==='v'),pend={};
+ for(let i=0;i<14;i++){const day=addDays(todayS(),i);let last=-99;
+  for(let h=Math.floor(CFG.remHour);h<=CFG.remEnd;h++){const t=new Date(day+'T'+pad(h)+':00:00').getTime(),eve=h>=CFG.satHour;
+   U.forEach(u=>{const w=why(d.m[u.meter],d,day,eve);if(w)pend[u.meter]=w});const P=Object.values(pend);
+   const step=low.length?(urg?CFG.urgEvery:CFG.remEvery):P.length?CFG.dueEvery:0;if(!step||(h-last<step&&!(h===+CFG.satHour&&P.includes('sat'))))continue;last=h;if(t<=now)continue;
+   const tx=[],end=U.filter(u=>{const m=d.m[u.meter];return m&&m.b!=null&&!low.includes(u)&&est(m,new Date(day+'T23:59:00').getTime())<=0});
+   if(low.length)tx.push(T('⚠ منخفضة: ','⚠ Low: ')+nm(low.map(u=>u.lab+' ('+fmt3(d.m[u.meter].b)+')'))+T('. هل عبّيتها؟ ادخل وعدّل حالتها.','. Recharged them? Open and update their status.'));
+   if(end.length)tx.push(T('قد تخلص اليوم: ','May run out today: ')+nm(end.map(u=>u.lab))+T('. ادخل افحصها.','. Open and check them.'));
+   if(P.length)tx.push(P.includes('full')?T('الآن وقت الفحص الشامل لكل العدادات.','Time for the full check of all meters.'):P.includes('sat')?T('الآن وقت فحص مساء السبت قبل قطع الأحد: '+P.length+' عداد.','Saturday evening check before Sunday cut-offs: '+P.length+' meters.'):T('الآن وقت الفحص الدوري: '+P.length+' عداد.','Time for the periodic check: '+P.length+' meters.'));
+   out.push({t,k:b.k,v:low.length?'ch':'scan',title:(low.length?T('عدادات تحتاج تعبئة · ','Meters need recharge · '):T('وقت الفحص · ','Check time · '))+BN(b.k),text:tx.join('\n')})}}
+ return out}
+function remind(){if(!(A&&A.setReminders))return;const now=Date.now();let L=[];METERS.forEach(b=>{L=L.concat(alerts(b,now))});
+ L.sort((a,b)=>a.t-b.t);try{A.setReminders(JSON.stringify(L.slice(0,600)))}catch(e){}}
+/* إذن الإشعارات، ثم استثناء التطبيق من توفير البطارية حتى لا يؤخرها الجوال */
+const needN=()=>!A||!A.notifOk?'':!A.notifOk()?'n':(A.batteryOk&&!A.batteryOk())?'b':'';
+function fixNotif(){const n=needN();try{n==='n'?A.askNotif():n==='b'?A.askBattery():0}catch(e){}[2000,6000,12000].forEach(x=>setTimeout(()=>{if(VIEW==='menu')renderMenu()},x))}
+/* الضغط على الإشعار يفتح البناية والقسم المطلوب مباشرة */
+window.openFrom=(k,v)=>{if(!BR(k))return;pick(k);if(BK===k&&['ch','scan'].includes(v))go(v)};
 function level(m){if(!m||m.b==null)return 'u';return m.b<=CFG.vlow?'v':(m.b<=CFG.low?'l':'')}
 function renderSum(){const U=units(BK);let v=[],l=[],ok=0,un=0;
  U.forEach(u=>{const m=D.m[u.meter],lv=level(m);if(lv==='u')un++;else if(lv==='v')v.push([u,m]);else if(lv==='l')l.push([u,m]);else ok++});
@@ -254,10 +261,18 @@ function renderTable(){
  const ch=$('chips');ch.innerHTML='';[['due',T('المطلوب الآن','Due now')],['all',T('الكل','All')],['low','≤ '+CFG.low],['vlow','≤ '+CFG.vlow],['un',T('لم يُقرأ','Not read')]].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=FILT===k?'on':'';b.onclick=()=>{FILT=k;renderTable()};ch.append(b)});
  let R=units(BK).map(u=>({u,m:D.m[u.meter]}));
  R=R.filter(r=>FILT==='all'||(FILT==='due'&&whyNow(r.u))||(FILT==='un'&&level(r.m)==='u')||(FILT==='low'&&(level(r.m)==='v'||level(r.m)==='l'))||(FILT==='vlow'&&level(r.m)==='v'));
- R.sort((a,b)=>(a.m&&a.m.b!=null?a.m.b:1e9)-(b.m&&b.m.b!=null?b.m.b:1e9));
- const t=$('tb');t.innerHTML='<tr>'+T(['الشقة','رقم الحساب/العداد','الرصيد (ر.ع)','الاستهلاك','آخر فحص','الفحص القادم','آخر شحن'],['Unit','Account/meter no.','Balance (OMR)','Lasts','Last check','Next check','Last recharge']).map(x=>'<th>'+x+'</th>').join('')+'</tr>';
- R.forEach(({u,m})=>{const tr=t.insertRow();tr.className=level(m);
-  [[u.lab,''],[u.no,'n'],[m&&m.b!=null?(m.e?'~':'')+fmt3(m.b):'—','n b'],[daysLeft(m,1),''],[m&&m.t?dayS(m.t):'',''],[m&&m.nx||'',''],[m&&m.ch?'+'+m.ch.a+' · '+dayS(m.ch.t):'','']].forEach(([x,c])=>{const td=tr.insertCell();td.textContent=x;td.className=c})})}
+ /* مربع لكل شقة حسب الدور: أحمر ≤2، أحمر غامق ≤1، أخضر كافٍ، منقّط لم يُقرأ */
+ const t=$('tb');t.innerHTML='';let grp=null;const dm=s=>s?s.slice(5).split('-').reverse().join('/'):'—';
+ if(!R.length){const p=document.createElement('h3');p.textContent=T('لا توجد عدادات هنا.','No meters here.');t.append(p)}
+ R.forEach(({u,m})=>{if(u.grp!==grp){grp=u.grp;const h=document.createElement('h3');h.textContent=grp;t.append(h)}
+  const has=m&&m.b!=null,e=document.createElement('div');e.className='unit '+(level(m)||'ok');
+  const add=(g,x)=>{const n=document.createElement(g);n.textContent=x;e.append(n);return n};
+  add('b',u.lab);const s=add('strong',has?'':'—');if(has){const q=document.createElement('bdi');q.dir='ltr';q.textContent=(m.e?'~':'')+fmt3(m.b);s.append(q,' ');const o=document.createElement('small');o.textContent=T('ر.ع','OMR');s.append(o)}
+  add('small',T('آخر قراءة: ','Last read: ')+(has&&m.t?dm(dayS(m.t)):T('لم يُقرأ','not read')));
+  add('small',T('القادمة: ','Next: ')+(whyNow(u)?T('الآن','now'):dm(nextDay(u))));
+  const dl=daysLeft(m,1);if(dl)add('small',T('يكفي ','Lasts ')+dl);
+  if(m&&m.ch)add('small',T('شُحن ','Recharged ')+'+'+m.ch.a+' · '+dm(dayS(m.ch.t)));
+  add('small',u.no).style.direction='ltr';t.append(e)})}
 
 /* ===== تشغيل الفحص على الجوال ===== */
 function say(t){$('ps').textContent=t}
@@ -266,7 +281,7 @@ function startScan(list){list=uniq(list);
  if(!(A&&A.startBalance&&A.balanceState)){say(T('الفحص التلقائي يعمل داخل تطبيق سداد على أندرويد فقط.','Automatic check works only inside the Sadad Android app.'));return}
  if(A.autoReady&&!A.autoReady()){$('needSvc').style.display='';return}
  let seq0=0;try{seq0=JSON.parse(A.balanceState()).seq||0}catch(e){}
- RUN={U:list,got:{},t:Date.now(),seq0,stop:false,poll:null};
+ UNDO=null;RUN={U:list,got:{},t:Date.now(),seq0,stop:false,poll:null};
  $('go').disabled=true;$('full').disabled=true;$('stop').style.display='';$('pb').style.width='0';
  say(T('فحص '+list.length+' عداد … اترك الجوال حتى يرجع سداد من نفسه','Checking '+list.length+' meters … leave the phone until Sadad comes back by itself'));
  /* تُرسل كل العدادات مرة واحدة، والخدمة تقسمها دفعات داخل ONEIC */
@@ -302,7 +317,19 @@ let CH=null;
 const lowUnits=()=>uniq(units(BK).filter(u=>{const l=level(D.m[u.meter]);return l==='v'||l==='l'}));
 function renderCh(){const L=lowUnits();
  $('chi').textContent=L.length?(T('عدادات ≤ '+CFG.low+' ريال (','Meters ≤ '+CFG.low+' OMR (')+L.length+'): '+L.map(u=>u.lab).join(T('، ',', '))):T('لا توجد عدادات منخفضة الآن.','No low meters now.');
- $('chgo').disabled=!L.length||!!CH}
+ $('chgo').disabled=!L.length||!!CH;$('chall').style.display=L.length>1&&!CH?'':'none';$('chundo').style.display=UNDO&&UNDO.k===BK&&!CH?'':'none';
+ const box=$('chl');box.innerHTML='';if(!CH)L.forEach(u=>{const m=D.m[u.meter],e=document.createElement('div');e.className='unit '+level(m);
+  const b=document.createElement('b');b.textContent=u.lab;const s=document.createElement('strong');s.textContent=fmt3(m.b);const n=document.createElement('small');n.textContent=u.no;
+  const x=document.createElement('button');x.className='s g';x.textContent=T('عبّيته ✓','Recharged ✓');x.onclick=()=>markPaid([u]);e.append(b,s,n,x);box.append(e)})}
+/* تعديل الحالة لمن عبّى من خارج سداد أو من ONEIC مباشرة: يوقف الإشعارات ويُفحص الرصيد غداً للتأكد */
+let UNDO=null;
+function record(us,amt){const t=Date.now();UNDO={k:BK,s:JSON.stringify(D)};
+ us.forEach(u=>{const m=D.m[u.meter]||{};D.m[u.meter]=Object.assign({},m,{b:Math.round(((m.b||0)+amt)*1000)/1000,e:1,ch:{t,a:amt},nx:addDays(todayS(),1)})});persist()}
+function markPaid(us){const amt=+$('chamt').value;if(!(amt>0)){$('chm').textContent=T('أدخل المبلغ أولاً.','Enter the amount first.');return}
+ if(!confirm(T('تسجيل تعبئة '+us.map(u=>u.lab).join('، ')+' بمبلغ '+amt+' ر.ع لكل عداد؟','Record '+amt+' OMR recharged for '+us.map(u=>u.lab).join(', ')+'?')))return;
+ record(us,amt);renderAll();drawBranches();$('chm').textContent=T('سُجّلت التعبئة ✓ وتوقفت إشعاراتها، وسيُفحص رصيدها غدًا للتأكد.','Recorded ✓ Its alerts stop, and the balance is checked tomorrow.')}
+$('chall').onclick=()=>markPaid(lowUnits());
+$('chundo').onclick=()=>{if(!UNDO||UNDO.k!==BK)return;D=JSON.parse(UNDO.s);UNDO=null;persist();renderAll();drawBranches();$('chm').textContent=T('تم التراجع.','Undone.')}
 function nextCh(){if(!CH||!CH.q.length)return;
  CH.cur=CH.q.splice(0,Math.max(1,Math.min(+CFG.batch||9,+lsGet('bal_max')||99)));
  $('chpend').style.display='';
@@ -315,9 +342,7 @@ $('chgo').onclick=()=>{
  const L=lowUnits();if(!L.length)return;
  if(!confirm(T('تجهيز شحن '+L.length+' عداد بمبلغ '+amt+' ر.ع لكل عداد؟\nالتطبيق يتوقف عند الملخص وتدفع أنت.','Prepare recharge of '+L.length+' meter(s), '+amt+' OMR each?\nThe app stops at the summary and you pay.')))return;
  CH={q:L.slice(),amt,cur:[]};renderCh();nextCh()};
-$('chdone').onclick=()=>{if(!CH)return;const t=Date.now();
- CH.cur.forEach(u=>{const m=D.m[u.meter]||{};D.m[u.meter]=Object.assign({},m,{b:Math.round(((m.b||0)+CH.amt)*1000)/1000,e:1,ch:{t,a:CH.amt},nx:addDays(todayS(),1)})});
- persist();
+$('chdone').onclick=()=>{if(!CH)return;record(CH.cur,CH.amt);
  if(CH.q.length){renderAll();nextCh();return}
  CH=null;$('chpend').style.display='none';renderAll();drawBranches();
  $('chm').textContent=T('سُجّل الشحن ✓ الأرصدة المعروضة تقديرية (~) وستُفحص هذه العدادات غدًا للتأكد.','Recharge recorded ✓ Balances shown are estimates (~); these meters will be checked tomorrow.')};
@@ -349,7 +374,8 @@ $('cfgs').onclick=()=>{document.querySelectorAll('#cfg input').forEach(i=>{const
 $('cfgr').onclick=()=>{CFG=Object.assign({},CFG0);lsSet('bal_cfg',JSON.stringify(CFG));drawCfg();if(BK)renderAll();drawBranches()};
 
 if(A&&A.autoReady&&!A.autoReady())$('needSvc').style.display='';
-drawCfg();drawBranches();go('home');
+drawCfg();drawBranches();go('home');remind();
+{const h=/^#([a-z]+)\/([a-z]+)$/.exec(location.hash);if(h)openFrom(h[1],h[2])}
 </script>
 </body>
 </html>

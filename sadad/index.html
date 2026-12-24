@@ -299,7 +299,7 @@ $("lang").onclick=()=>{L={ar:"en",en:"bn",bn:"ar"}[L];store.set("sadad_lang",L);
 function go(step,keep){
  S.step=step;
  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v"+step));
- document.querySelectorAll(".stepper div").forEach(d=>{const s=+d.dataset.s;d.className=s===step?"on":(s<step?"ok":"");});
+ document.querySelectorAll(".stepper div").forEach(d=>{const s=+d.dataset.s;const can=s===1||(s===2&&S.br)||(s===3&&S.br&&S.sel.length)||s<step;d.className=(s===step?"on":(s<step?"ok":""))+(can?" can":"");d.onclick=can&&s!==step?()=>go(s):null;});
  $("back").style.display=step>1?"":"none";
  $("title").textContent=S.br&&step>1?(en()?bname(S.br):"شحن عدادات — "+bname(S.br)):t("title");
  if(step===2)renderUnits();

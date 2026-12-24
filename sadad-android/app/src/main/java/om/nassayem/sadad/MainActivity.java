@@ -82,7 +82,23 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         if (b != null) web.restoreState(b);
-        else web.loadUrl("file:///android_asset/" + ("balance".equals(getIntent().getStringExtra("page")) ? "balance.html" : "home.html"));
+        else web.loadUrl("file:///android_asset/" + (target(getIntent()) == null ? "home.html" : "balance.html#" + target(getIntent())));
+    }
+
+    /** "awqad/ch" من إشعار، أو null. لا نقبل إلا حروفاً صغيرة لأن النافذة متاحة لبقية التطبيقات. */
+    static String target(Intent i) {
+        String k = i == null ? null : i.getStringExtra("k"), v = i == null ? null : i.getStringExtra("v");
+        return k != null && v != null && k.matches("[a-z]{1,20}") && v.matches("[a-z]{1,10}") ? k + "/" + v : null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String t = target(i);
+        if (t == null || web == null) return;
+        String u = web.getUrl();
+        if (u != null && u.contains("balance.html")) web.evaluateJavascript("window.openFrom&&openFrom('" + t.replace("/", "','") + "')", null);
+        else web.loadUrl("file:///android_asset/balance.html#" + t);
     }
 
     boolean handle(String url) {
@@ -247,11 +263,26 @@ public class MainActivity extends Activity {
         public void setReminders(String json) { Reminder.save(MainActivity.this, json); }
         @JavascriptInterface
         public boolean notifOk() {
-            return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            return ((android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).areNotificationsEnabled();
+        }
+        @JavascriptInterface
+        public boolean batteryOk() {
+            return ((android.os.PowerManager) getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName());
+        }
+        @JavascriptInterface
+        public void askBattery() {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { } });
         }
         @JavascriptInterface
         public void askNotif() {
-            runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 79); });
+            runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33) {
+                android.content.SharedPreferences p = getSharedPreferences("sadad", MODE_PRIVATE);
+                // بعد الرفض لا يعرض أندرويد النافذة مرة أخرى، فنفتح إعدادات إشعارات التطبيق
+                if (p.getBoolean("askedN", false) && !shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS"))
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (Exception e) { }
+                else requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 79);
+                p.edit().putBoolean("askedN", true).apply();
+            } });
         }
         @JavascriptInterface
         public void stopBalance() { OneicService.stopBalance(); }

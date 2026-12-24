@@ -53,12 +53,11 @@ th{text-align:start}
 <div id="stbar"><div id="stxt"></div><div class="dots" id="dots"></div></div>
 
 <div class="card step">
-  <h2 data-i="h1"></h2>
   <select id="br" style="max-width:none;width:100%;font-size:16px;padding:10px"></select>
   <div class="mut" id="brinfo" style="margin-top:6px"></div>
   <div class="row" style="align-items:center"><select id="runs" style="max-width:none;flex:1;font-size:14px;padding:8px"></select><button class="g" id="newrun" data-i="newrun"></button><button class="g" id="delrun" data-i="delrun" style="color:#b3261e;border-color:#b3261e"></button></div>
   <div class="mut" data-i="runs_hint"></div>
-  <div class="row"><button class="g" id="imp" data-i="upd_tpl"></button></div>
+  <div class="row"><button class="g" id="updt" data-i="upd_tpl"></button></div>
   <div class="mut" id="im"></div>
 </div>
 
@@ -158,7 +157,7 @@ function fillBr(){$('br').innerHTML='';BRANCHES.forEach((b,i)=>{const o=document
  $('br').value=lsGet('w3_last')||0;if(!$('br').value)$('br').value=0}
 fillBr();
 const val=c=>{const v=c&&c.value;if(v&&typeof v==='object'){if('result' in v)return v.result;if(v.richText)return v.richText.map(x=>x.text).join('');if(v instanceof Date){const p=n=>String(n).padStart(2,'0');return p(v.getDate())+'/'+p(v.getMonth()+1)+'/'+v.getFullYear()}}return v===undefined?null:v};
-$('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx';i.multiple=true;
+$('updt').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx';i.multiple=true;
  i.onchange=async()=>{const fs=[...i.files];if(!fs.length)return;if(!window.ExcelJS){$('im').textContent='تعذّر تحميل مكتبة Excel، تأكد من الإنترنت';return}
   try{let add=0;for(const f of fs){const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
     wb.worksheets.forEach(ws=>{const title=String(val(ws.getCell('A1'))||'');if(!/فواتير الماء/.test(title))return;
@@ -365,9 +364,10 @@ function showStep(n){cur=Math.max(0,Math.min(STEPK.length-1,n));
  $('sprev').style.visibility=cur===0?'hidden':'';$('snext').style.visibility=cur===STEPK.length-1?'hidden':'';
  window.scrollTo(0,0)}
 $('sprev').onclick=()=>showStep(cur-1);$('snext').onclick=()=>showStep(cur+1);
-showStep(0);
+
 
 pick();
 </script>
+<script src="tiles.js"></script>
 </body>
 </html>

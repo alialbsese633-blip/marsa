@@ -33,7 +33,7 @@ jobs:
           cp sadad/index.html sadad-android/app/src/main/assets/index.html
           cp sadad/water.html sadad-android/app/src/main/assets/water.html
           cp sadad/home.html sadad-android/app/src/main/assets/home.html
-          cp sadad/i18n.js sadad/gate.js sadad/branches.js sadad/branches_e.js sadad/electric.html sadad/balance.html sadad/meters.js sadad/theme.css sadad/theme.js sadad-android/app/src/main/assets/
+          cp sadad/i18n.js sadad/gate.js sadad/branches.js sadad/branches_e.js sadad/electric.html sadad/balance.html sadad/meters.js sadad/theme.css sadad/theme.js sadad/tiles.js sadad-android/app/src/main/assets/
           mkdir -p sadad-android/app/src/main/assets/icons
           cp -r sadad/fonts sadad-android/app/src/main/assets/
           cp sadad/icons/mark-white.png sadad-android/app/src/main/assets/icons/
