@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>سداد — نسائم صلالة</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1d6f72">
+<meta name="theme-color" content="#16474a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سداد">
@@ -129,6 +129,7 @@ footer{text-align:center;font-size:11.5px;color:var(--mut);padding:18px 16px 0}
 .wv b{display:block;font-size:14px}
 .setl{margin:0 0 12px;padding-inline-start:20px;font-size:13.5px;line-height:1.8}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <header>
@@ -430,5 +431,6 @@ if(window.Android){$("setAcc").onclick=()=>Android.openAccessibility();$("setInf
 applyLang();go(1);onNativeResume();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
+<script src="theme.js"></script>
 </body>
 </html>

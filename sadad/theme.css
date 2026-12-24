@@ -1,0 +1,54 @@
+/* هوية نسائم صلالة الموحدة (نفس ألوان وخط «مرسى») — تُحمَّل بعد تنسيق كل صفحة في سداد */
+@font-face{font-family:"Plex Ar";src:url(fonts/plex-arabic-400.woff2) format("woff2");font-weight:400;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200F}
+@font-face{font-family:"Plex Ar";src:url(fonts/plex-arabic-700.woff2) format("woff2");font-weight:600 800;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200F}
+@font-face{font-family:"Plex Ar";src:url(fonts/plex-latin-400.woff2) format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2010-2027,U+2190-21FF,U+2212,U+2264-2265}
+@font-face{font-family:"Plex Ar";src:url(fonts/plex-latin-700.woff2) format("woff2");font-weight:600 800;unicode-range:U+0000-00FF,U+2010-2027,U+2190-21FF,U+2212,U+2264-2265}
+:root{--teal:#287070;--teal-d:#16474a;--teal-l:#e4efef;--ink:#10292b;--mut:#5e7475;--line:#dde8e8;--bg:#f3f6f6;--aqua:#7fd6e2;
+ --sh:0 1px 2px rgba(16,41,43,.05),0 8px 22px rgba(16,41,43,.07);--deep:linear-gradient(155deg,#123b3e 0%,#1d5a5d 60%,#287070 100%)}
+body{font-family:"Plex Ar","Noto Sans Bengali",system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font-family:inherit}
+/* الترويسة */
+header{background:var(--deep);color:#fff;border-bottom:0;box-shadow:0 6px 20px rgba(16,41,43,.18)}
+header h1,.brand h1{color:#fff;font-weight:700;line-height:1.35}
+header p,.brand p,#ttl small{color:rgba(255,255,255,.78)}
+header a,header button,.langbtn,header button.g,.lang,.back{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:12px;min-height:40px;font-weight:700}
+header a.hm{width:40px;height:40px;padding:0;display:grid;place-items:center;flex:none}
+header a.hm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+header .mk{width:30px;height:auto;flex:none}
+#back:not([style*="none"])+.mk{display:none}
+.brand img{width:38px;height:auto}
+.stepper div{color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.22)}
+.stepper div.on,.stepper div.ok{color:#fff;border-color:var(--aqua)}
+#stbar{border-bottom:0;box-shadow:0 1px 0 var(--line)}
+/* البطاقات والقوالب */
+.card,section,.br,a.t,.tile,.su{border:1px solid transparent;border-radius:18px;box-shadow:var(--sh)}
+.card .tile{border-color:var(--line);box-shadow:none}
+.card.warnbox{border-color:#e8c766}
+.card h2,section h2{color:var(--teal-d);font-weight:700}
+a.t .ic,.br .ic,.tile .ic{background:var(--deep);border-radius:14px;color:#fff}
+a.t .ic svg,.br .ic svg{stroke:#fff}
+.tile.warn .ic{background:linear-gradient(155deg,#8f1d17,#c0392f);color:#fff}
+.tile.hot{background:#fff;border-color:var(--teal)}
+a.t:active,.br:active,.tile:active{transform:scale(.985)}
+button,.btn{border-radius:12px;font-weight:700}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+table th{font-weight:700}
+#nav,.bar.on{box-shadow:0 -6px 20px rgba(16,41,43,.08);border-top:0}
+#nav button{border-radius:14px}
+/* الرئيسية */
+.hero{position:relative;overflow:hidden;text-align:start;padding:26px 20px 64px}
+.hero>*{position:relative}
+.hero .mk{width:44px;display:block;margin-bottom:14px}
+.hero .bgm{position:absolute;inset-inline-end:-46px;top:-26px;width:250px;opacity:.09}
+.hero h1{font-size:38px;line-height:1.15}
+.hero p{font-size:15px;margin-top:6px}
+.hero .langbtn{position:absolute;top:22px;inset-inline-end:18px;margin:0!important;padding:7px 16px}
+.hero~a.t{margin:0 16px 12px}
+.hero+.su,.hero+.su[style*="none"]+script+a.t{margin-top:-38px;position:relative}
+/* التوقيع */
+.by{text-align:center;color:var(--mut);font-size:13px;line-height:1.9;padding:22px 16px 26px}
+.by b{color:var(--teal-d);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tile small,.br span:not(.ic),.br span *{font-weight:400}
+.tile.warn small{font-weight:700}
+[dir=ltr] a.t .ar,[dir=ltr] .br .ar{margin-right:0;margin-left:auto;transform:scaleX(-1)}
