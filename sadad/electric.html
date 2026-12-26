@@ -121,7 +121,7 @@ th{text-align:start}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),A=window.Android;
-const RESP=[['الشركة','R_company'],['المستأجر','R_tenant']];
+const RESP=[['الشركة','R_company'],['على العميل','R_tenant']];
 const STEPK=['s1','s2','s3','s4','s5'];
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -157,9 +157,13 @@ function switchRun(){load();$('pb').style.width='0';$('ps').textContent='';rende
 
 
 function uniq(){const s=new Set();return B.rows.map(r=>r.acct).filter(a=>!s.has(a)&&s.add(a))}
-/* تصحيح لمرة واحدة: عوقد مربع ب (102، 103) على المستأجر، حتى لو كانت «الشركة» محفوظة في الجوال */
+/* تصحيح لمرة واحدة: عوقد مربع ب (102، 103) على العميل، حتى لو كانت «الشركة» محفوظة في الجوال */
 if(!lsGet('e1_fix_mb')){try{Object.keys(localStorage).filter(k=>k.startsWith(PFX+'عوقد مربع ب')).forEach(k=>{let o;try{o=JSON.parse(lsGet(k))}catch(e){return}
- if(!o||!o.st)return;['28119408','28119407'].forEach(a=>{if(o.st[a]&&o.st[a].resp==='الشركة')o.st[a].resp='المستأجر'});lsSet(k,JSON.stringify(o))})}catch(e){}lsSet('e1_fix_mb','1')}
+ if(!o||!o.st)return;['28119408','28119407'].forEach(a=>{if(o.st[a]&&o.st[a].resp==='الشركة')o.st[a].resp='على العميل'});lsSet(k,JSON.stringify(o))})}catch(e){}lsSet('e1_fix_mb','1')}
+/* توحيد التسمية: «المستأجر» المحفوظة سابقاً تصبح «على العميل» */
+const RN=v=>v==='المستأجر'?'على العميل':v;
+if(!lsGet('e1_fix_rn')){try{Object.keys(localStorage).filter(k=>k.startsWith(PFX)).forEach(k=>{let o;try{o=JSON.parse(lsGet(k))}catch(e){return}
+ if(!o||!o.st)return;Object.values(o.st).forEach(x=>{if(x)x.resp=RN(x.resp)});lsSet(k,JSON.stringify(o))})}catch(e){}lsSet('e1_fix_rn','1')}
 EBRANCHES.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name+' ('+b.rows.length+')';$('br').append(o)});
 $('br').value=lsGet('e1_last')||0;if(!$('br').value)$('br').value=0;
 $('br').onchange=()=>{lsSet('e1_last',$('br').value);pick()};
@@ -342,7 +346,7 @@ function applyReply(txt){let o;txt=String(txt||'').trim();
  if(o.branch!==B.name&&!confirm(tt('imp_br',o.branch,B.name)))return {err:''};
  const have=new Set(B.rows.map(r=>key(r)));let n=0;
  o.rows.forEach(x=>{if(!have.has(x.k))return;const s=S.st[x.k]||(S.st[x.k]={});let ch=false;
-  if(x.type&&KIND==='water'){s.type=x.type;ch=true}if(x.resp){s.resp=x.resp;ch=true}if(x.note){s.note=x.note;ch=true}if(ch)n++});
+  if(x.type&&KIND==='water'){s.type=x.type;ch=true}if(x.resp){s.resp=RN(x.resp);ch=true}if(x.note){s.note=x.note;ch=true}if(ch)n++});
  persist();renderSt();return {ok:tt('imp_ok',n,o.by||'')}}
 function impShow(r){$('impm').textContent=r.err!=null&&r.err!==''?r.err:(r.ok||'')}
 $('imp').onclick=()=>$('impf').click();
