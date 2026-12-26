@@ -569,7 +569,7 @@ public class OneicService extends AccessibilityService {
 
     /** يرجع لتطبيق سداد من نفسه، ويعيد المحاولة حتى يظهر فعلاً. */
     void goHome() {
-        if (balDone || !balMode) banner(null);
+        if ((balDone || !balMode) && waterAcc == null) banner(null);
         if (homeTries <= 0) return;
         if (MainActivity.front) { homeTries = 0; return; }
         long now = System.currentTimeMillis();
@@ -750,9 +750,13 @@ public class OneicService extends AccessibilityService {
         synchronized (waterRes) { waterRes.clear(); }
         jobMeters = null;
         waterAcc = l;
-        wIdx = 0; wReset = true; wInvSkip = false; invPendAt = 0;
+        wIdx = 0; wReset = true; wInvSkip = false; wNoInv = false; invPendAt = 0;
         log((elec ? "فحص الكهرباء" : "فحص الماء") + ": بدء " + l.size() + " حساب");
     }
+
+    static boolean wNoInv = false;
+    /** فحص الكهرباء السريع: المستحق وآخر دفع فقط، بدون محاولة فتح الفواتير. */
+    public static void startElecQuick(String accCsv) { startJob(accCsv, true); wInvSkip = true; wNoInv = true; log("بدون فواتير"); }
 
     public static void stopWater() { waterAcc = null; log("فحص الماء: أُوقف يدوياً"); }
 
@@ -795,7 +799,7 @@ public class OneicService extends AccessibilityService {
         int n = waterAcc == null ? 0 : waterAcc.size();
         waterAcc = null;
         log("فحص الماء: انتهى (" + n + " حساب)");
-        Toast.makeText(this, "سداد: انتهى فحص الماء ✓", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "سداد: انتهى فحص " + (wElec ? "الكهرباء" : "الماء") + " ✓", Toast.LENGTH_LONG).show();
         try {
             Intent i = new Intent(this, MainActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -815,6 +819,7 @@ public class OneicService extends AccessibilityService {
     void runWater() {
         if (wReset) { wReset = false; wSet(W_NAV); wAccStart = System.currentTimeMillis(); wDue = ""; wDate = ""; wAmt = ""; wInv = ""; wNote = ""; }
         if (waterAcc == null || wIdx >= waterAcc.size()) return;
+        banner("سداد يفحص " + (wElec ? "الكهرباء" : "الماء") + ": " + wIdx + " من " + waterAcc.size() + " — لا تلمس الجوال");
         long now = System.currentTimeMillis();
         AccessibilityNodeInfo root = getRootInActiveWindow();
         boolean inOneic = root != null && root.getPackageName() != null && "com.oneic.om".contentEquals(root.getPackageName());
@@ -928,7 +933,7 @@ public class OneicService extends AccessibilityService {
                 return;
             }
             case W_DBACK: {
-                if (quick) { if (wElec && wInvSkip) { wInv = "لم تنزل بعد"; wSet(W_NEXT); } else wSet(W_INV); return; }
+                if (quick) { if (wElec && wInvSkip) { wInv = wNoInv ? "بدون" : "لم تنزل بعد"; wSet(W_NEXT); } else wSet(W_INV); return; }
                 if (now - wStateSince > 3500) { wBack(); wStateSince = now; }
                 return;
             }

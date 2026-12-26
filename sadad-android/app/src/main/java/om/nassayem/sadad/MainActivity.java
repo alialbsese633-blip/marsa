@@ -207,6 +207,17 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
+        public void startElecQuick(String accountsCsv) {
+            runOnUiThread(() -> {
+                if (!OneicService.isEnabled(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this, "فعّل «سداد — تعبئة ONEIC» من إعدادات إمكانية الوصول أولاً", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                OneicService.startElecQuick(accountsCsv);
+                openOneic();
+            });
+        }
+        @JavascriptInterface
         public void stopWater() { OneicService.stopWater(); }
         @JavascriptInterface
         public String waterState() { return OneicService.waterJson(); }

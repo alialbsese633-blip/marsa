@@ -74,7 +74,7 @@ th{text-align:start}
   <h2 data-i="h3"></h2>
   <div class="mut" data-i="h3_e"></div>
   <div class="note" id="needSvc" style="display:none" data-i="need_svc"></div>
-  <div class="row"><button id="go" data-i="go"></button><button class="r" id="stop" style="display:none" data-i="stop"></button></div>
+  <div class="row"><button id="go" data-i="go"></button><button class="g" id="goq"></button><button class="r" id="stop" style="display:none" data-i="stop"></button></div>
   <div class="bar"><i id="pb"></i></div>
   <div class="mut" id="ps"></div>
 </div>
@@ -97,6 +97,17 @@ th{text-align:start}
   <div class="row"><button id="xl" data-i="xl_e"></button></div>
   <div class="mut" id="xlh" data-i="xl_e_hint"></div>
   <div class="mut" id="xm" style="margin-top:8px"></div>
+</div>
+
+<div class="card step" id="allc">
+  <h2 id="aT"></h2>
+  <div class="mut" id="aH"></div>
+  <div class="fl" id="aB" style="margin-top:10px"></div>
+  <div class="note" id="needSvc2" style="display:none" data-i="need_svc"></div>
+  <div class="row"><button id="ago"></button><button class="r" id="astop" style="display:none" data-i="stop"></button><button class="g" id="axl"></button></div>
+  <div class="bar"><i id="apb"></i></div>
+  <div class="mut" id="aps"></div>
+  <div class="units" id="aR"></div>
 </div>
 
 <div id="nav"><button class="g" id="sprev" data-i="prev"></button><button id="snext" data-i="next"></button></div>
@@ -159,14 +170,17 @@ function renderSt(){const t=$('st');t.innerHTML='';const h=t.insertRow();['c_uni
   const i=document.createElement('input');i.type='text';i.value=x.note||'';i.oninput=()=>{x.note=i.value;persist()};tr.insertCell().append(i)})}
 
 $('go').onclick=()=>{if(!A||!A.startElec){$('ps').textContent=tt('android_only');return}
- SCAN=uniq();S.res={};persist();render();A.startElec(SCAN.join(','));$('go').disabled=true;$('stop').style.display='';
+ SCAN=uniq();S.res={};S.noInv=0;persist();render();A.startElec(SCAN.join(','));$('go').disabled=$('goq').disabled=true;$('stop').style.display='';
+ clearInterval(POLL);POLL=setInterval(tick,1200)};
+$('goq').onclick=()=>{if(!A||!A.startElecQuick){$('ps').textContent=tt('android_only');return}
+ SCAN=uniq();S.res={};S.noInv=1;persist();render();A.startElecQuick(SCAN.join(','));$('go').disabled=$('goq').disabled=true;$('stop').style.display='';
  clearInterval(POLL);POLL=setInterval(tick,1200)};
 $('stop').onclick=()=>A.stopWater();
 function tick(){let s;try{s=JSON.parse(A.waterState())}catch(e){return}
  s.rows.forEach(r=>{S.res[r[0]]={status:r[1],due:r[2],date:r[3],amt:r[4],inv:r[5],note:r[6]}});persist();render();
  const t=SCAN.length,n=s.rows.length;$('pb').style.width=Math.min(100,Math.round(n/t*100))+'%';
  $('ps').textContent=s.running?tt('scan_running',n,t):tt('scan_done',n,t);
- if(!s.running){clearInterval(POLL);$('stop').style.display='none';$('go').disabled=false;setTimeout(async()=>{await autoRead();if(cur===2&&n>0)showStep(3)},2500)}}
+ if(!s.running){clearInterval(POLL);$('stop').style.display='none';$('go').disabled=$('goq').disabled=false;setTimeout(async()=>{if(S.noInv){if(cur===2&&n>0)showStep(4);return}await autoRead();if(cur===2&&n>0)showStep(3)},2500)}}
 function cls(s){if(!s)return'wn';if(s.status==='تم'&&s.due!=='')return'ok';if(s.status==='تعذّر')return'bad';return'wn'}
 function render(){const t=$('tb');t.innerHTML='';const h=t.insertRow();
  ['c_unit','c_acct','c_due','c_last','c_lastamt','c_inv','c_prob'].map(tt).forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
@@ -227,7 +241,7 @@ async function buildXlsx(){
   if(!s)sys.push('لم يُفحص');else if(s.status==='تعذّر')sys.push('تعذّر الفحص');else if(s.due===''||s.due==null)sys.push('المستحق غير مقروء');
   if(s&&s.note)sys.push(s.note);
   if(first[r.acct]!==undefined)sys.unshift('حساب مكرر مع الصف '+first[r.acct]);else first[r.acct]=r.no;
-  if(!S.inv[r.acct])sys.push(s&&s.inv==='لم تنزل بعد'?'الفاتورة لم تنزل بعد':'الفاتورة غير مرفقة');
+  if(!S.inv[r.acct]&&!S.noInv)sys.push(s&&s.inv==='لم تنزل بعد'?'الفاتورة لم تنزل بعد':'الفاتورة غير مرفقة');
   const row=ws.addRow([r.no,r.unit,null,x.resp||(r.resp&&r.resp!=='-'?r.resp:null),Number(r.acct),null,null,r.meter||null,null,null,
    {formula:'IF(COUNT(I'+n+':J'+n+')<2,"",J'+n+'-I'+n+')'},null,(s&&s.due!==''&&s.due!=null)?Number(s.due):null,s?(s.date||''):'',null,x.note||null,sys.join('؛ ')]);
   row.eachCell({includeEmpty:true},cc=>{cc.border=BD();cc.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
@@ -241,6 +255,54 @@ async function buildXlsx(){
  [['مطابق (مستحق مقروء من ONEIC)','ok'],['ناقص (لم يُفحص أو غير مقروء)','wn'],['فيه مشكلة (انظر ملاحظة الفحص)','bad']].forEach(([t,c])=>{const r=ws.addRow(['',t]);r.getCell(3).fill=FILL(CL[c])});
  const d=new Date(),p=n=>String(n).padStart(2,'0');
  return {name:'فواتير الكهرباء - '+B.name+' - '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.xlsx',buf:await wb.xlsx.writeBuffer()}}
+/* ===== فحص سريع لكل البنايات بدون فواتير — نتيجة مستقلة (e1_all) وملف Excel واحد ===== */
+const T3=(a,e,b)=>LANG==='ar'?a:LANG==='bn'?b:e;
+let ALL={t:null,res:{},off:[]},APOLL=null;try{ALL=Object.assign(ALL,JSON.parse(lsGet('e1_all')||'{}'))}catch(e){}
+const aSave=()=>lsSet('e1_all',JSON.stringify(ALL)),aBr=()=>EBRANCHES.filter(b=>!ALL.off.includes(b.name)),aAcc=()=>[...new Set([].concat(...aBr().map(b=>b.rows.map(r=>r.acct))))];
+/* الحالة والملاحظات من الفحص الحالي المحفوظ لكل فرع */
+function stOf(b){try{const m=JSON.parse(lsGet(PFX+'r_'+b.name)||'null');return (JSON.parse(lsGet(PFX+b.name+'_'+m.cur)||'{}').st)||{}}catch(e){return {}}}
+$('goq').textContent=T3('فحص بدون فواتير (أسرع)','Check without invoices (faster)','ইনভয়েস ছাড়া যাচাই (দ্রুত)');
+$('aT').textContent=T3('كل البنايات بدون فواتير','All buildings, no invoices','সব ভবন, ইনভয়েস ছাড়া');
+$('aH').textContent=T3('يقرأ المستحق وآخر دفع فقط. اضغط اسم البناية لاستبعادها أو إرجاعها.','Reads only the amount due and last payment. Tap a building to leave it out or bring it back.','শুধু বকেয়া ও শেষ পেমেন্ট পড়ে। ভবনের নামে চাপ দিয়ে বাদ দিন বা ফেরত আনুন।');
+$('axl').textContent=T3('Excel واحد لكل البنايات','One Excel for all buildings','সব ভবনের এক Excel');
+if(A&&A.autoReady&&!A.autoReady())$('needSvc2').style.display='';
+function drawAll(){const run=$('astop').style.display!=='none',box=$('aB');box.innerHTML='';
+ EBRANCHES.forEach(b=>{const x=document.createElement('button'),on=!ALL.off.includes(b.name);x.textContent=b.name+' ('+b.rows.length+')';x.className=on?'on':'';x.disabled=run;x.onclick=()=>{ALL.off=on?ALL.off.concat(b.name):ALL.off.filter(n=>n!==b.name);aSave();drawAll()};box.append(x)});
+ $('ago').textContent=T3('ابدأ الفحص','Start check','যাচাই শুরু')+' ('+aAcc().length+')';$('ago').disabled=run||!aAcc().length;
+ const g=$('aR');g.innerHTML='';const any=Object.keys(ALL.res).length;$('axl').style.display=any&&!run?'':'none';if(!any)return;
+ aBr().forEach(b=>{const h=document.createElement('h3');h.textContent=b.name;g.append(h);b.rows.forEach(r=>{const s=ALL.res[r.acct],e=document.createElement('div');e.className='unit '+(s?cls(s):'u');
+  const add=(t,v)=>{const n=document.createElement(t);n.textContent=v;if(t==='strong')n.dir='ltr';e.append(n)};add('b',AR(r.unit));add('strong',s&&s.due!==''?s.due:'—');add('small',tt('c_last')+' '+(s&&s.date||'—'));if(s&&s.note)add('small',s.note);add('small',r.acct);g.append(e)})})}
+$('ago').onclick=()=>{if(!A||!A.startElecQuick){$('aps').textContent=tt('android_only');return}
+ const L=aAcc();ALL.res={};ALL.t=Date.now();aSave();$('astop').style.display='';$('apb').style.width='0';drawAll();A.startElecQuick(L.join(','));clearInterval(APOLL);
+ APOLL=setInterval(()=>{let s;try{s=JSON.parse(A.waterState())}catch(e){return}
+  s.rows.forEach(r=>{ALL.res[r[0]]={status:r[1],due:r[2],date:r[3],amt:r[4],inv:'',note:r[6]}});aSave();
+  const n=s.rows.length;$('apb').style.width=Math.round(n/L.length*100)+'%';$('aps').textContent=s.running?tt('scan_running',n,L.length):tt('scan_done',n,L.length);
+  if(!s.running){clearInterval(APOLL);$('astop').style.display='none'}drawAll()},1200)};
+$('astop').onclick=()=>A.stopWater();
+async function buildAll(){
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('كل البنايات',{views:[{rightToLeft:true,state:'frozen',ySplit:3}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'3:3'}});
+ const H=['م','الفرع','الشقة / المرفق','رقم الحساب','رقم العداد','مسؤولية السداد','إجمالي المستحق (ر.ع)','تاريخ آخر دفع','آخر مبلغ مدفوع (ر.ع)','ملاحظة','ملاحظة الفحص'],W=H.length;
+ const d=new Date(ALL.t||Date.now()),day=pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+'/'+d.getFullYear();
+ const top=(t,sz)=>{const r=ws.addRow([t]);ws.mergeCells(r.number,1,r.number,W);r.font={bold:sz>11,size:sz};r.alignment={horizontal:'center',vertical:'middle'};r.height=sz>11?26:18};
+ top('مستحقات الكهرباء - كل البنايات (بدون فواتير)',14);top('شركة العالمية السعيدة المتحدة | تاريخ الفحص: '+day+' | العملة: ريال عماني | المصدر: تطبيق ONEIC',11);
+ const hr=ws.addRow(H);hr.height=32;hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=FILL('FF1F3A5F');c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border=BD()});
+ [5,17,24,14,18,14,17,14,16,26,30].forEach((w,i)=>ws.getColumn(i+1).width=w);
+ const num=v=>v===''||v==null||isNaN(Number(v))?null:Number(v),style=(r,b,f)=>{for(let c=1;c<=W;c++){const x=r.getCell(c);x.border=BD();x.alignment={horizontal:'center',vertical:'middle',wrapText:true};if(b)x.font={bold:true};if(f)x.fill=FILL(f)}r.getCell(7).numFmt='#,##0.000';r.getCell(9).numFmt='#,##0.000'};
+ let n=0;const sum=[],L=aBr(),first=4;
+ L.forEach(b=>{const st=stOf(b),h=ws.addRow(['فرع '+b.name+' - '+b.rows.length+' حساب']);style(h,true,'FFE3E8EF');ws.mergeCells(h.number,1,h.number,W);h.getCell(1).alignment={horizontal:'right',vertical:'middle',indent:1};h.height=22;const a=h.number+1;let ok=0;
+  b.rows.forEach(r=>{const s=ALL.res[r.acct],x=st[key(r)]||{},c=cls(s),due=s?num(s.due):null;if(due!=null)ok++;
+   const p=[!s?'لم يُفحص':s.status==='تعذّر'?'تعذّر الفحص':due==null?'المستحق غير مقروء':'',s&&s.note].filter(Boolean).join('؛ ');
+   const w=ws.addRow([++n,b.name,AR(r.unit),r.acct,r.meter?String(r.meter):null,x.resp||AR(r.resp)||null,due,s?s.date||null:null,s?num(s.amt):null,x.note||null,p||null]);style(w);if(c!=='ok')w.getCell(7).fill=FILL(CL[c])});
+  const z=ws.lastRow.number,t=ws.addRow([null,b.name,'إجمالي فرع '+b.name]);t.getCell(7).value={formula:'SUBTOTAL(9,G'+a+':G'+z+')',result:b.rows.reduce((q,r)=>q+(num((ALL.res[r.acct]||{}).due)||0),0)};style(t,true);sum.push({b,row:t.number,ok})});
+ const g=ws.addRow([null,null,'الإجمالي العام ('+n+' حساب)']);g.getCell(7).value={formula:'SUBTOTAL(9,G'+first+':G'+(g.number-1)+')',result:sum.reduce((q,x)=>q+ws.getRow(x.row).getCell(7).value.result,0)};style(g,true,'FFE3E8EF');g.height=24;
+ const s2=wb.addWorksheet('ملخص الفروع',{views:[{rightToLeft:true}]});[26,14,14,16,20].forEach((w,i)=>s2.getColumn(i+1).width=w);
+ const cell=(r,b)=>r.eachCell({includeEmpty:true},c=>{c.border=BD();c.alignment={horizontal:'center',vertical:'middle'};if(b)c.font={bold:true}});
+ const tr=s2.addRow(['ملخص مستحقات الكهرباء حسب الفرع - '+day]);s2.mergeCells(1,1,1,5);tr.font={bold:true,size:14};tr.alignment={horizontal:'center'};
+ const h2=s2.addRow(['الفرع','عدد الحسابات','تمت قراءتها','لم تُقرأ','إجمالي المستحق (ر.ع)']);h2.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=FILL('FF1F3A5F');c.border=BD();c.alignment={horizontal:'center'}});
+ sum.forEach((x,i)=>{const k=3+i,r=s2.addRow([x.b.name,x.b.rows.length,x.ok,{formula:'B'+k+'-C'+k,result:x.b.rows.length-x.ok},{formula:"'كل البنايات'!G"+x.row,result:ws.getRow(x.row).getCell(7).value.result}]);cell(r);r.getCell(5).numFmt='#,##0.000'});
+ const e=2+sum.length,tt2=s2.addRow(['الإجمالي',...['B','C','D','E'].map((c,i)=>({formula:'SUM('+c+'3:'+c+e+')',result:[n,sum.reduce((q,x)=>q+x.ok,0),n-sum.reduce((q,x)=>q+x.ok,0),g.getCell(7).value.result][i]}))]);cell(tt2,true);tt2.getCell(5).numFmt='#,##0.000';
+ return {name:'مستحقات الكهرباء - كل البنايات - '+d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'.xlsx',buf:await wb.xlsx.writeBuffer()}}
+$('axl').onclick=async()=>{try{if(!window.ExcelJS){$('aps').textContent=tt('no_excel');return}const x=await buildAll();save(x.name,x.buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');$('aps').textContent=$('xm').textContent}catch(e){$('aps').textContent=tt('export_err')+e.message}};
 const safeN=x=>String(x==null?'':x).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
 async function pdfBytes(acct){if(PDFB[acct])return PDFB[acct];const v=S.inv[acct];if(v&&v.src&&A&&A.readPdf){const b=A.readPdf(v.src);if(b)return fromB64(b)}const d=await PDFDB.get(dataKey()+'|'+acct);if(d){PDFB[acct]=d;return d}return null}
 /* بدون فواتير → Excel فقط. مع فواتير → ZIP فيه Excel + الفواتير */
@@ -258,7 +320,7 @@ $('xl').onclick=async()=>{try{
 /* إعادة تحميل وفتح الفواتير الناقصة فقط */
 $('retry').onclick=()=>{if(!A||!A.startElec){$('pm').textContent=tt('android_only');return}
  const miss=uniq().filter(a=>!S.inv[a]);if(!miss.length)return;
- SCAN=miss;persist();A.startElec(miss.join(','));$('go').disabled=true;$('retry').disabled=true;$('stop').style.display='';
+ SCAN=miss;S.noInv=0;persist();A.startElec(miss.join(','));$('go').disabled=$('goq').disabled=true;$('retry').disabled=true;$('stop').style.display='';
  clearInterval(POLL);POLL=setInterval(()=>{tick();try{if(!JSON.parse(A.waterState()).running){$('retry').disabled=false;clearInterval(POLL);showStep(3);invSummary()}}catch(e){}},1200)};
 const KIND='elec';
 /* ===== مشاركة رابط تعبئة الفرع للموظف عبر واتساب ===== */
