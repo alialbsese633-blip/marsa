@@ -157,6 +157,9 @@ function switchRun(){load();$('pb').style.width='0';$('ps').textContent='';rende
 
 
 function uniq(){const s=new Set();return B.rows.map(r=>r.acct).filter(a=>!s.has(a)&&s.add(a))}
+/* تصحيح لمرة واحدة: عوقد مربع ب (102، 103) على المستأجر، حتى لو كانت «الشركة» محفوظة في الجوال */
+if(!lsGet('e1_fix_mb')){try{Object.keys(localStorage).filter(k=>k.startsWith(PFX+'عوقد مربع ب')).forEach(k=>{let o;try{o=JSON.parse(lsGet(k))}catch(e){return}
+ if(!o||!o.st)return;['28119408','28119407'].forEach(a=>{if(o.st[a]&&o.st[a].resp==='الشركة')o.st[a].resp='المستأجر'});lsSet(k,JSON.stringify(o))})}catch(e){}lsSet('e1_fix_mb','1')}
 EBRANCHES.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name+' ('+b.rows.length+')';$('br').append(o)});
 $('br').value=lsGet('e1_last')||0;if(!$('br').value)$('br').value=0;
 $('br').onchange=()=>{lsSet('e1_last',$('br').value);pick()};
