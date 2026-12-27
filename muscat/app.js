@@ -18,7 +18,7 @@ function flush() {
   clearTimeout(timer);
   return saving = saving.then(async () => {
     if (!dirty) return; dirty = false;
-    try { await Store.saveDraft(S.draft); tries = 0; if (!dirty) pill('good', 'محفوظ في مرسى'); }
+    try { await Store.saveDraft(S.draft); tries = 0; if (!dirty) pill('good', S.draft ? 'المسودة محفوظة، ولم تُعتمد بعد' : 'متصل بمرسى'); }
     catch (e) { dirty = true; pill('bad', e.message); if (e.code === 'net' || e.code === 'auth') { tries++; clearTimeout(timer); timer = setTimeout(flush, Math.min(30000, 4000 * tries)); } }
   });
 }
@@ -241,7 +241,7 @@ function redo(msg) { const y = scrollY; run(); save(); render(); scrollTo(0, y);
 /* ---------- الاعتماد والسجل ---------- */
 async function locked(work) {
   if (busy) return; busy = true; document.body.classList.add('busy'); clearTimeout(timer); await saving; pill('', 'جارٍ الحفظ في مرسى');
-  try { await work(); dirty = false; pill('good', 'محفوظ في مرسى'); return true; }
+  try { await work(); dirty = false; pill('good', 'حُفظ السجل في مرسى'); return true; }
   catch (e) { console.error(e); pill('bad', 'لم يُحفظ'); toast(e.message || 'تعذّر الحفظ'); if (dirty) save(); return false; }
   finally { busy = false; document.body.classList.remove('busy'); }
 }
@@ -370,6 +370,6 @@ Store.open().then(s => {
   user = s.user; S = { history: s.history, draft: s.draft }; const d = S.draft, l = last();
   if (d && d.run && l && d.cutoff <= l.cutoff) d.run = false;
   if (d && d.run) run(); else if (d && d.bank && d.book) cut = E.iso(suggest(d));
-  pill('good', 'محفوظ في مرسى');
+  pill('', S.draft ? 'لديك مسودة لم تُعتمد بعد' : 'متصل بمرسى');
 }).catch(e => { console.error(e); stop = e; pill('', ''); }).then(render);
 })();
