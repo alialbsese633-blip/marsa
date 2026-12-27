@@ -10,7 +10,7 @@ const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3
 
 /* ---------- التخزين: قاعدة مرسى ---------- */
 let S = { history: [], draft: null }, user = null, past = -1, stop = null, busy = false;
-let R = null, view = { tab: 'sum', sel: new Set(), q: '', conf: '', open: new Set(), jump: '' };
+let R = null, view = { tab: 'home', st: '', from: '', to: '', sel: new Set(), q: '', conf: '', open: new Set(), jump: '' };
 let timer = null, dirty = false, saving = Promise.resolve(), tries = 0;
 const pill = (c, s) => { const e = $('#sync'); e.className = 'sync ' + c; e.textContent = s; };
 function save() { dirty = true; pill('', 'جارٍ الحفظ في مرسى'); clearTimeout(timer); timer = setTimeout(flush, 1200); }
@@ -69,6 +69,7 @@ function suggest(d) {
 function pickFiles(extra) { const i = document.createElement('input'); i.type = 'file'; i.multiple = !extra; i.accept = extra || '.xls,.xlsx,.xlsm,.csv,.html,.htm'; i.onchange = () => (extra ? restore(i.files[0]) : take([...i.files])); i.click(); }
 
 function run() {
+  view.from = view.to = '';
   const d = doc();
   R = E.reconcile({ bank: d.bank, book: d.book, cutoff: d.cutoff, prev: past >= 0 ? S.history[past - 1] || null : last(), manual: d.manual });
   view.sel.clear();
@@ -78,7 +79,7 @@ function begin() {
   if (!cut || isNaN(c)) error = 'اختر تاريخ الإقفال';
   else if (l && c <= l.cutoff) error = 'تاريخ الإقفال يجب أن يكون بعد آخر مطابقة معتمدة (' + E.fmtDay(l.cutoff) + ')';
   else if (c > Math.max(...d.bank.rows.map(r => r.date))) error = 'تاريخ الإقفال بعد آخر حركة في كشف البنك. صدّر كشفاً أحدث أو اختر تاريخاً أقدم';
-  else { error = ''; d.cutoff = c; d.run = true; view.tab = 'sum'; run(); save(); }
+  else { error = ''; d.cutoff = c; d.run = true; view.tab = 'home'; view.st = ''; run(); save(); }
   render(); window.scrollTo(0, 0);
 }
 
@@ -106,7 +107,7 @@ function render() {
   const live = R && (past >= 0 || (S.draft && S.draft.run));
   document.body.classList.toggle('ro', past >= 0);
   $('#acts').innerHTML = past >= 0 ? '<button class="btn" data-a="print">طباعة</button><button class="btn" data-a="xlsx">تصدير إكسل</button><button class="btn main" data-a="back">رجوع إلى السجل</button>' : live
-    ? '<button class="btn" data-a="new">تغيير الملفات</button><button class="btn" data-a="print">طباعة</button><button class="btn" data-a="xlsx">تصدير إكسل</button><button class="btn main" data-a="approve">اعتماد المطابقة</button>'
+    ? '<button class="btn" data-a="new">تغيير التاريخ أو الملفات</button><button class="btn" data-a="print">طباعة</button><button class="btn" data-a="xlsx">تصدير إكسل</button><button class="btn main" data-a="approve">اعتماد المطابقة</button>'
     : (S.history.length ? '' : '<button class="btn" data-a="restore">استيراد نسخة من النظام السابق</button>') + '<button class="btn" data-a="backup"' + (S.history.length ? '' : ' disabled') + '>نسخة احتياطية</button>';
   $('#where').textContent = past >= 0 ? 'مطابقة معتمدة حتى ' + E.fmtDay(R.cutoff) + '، للعرض فقط' : live ? 'مطابقة حتى ' + E.fmtDay(R.cutoff) : last() ? 'آخر مطابقة معتمدة: ' + E.fmtDay(last().cutoff) : 'أول مطابقة';
   app.innerHTML = live ? result() : start();
@@ -119,22 +120,110 @@ function start() {
   let h = '<section class="start"><h2>' + (l ? 'آخر مطابقة حتى ' + E.fmtDay(l.cutoff) : 'ارفع الملفين لبدء أول مطابقة') + '</h2><p class="lead">' + (l ? 'مضى عليها ' + count(Math.max(0, today() - l.cutoff), 'يوم واحد', 'يومان', 'أيام', 'يوماً') + '، ورُحّل منها ' + count(l.summary.open, 'بند واحد', 'بندان', 'بنود', 'بنداً') + '. للمطابقة التالية صدّر الملفين من ' + E.fmtDay(l.cutoff + 1) + ' حتى اليوم، ولا يضر أن يشملا أياماً أقدم. ' : '') + 'اسحب الملفين معاً إلى أي مكان في الصفحة، والنظام يعرف كل ملف من محتواه.</p><div class="faces">' +
     face('book', 'سجل نتسويت', 'تقرير Register لحساب بنك مسقط، مصدّر إلى إكسل') + face('bank', 'كشف بنك مسقط', 'كشف My Transactions من موقع البنك، مصدّر إلى إكسل') + '</div>';
   if (error) h += '<div class="err" role="alert">' + esc(error) + '</div>';
-  if (d.bank && d.book) h += '<div class="go"><label>تاريخ الإقفال<input type="date" id="cut" value="' + cut + '"></label><button class="btn main" data-a="begin">ابدأ المطابقة</button><span class="hint">اخترنا آخر يوم مكتمل. تسوية الفيزا تظهر في كشف البنك في اليوم التالي، لذلك صدّر الكشف حتى يوم أو يومين بعد الإقفال.</span></div>';
+  if (d.bank && d.book) h += '<div class="go"><label>المطابقة حتى تاريخ<input type="date" id="cut" value="' + cut + '"></label><button class="btn main" data-a="begin">ابدأ المطابقة</button><span class="hint">اخترنا آخر يوم مكتمل. تسوية الفيزا تظهر في كشف البنك في اليوم التالي، لذلك صدّر الكشف حتى يوم أو يومين بعد الإقفال.</span></div>';
   h += '</section>';
-  if (S.history.length) h += '<section class="past"><h3>المطابقات المعتمدة</h3><div class="wrap"><table><thead><tr><th>حتى تاريخ</th><th class="num">رصيد البنك</th><th class="num">رصيد نتسويت</th><th>بنود مرحّلة</th><th>اعتمدها</th><th></th><th></th></tr></thead><tbody>' +
+  if (S.history.length) h += '<section class="past"><h3>المطابقات المعتمدة</h3><div class="wrap"><table><thead><tr><th>حتى تاريخ</th><th class="num">رصيد البنك</th><th class="num">رصيد نتسويت</th><th>بنود بقيت مفتوحة</th><th>اعتمدها</th><th></th><th></th></tr></thead><tbody>' +
     S.history.slice().reverse().map((p, i) => '<tr><td>' + D(p.cutoff) + '</td><td class="num">' + money(p.bankBal) + '</td><td class="num">' + money(p.bookBal) + '</td><td>' + p.summary.open + '</td><td>' + esc(p.summary.by || '') + '<span class="sub">' + esc(p.summary.at) + '</span></td><td>' + (p.draft ? '<button class="link" data-past="' + (S.history.length - 1 - i) + '">فتح</button>' : '') + '</td><td>' + (i === 0 ? '<button class="link" data-a="undo">إلغاء الاعتماد</button>' : '') + '</td></tr>').join('') + '</tbody></table></div></section>';
   return h;
 }
-function result() {
-  const n = needs().length, conf = g => all(g).filter(r => r.date <= R.cutoff && r.side === 'bank').length;
-  const tot = R.groups.filter(g => !g.future).reduce((s, g) => s + conf(g), 0) || 1;
-  const sure = good().filter(g => g.conf !== 'likely').reduce((s, g) => s + conf(g), 0), lik = R.groups.filter(g => !g.future && ((g.type === 'fee' && !isBal(g)) || (isBal(g) && g.conf === 'likely'))).reduce((s, g) => s + conf(g), 0), fee = R.groups.filter(g => g.type === 'charges').reduce((s, g) => s + conf(g), 0), old = priors().reduce((s, g) => s + conf(g), 0), op = tot - sure - lik - fee - old;
-  const pc = x => (x / tot * 100).toFixed(1) + '%';
-  const tabs = [['sum', 'التسوية'], ['todo', 'يحتاج إجراء', n], ['mach', 'الماكينات'], ['match', 'المطابق', good().length], ['fees', 'العمولات والقيود'], ['prior', 'فترة سابقة', priors().length]];
-  return '<div class="bridge"><div class="end book"><small>رصيد نتسويت</small><b class="num">' + money(R.bookBal) + '</b></div><div class="span"><div class="bar" aria-hidden="true"><i class="m" style="flex:' + sure + '"></i><i class="l" style="flex:' + lik + '"></i>' + (fee ? '<i style="background:#1f6562;flex:' + fee + '"></i>' : '') + '' + (old ? '<i style="background:#b9c7c6;flex:' + old + '"></i>' : '') + '<i class="o" style="flex:' + op + '"></i></div><div class="key"><span><i style="background:var(--book)"></i>مطابق مؤكد ' + pc(sure) + '</span><span><i style="background:#9ad2d3"></i>مطابق مرجّح ' + pc(lik) + '</span><span><i style="background:#1f6562"></i>عمولات تنتظر القيد ' + pc(fee) + '</span>' + (old ? '<span><i style="background:#b9c7c6"></i>فترة سابقة ' + pc(old) + '</span>' : '') + '<span><i style="background:#d9912b"></i>يحتاج إجراء ' + pc(op) + '</span><span>من ' + tot + ' حركة بنك</span></div></div><div class="end bank"><small>رصيد بنك مسقط</small><b class="num">' + money(R.bankBal) + '</b></div></div>' +
-    '<nav class="tabs" role="tablist">' + tabs.map(t => '<button role="tab" aria-selected="' + (view.tab === t[0]) + '" data-tab="' + t[0] + '">' + t[1] + (t[2] !== undefined ? '<em>' + t[2] + '</em>' : '') + '</button>').join('') + '</nav><div class="pane">' + ({ sum: paneSum, todo: paneTodo, mach: paneMach, match: paneMatch, fees: paneFees, prior: panePrior }[view.tab])() + '</div>';
+/* ---------- النتيجة بلغة بسيطة ---------- */
+const inCut = rs => rs.filter(r => r.date <= R.cutoff);
+const bnd = n => count(n, 'بند واحد', 'بندان', 'بنود', 'بنداً');
+const KIND = { transfer: ['حوالة وصلت البنك', 'حوالة خرجت من البنك'], card: ['مبلغ مرتجع على البطاقة', 'دفع بالبطاقة'], atm: ['إيداع في الصراف', 'سحب نقدي من الصراف'], cdm: ['إيداع نقدي', 'سحب نقدي'], massarah: ['تحويل من تطبيق مسرة', 'تحويل إلى تطبيق مسرة'], settle: ['تسوية ماكينة', 'خصم تسوية ماكينة'] };
+const kind = r => (KIND[r.cat] || ['مبلغ دخل البنك', 'مبلغ خرج من البنك'])[r.amt < 0 ? 1 : 0];
+/* الحالة: ok مطابقة، sure? مطابقة تحتاج نظرة، time فرق وقت، act تحتاج تسجيلاً، old فترة أقدم */
+function state(g) {
+  if (g.type === 'prior') return 'old';
+  if (isBal(g)) return g.conf === 'likely' ? 'look' : 'ok';
+  return g.timing || g.pending || g.title === 'شيك معلّق' ? 'time' : 'act';
 }
-function paneSum() {
+const STATE = { act: ['تحتاج تسجيلاً', 'bad'], time: ['فرق وقت فقط', 'warn'], look: ['مطابقة، ألقِ نظرة', 'warn'], ok: ['مطابقة', 'book'], old: ['تخص فترة أقدم', 'bank'] };
+const shown = () => R.groups.filter(g => !g.future);
+/* اسم الحركة كما يعرفها صاحب العمل */
+function subject(g) {
+  const b = g.bank[0], k = g.book[0];
+  if (g.type === 'charges') return 'عمولات ورسوم خصمها البنك';
+  if (g.type === 'machine') return (g.label === 'فيزا' ? 'مبيعات ماكينة الفيزا' : 'روابط الدفع') + ' ليوم ' + g.days.map(E.fmtDay).join(' و');
+  if (k) { const who = (k.payee || '').replace(/^(CUS|VEN|EMP)\d+\s*/, ''); return who && !/^موردين/.test(who) ? who : k.memo || 'سند ' + k.num; }
+  if (b && b.cat === 'fee') return 'عمولة أو رسوم بنكية';
+  return b ? kind(b) : '';
+}
+/* ماذا حدث، وماذا تفعل */
+function story(g) {
+  const b = g.bank[0], k = g.book[0], day = r => E.fmtDay(r.date), s = state(g);
+  if (s === 'time') {
+    if (k && !b) return g.pending ? 'خصمه البنك قبل ' + E.fmtDay(R.cutoff + 1) + '، وسُجل في نتسويت يوم ' + day(k) + ' في السند ' + k.num + '.' : 'سُجل في نتسويت يوم ' + day(k) + '، ولم يصرفه البنك بعد.';
+    if (k && b && k.date > R.cutoff && b.date <= R.cutoff) return (b.amt > 0 ? 'وصل البنك' : 'خرج من البنك') + ' يوم ' + day(b) + '، وسُجل في نتسويت يوم ' + day(k) + '.';
+    if (k && b && b.date > R.cutoff) return 'سُجل في نتسويت يوم ' + day(k) + '، و' + (b.amt > 0 ? 'وصل البنك' : 'خرج من البنك') + ' يوم ' + day(b) + '.';
+    return g.action;
+  }
+  if (g.type === 'charges') return 'خصمها البنك حتى ' + E.fmtDay(R.cutoff) + ' ولم تُسجل في نتسويت.';
+  if (g.type === 'machine') return 'في البنك ' + money(E.sum(g.bank)) + '، والمسجل في نتسويت ' + money(E.sum(g.book)) + '.';
+  if (b && !k) return (b.amt > 0 ? 'وصل البنك' : 'خرج من البنك') + ' يوم ' + day(b) + '، وغير مسجل في نتسويت.';
+  if (k && !b) return 'مسجلة في نتسويت يوم ' + day(k) + ' في السند ' + k.num + '، ولم تظهر في البنك.';
+  return g.title + '.';
+}
+const advice = g => (g.type === 'charges' ? 'سجّل في نتسويت مصروف عمولات بنكية بمبلغ ' + money(Math.abs(g.effect)) : g.action || 'راجع الحركة');
+const raw = g => { const b = g.bank[0], one = g.bank.length + g.book.length === 1; return g.type === 'charges' || g.type === 'machine' ? '' : one && b ? b.desc : ''; };
+
+function result() {
+  const acc = !['home', 'list'].includes(view.tab), n = needs().length;
+  const top = [['home', 'النتيجة'], ['list', 'كل الحركات'], ['sum', 'تفاصيل المحاسب']];
+  const sub = [['sum', 'التسوية'], ['todo', 'البنود المفتوحة', n], ['mach', 'الماكينات'], ['match', 'المطابق', good().length], ['fees', 'العمولات والقيود'], ['prior', 'فترة سابقة', priors().length]];
+  const on = t => (t === 'sum' ? acc : view.tab === t);
+  return '<nav class="tabs" role="tablist">' + top.map(t => '<button role="tab" aria-selected="' + on(t[0]) + '" data-tab="' + t[0] + '" data-st="">' + t[1] + '</button>').join('') + '</nav>' +
+    (acc ? '<nav class="subtabs">' + sub.map(t => '<button aria-pressed="' + (view.tab === t[0]) + '" data-tab="' + t[0] + '">' + t[1] + (t[2] !== undefined ? '<em>' + t[2] + '</em>' : '') + '</button>').join('') + '</nav>' : '') +
+    '<div class="pane">' + ({ home: paneHome, list: paneList, sum: paneSum, todo: paneTodo, mach: paneMach, match: paneMatch, fees: paneFees, prior: panePrior }[view.tab])() + '</div>';
+}
+function paneHome() {
+  const big = (a, b) => (a.type === 'charges') - (b.type === 'charges') || a.date - b.date, act = needs().filter(g => state(g) === 'act').sort(big), time = needs().filter(g => state(g) === 'time').sort(big);
+  const diff = R.bankBal - R.bookBal, odd = carriedOpen() + drift(), known = proof() === 0 && Math.abs(odd) <= 50, small = rounding() + (known ? odd : 0), upto = D(R.cutoff);
+  const c = {}; shown().forEach(g => { c[state(g)] = (c[state(g)] || 0) + 1; });
+  const item = g => '<li><div><b>' + esc(subject(g)) + '</b><p>' + esc(story(g)) + '</p>' + (raw(g) ? '<p class="raw" dir="auto">' + esc(raw(g)) + '</p>' : '') + (state(g) === 'act' ? '<p class="do">المطلوب: ' + esc(advice(g)) + '</p>' : '') + '</div><span class="num' + (g.effect < 0 ? ' neg' : '') + '">' + money(g.effect) + '</span></li>';
+  const tot = gs => gs.reduce((s, g) => s + g.effect, 0);
+  let h = '<section class="answer ' + (!known ? 'bad' : act.length ? 'part' : 'full') + '"><h2>' + (known ? 'الحساب مطابق حتى ' + upto + (act.length ? '، ما عدا ' + count(act.length, 'بنداً واحداً', 'بندين', 'بنود', 'بنداً') : '') : 'يوجد فرق غير معروف السبب: ' + M(odd || proof())) + '</h2>' +
+    '<p>راجعنا كل حركة من ' + D(R.start) + ' إلى ' + upto + '.' + (R.first ? ' ما قبل ذلك لم نراجعه حركة حركة، لأن كشف البنك لا يشمله.' : '') + '</p>' +
+    (past >= 0 ? '<p class="state">معتمدة ومحفوظة في مرسى</p>' : '<p class="state">لم تُعتمد بعد. إذا كانت النتيجة صحيحة فاضغط «اعتماد المطابقة» في الأعلى، فتُحفظ في مرسى.</p>') + '</section>';
+  h += '<ol class="path"><li><small>' + (past >= 0 ? 'المطابقة التي قبلها' : 'آخر مطابقة معتمدة') + '</small><b>' + (R.first ? (past >= 0 ? 'لا توجد' : 'لا توجد بعد') : D(R.start - 1)) + '</b></li><li><small>' + (past >= 0 ? 'هذه المطابقة حتى' : 'وصلنا الآن إلى') + '</small><b>' + upto + '</b></li><li><small>الناقص في هذه الفترة</small><b>' + (act.length ? bnd(act.length) : 'لا شيء') + '</b></li></ol>';
+  h += '<div class="bridge"><div class="end book"><small>الرصيد في نتسويت</small><b class="num">' + money(R.bookBal) + '</b></div><div class="mid"><small>الفرق بينهما</small><b class="num">' + money(diff) + '</b><span>' + (known ? (diff ? 'معروف سببه بالكامل، والتفصيل تحت' : 'لا يوجد فرق') : 'جزء منه غير معروف السبب') + '</span></div><div class="end bank"><small>الرصيد في البنك</small><b class="num">' + money(R.bankBal) + '</b></div></div>';
+  h += '<div class="why"><section><header><h3>الناقص والمطلوب منك</h3></header>' + (act.length ? '<ul>' + act.map(item).join('') + '</ul>' : '<p class="none">لا شيء. كل حركات البنك مسجلة في نتسويت.</p>') + '</section>' +
+    '<section><header><h3>فرق وقت، لا يحتاج منك شيئاً</h3></header>' + (time.length ? '<ul>' + time.map(item).join('') + '</ul>' : '<p class="none">لا يوجد.</p>') + '</section>' +
+    (small ? '<p class="rest"><span>كسور بسيطة، لأن البنك يحسب بثلاث خانات</span><span class="num">' + money(small) + '</span></p>' : '') +
+    (!known ? '<p class="rest"><span>فرق غير معروف السبب، يراجعه المحاسب في «تفاصيل المحاسب»</span><span class="num neg">' + money(odd) + '</span></p>' : '') +
+    '<p class="rest total"><span>المجموع، ويساوي الفرق بين الرصيدين</span><span class="num">' + money(tot(act) + tot(time) + rounding() + odd) + '</span></p></div>';
+  h += '<section class="where"><h3>أين الحركات؟</h3><p>اضغط أي رقم لترى حركاته، أو <button class="link" data-tab="list" data-st="">اعرض حركات يوم أو فترة محددة</button>.</p><div>' + ['ok', 'look', 'act', 'time', 'old'].filter(s => c[s]).map(s => '<button data-tab="list" data-st="' + s + '"><b class="num">' + c[s] + '</b>' + STATE[s][0] + '</button>').join('') + '</div></section>';
+  return h;
+}
+const span = () => [view.from ? E.fromIso(view.from) : -Infinity, view.to ? E.fromIso(view.to) : R.cutoff];
+const ranged = () => !!(view.from || view.to);
+const within = rs => { const [f, u] = span(); return inCut(rs).filter(r => r.date >= f && r.date <= u); };
+const picked = () => (ranged() ? shown().filter(g => within(all(g)).length) : shown());
+function paneList() {
+  const lim = ' min="' + E.iso(R.start) + '" max="' + E.iso(R.cutoff) + '"';
+  return '<div class="range"><label>من<input type="date" id="from" value="' + view.from + '"' + lim + '></label><label>إلى<input type="date" id="to" value="' + view.to + '"' + lim + '></label><button class="btn" data-a="allDays">كل الأيام</button><span class="sub">ليوم واحد، اختر التاريخ نفسه في الخانتين.</span></div><div class="tools"><input type="search" id="mq" placeholder="ابحث بالاسم أو المبلغ أو رقم السند" value="' + esc(view.q) + '" aria-label="بحث"></div><div id="moves">' + moves() + '</div>';
+}
+function moves() {
+  const gs = picked(), c = {}; gs.forEach(g => { c[state(g)] = (c[state(g)] || 0) + 1; });
+  const [f, u] = span(); if (f > u) return '<p class="empty">تاريخ «من» بعد تاريخ «إلى». عدّل أحدهما.</p>';
+  let h = '';
+  if (ranged()) {
+    const bk = within(R.groups.filter(g => !g.future).flatMap(g => g.bank)), fee = gs.some(g => g.type === 'charges'), bad = (c.act || 0) - (fee ? 1 : 0);
+    h = '<p class="day"><b>' + (f === u ? 'يوم ' + D(f) : (view.from ? 'من ' + D(f) + ' ' : '') + 'إلى ' + D(u)) + ': ' + (!gs.length ? 'لا توجد حركات' : bad ? count(bad, 'بند واحد ناقص', 'بندان ناقصان', 'بنود ناقصة', 'بنداً ناقصاً') : fee ? 'لا ينقص إلا تسجيل العمولات' : 'لا يوجد ناقص') + '.</b>' + (bk.length ? ' دخل البنك ' + M(E.sum(bk.filter(r => r.amt > 0))) + ' وخرج منه ' + M(-E.sum(bk.filter(r => r.amt < 0))) + '.' : '') + '</p>';
+  }
+  return h + '<div class="chips">' + [['', 'الكل', gs.length]].concat(['ok', 'look', 'act', 'time', 'old'].filter(s => c[s] || view.st === s).map(s => [s, STATE[s][0], c[s] || 0])).map(x => '<button aria-pressed="' + (view.st === x[0]) + '" data-tab="list" data-st="' + x[0] + '">' + x[1] + ' <span class="num">' + x[2] + '</span></button>').join('') + '</div>' + moveRows();
+}
+function moveRows() {
+  const q = view.q.trim().toLowerCase(), hit = r => (r.desc || r.num + ' ' + r.memo + ' ' + r.payee).toLowerCase().includes(q) || money(Math.abs(r.amt)).replace(/,/g, '').startsWith(q.replace(/,/g, ''));
+  const gs = picked().filter(g => (!view.st || state(g) === view.st) && (!q || all(g).some(hit))).sort((a, b) => a.date - b.date);
+  if (!gs.length) return '<p class="empty">لا توجد حركات هنا.</p>';
+  const side = (g, k) => {
+    const rs = g.type === 'charges' ? (ranged() ? within(g[k]) : inCut(g[k])) : g[k], s = state(g), bank = k === 'bank';
+    if (!rs.length) return s === 'old' || g.pending ? '<span class="sub">قبل بداية الملفين</span>' : g.type === 'reversal' ? '<span class="sub">قيد وعكسه في الطرف الآخر</span>' : '<span class="miss">' + (bank ? 'لم تظهر في البنك' : 'غير مسجلة') + '</span>';
+    const late = rs.every(r => r.date > R.cutoff), ds = [...new Set(rs.map(r => r.date))].sort((a, b) => a - b);
+    return M(E.sum(rs)) + '<span class="sub">' + (late ? 'بعد التاريخ، يوم ' : '') + D(ds[0]) + (ds.length > 1 ? ' إلى ' + D(ds[ds.length - 1]) : '') + (bank ? '' : rs.length === 1 ? '، السند ' + esc(rs[0].num) : '، ' + count(rs.length, 'سند', 'سندان', 'سندات', 'سنداً')) + '</span>';
+  };
+  return '<div class="wrap"><table class="moves"><thead><tr><th>الحركة</th><th>في البنك</th><th>في نتسويت</th><th>النتيجة</th></tr></thead><tbody>' + gs.map(g => { const s = state(g), x = STATE[s]; return '<tr><td class="desc"><b>' + esc(subject(g)) + '</b>' + (raw(g) ? '<span class="sub" dir="auto">' + esc(raw(g)) + '</span>' : '') + (all(g).length > 1 ? '<br>' + toggle(g) : '') + '</td><td data-l="في البنك">' + side(g, 'bank') + '</td><td data-l="في نتسويت">' + side(g, 'book') + '</td><td data-l="النتيجة"><span class="tag ' + x[1] + '">' + x[0] + '</span>' + (s === 'act' ? '<span class="sub">' + esc(g.type === 'charges' && ranged() ? 'تُسجل ضمن عمولات الفترة كلها، ومجموعها ' + money(Math.abs(g.effect)) : advice(g)) + '</span>' : s === 'old' || s === 'look' ? '<span class="sub">' + esc(g.why) + '</span>' : '') + '</td></tr>' + detail(g, 4); }).join('') + '</tbody></table></div>';
+}function paneSum() {
   const L = lines(), p = proof(), row = (t, v, s, jump) => '<tr' + (jump ? ' class="click" data-jump="' + esc(jump) + '"' : '') + '><td>' + t + (s ? '<span class="sub">' + s + '</span>' : '') + '</td><td class="num' + (v < 0 ? ' neg' : '') + '">' + money(v) + '</td></tr>';
   const plus = L.filter(l => l.v >= 0), minus = L.filter(l => l.v < 0);
   const list = a => a.map(l => row(esc(l.t), l.v, count(l.n, 'بند واحد', 'بندان', 'بنود', 'بنداً'), l.t)).join('');
@@ -163,7 +252,7 @@ const key = g => all(g)[0].id;
 const noteBox = g => '<input class="note" data-note="' + esc(key(g)) + '" value="' + esc((doc().notes || {})[key(g)] || '') + '"' + (past >= 0 ? ' readonly' : '') + ' placeholder="ملاحظة" aria-label="ملاحظة">';
 function rowsTable(rs) { return '<table><thead><tr><th>الطرف</th><th>التاريخ</th><th>البيان</th><th class="num">المبلغ</th></tr></thead><tbody>' + rs.map(r => '<tr><td>' + face(r) + '</td><td>' + D(r.date) + '</td><td class="desc">' + words(r) + '</td><td class="num">' + money(r.amt) + '</td></tr>').join('') + '</tbody></table>'; }
 const toggle = g => '<button class="link" data-open="' + g.id + '" aria-expanded="' + view.open.has(g.id) + '">' + (view.open.has(g.id) ? 'إخفاء' : 'التفاصيل') + '</button>';
-const detail = (g, n) => (view.open.has(g.id) ? '<tr class="detail"><td colspan="' + n + '">' + rowsTable(all(g)) + '</td></tr>' : '');
+const detail = (g, n) => (view.open.has(g.id) ? '<tr class="detail"><td colspan="' + n + '">' + rowsTable(g.type === 'charges' ? (view.tab === 'list' && ranged() ? within(g.bank) : inCut(g.bank)) : all(g)) + '</td></tr>' : '');
 
 function paneTodo() {
   const L = lines().filter(l => !view.jump || l.t === view.jump), lat = later().filter(g => g.type === 'open');
@@ -174,7 +263,7 @@ function paneTodo() {
     h += '<tr class="sec"><td colspan="5">' + esc(l.t) + '</td><td class="num">' + money(l.v) + '</td></tr>';
     l.gs.sort((a, b) => a.date - b.date).forEach(g => {
       const one = all(g).length === 1, r = all(g)[0];
-      h += '<tr><td>' + (one ? box(r) : '') + '</td><td>' + D(g.date) + '</td><td class="desc">' + (one ? face(r) + ' ' + words(r) : g.type === 'machine' ? 'تسوية ' + esc(g.label) + ' ' + g.days.map(D).join(' و') + '<span class="sub">البنك ' + M(E.sum(g.bank)) + '، نتسويت ' + M(E.sum(g.book)) + ' في ' + g.book.length + ' سند</span>' + toggle(g) : g.type === 'charges' ? g.bank.length + ' خصم عمولة وضريبة ورسوم ' + toggle(g) : (g.bank[0] ? face(g.bank[0]) + ' ' + words(g.bank[0]) + '<br>' : '') + (g.book[0] ? face(g.book[0]) + ' ' + words(g.book[0]) : '') + (all(g).length > 2 ? '<br>' + toggle(g) : '')) + '</td><td class="desc">' + esc(g.action || g.why) + (one || g.type === 'charges' ? '' : '<br><button class="link" data-split="' + g.id + '">فك المطابقة</button>') + '</td><td>' + noteBox(g) + '</td><td class="num' + (g.effect < 0 ? ' neg' : '') + '">' + money(g.effect) + '</td></tr>' + detail(g, 6);
+      h += '<tr><td>' + (one ? box(r) : '') + '</td><td>' + D(g.date) + '</td><td class="desc">' + (one ? face(r) + ' ' + words(r) : g.type === 'machine' ? 'تسوية ' + esc(g.label) + ' ' + g.days.map(D).join(' و') + '<span class="sub">البنك ' + M(E.sum(g.bank)) + '، نتسويت ' + M(E.sum(g.book)) + ' في ' + g.book.length + ' سند</span>' + toggle(g) : g.type === 'charges' ? inCut(g.bank).length + ' خصم عمولة وضريبة ورسوم ' + toggle(g) : (g.bank[0] ? face(g.bank[0]) + ' ' + words(g.bank[0]) + '<br>' : '') + (g.book[0] ? face(g.book[0]) + ' ' + words(g.book[0]) : '') + (all(g).length > 2 ? '<br>' + toggle(g) : '')) + '</td><td class="desc">' + esc(g.action || g.why) + (one || g.type === 'charges' ? '' : '<br><button class="link" data-split="' + g.id + '">فك المطابقة</button>') + '</td><td>' + noteBox(g) + '</td><td class="num' + (g.effect < 0 ? ' neg' : '') + '">' + money(g.effect) + '</td></tr>' + detail(g, 6);
     });
   });
   h += '</tbody></table></div>';
@@ -247,7 +336,7 @@ async function locked(work) {
 }
 async function approve() {
   const un = carriedOpen(), n = needs().length;
-  const ok = await ask('اعتماد المطابقة حتى ' + E.fmtDay(R.cutoff), 'تُحفظ في سجل مرسى ويُرحَّل ' + count(n, 'بند واحد', 'بندان', 'بنود', 'بنداً') + ' إلى المطابقة القادمة ليُقفل تلقائياً عند إدخال قيوده.' + (Math.abs(un) > 50 ? ' يوجد فرق افتتاحي غير مفسَّر قدره ' + money(un) + ' ويبقى ظاهراً حتى تفسيره.' : ''), 'اعتماد');
+  const ok = await ask('اعتماد المطابقة حتى ' + E.fmtDay(R.cutoff), 'تُحفظ في سجل مرسى، ويصبح هذا آخر تاريخ مطابق.' + (n ? ' وينتقل إلى المطابقة القادمة ' + count(n, 'بند واحد', 'بندان', 'بنود', 'بنداً') + ' حتى تكتمل.' : '') + (Math.abs(un) > 50 ? ' يوجد فرق افتتاحي غير مفسَّر قدره ' + money(un) + ' ويبقى ظاهراً حتى تفسيره.' : ''), 'اعتماد');
   if (!ok || busy) return;
   const d = S.draft, st = E.approve(R, d.bank, d.book, last(), d.notes);
   st.account = d.bank.account; st.summary = { open: n, at: new Date().toLocaleDateString('en-GB'), by: user.name || '' }; st.draft = d;
@@ -260,10 +349,10 @@ async function undo() {
   S.history.pop(); S.draft = l.draft || null; if (S.draft && S.draft.run) run(); render();
 }
 function openPast(i) {
-  past = i; view.tab = 'sum'; view.open.clear(); view.jump = ''; run(); render(); scrollTo(0, 0);
+  past = i; view.tab = 'home'; view.st = ''; view.open.clear(); view.jump = ''; run(); render(); scrollTo(0, 0);
   const p = S.history[i]; if (R.bankBal !== p.bankBal || R.bookBal !== p.bookBal) toast('تنبيه: العرض لا يطابق الأرصدة المعتمدة');
 }
-function closePast() { past = -1; R = null; view.tab = 'sum'; view.open.clear(); view.jump = ''; if (S.draft && S.draft.run) run(); render(); scrollTo(0, 0); }
+function closePast() { past = -1; R = null; view.tab = 'home'; view.st = ''; view.open.clear(); view.jump = ''; if (S.draft && S.draft.run) run(); render(); scrollTo(0, 0); }
 const stampName = () => new Date().toISOString().slice(0, 10);
 function backup() { download(new Blob([JSON.stringify({ app: 'nassayem-muscat', v: 1, state: S })], { type: 'application/json' }), 'نسخة مطابقة بنك مسقط ' + stampName() + '.json'); }
 async function restore(f) {
@@ -286,7 +375,7 @@ async function excel() {
   const dress = (s, money = [], dates = []) => s.eachRow((r, i) => { if (i < 4) return; r.eachCell({ includeEmpty: true }, (c, j) => { c.font = Object.assign({ name: 'Arial', size: 10 }, c.font && c.font.bold ? { bold: true } : {}); c.border = { bottom: { style: 'thin', color: { argb: X.line } } }; c.alignment = { vertical: 'top', wrapText: true, horizontal: 'right' }; if (money.includes(j)) { c.numFmt = F; c.alignment = { vertical: 'top', horizontal: 'left' }; } if (dates.includes(j)) c.numFmt = 'dd/mm/yyyy'; }); });
   const T = 'نسائم صلالة. مطابقة بنك مسقط حتى ' + E.fmtDay(R.cutoff), L = lines(), nd = L.flatMap(l => l.gs.map(g => [l.t, g]));
   const txt = r => (r.side === 'bank' ? r.desc : r.num + ' | ' + r.memo + (r.payee ? ' | ' + r.payee : ''));
-  const say = g => (g.type === 'machine' ? 'تسوية ' + g.label + ' ' + g.days.map(E.fmtDay).join(' و') : g.type === 'charges' ? g.bank.length + ' خصم عمولة وضريبة ورسوم' : all(g).slice(0, 4).map(txt).join('\n'));
+  const say = g => (g.type === 'machine' ? 'تسوية ' + g.label + ' ' + g.days.map(E.fmtDay).join(' و') : g.type === 'charges' ? inCut(g.bank).length + ' خصم عمولة وضريبة ورسوم' : all(g).slice(0, 4).map(txt).join('\n'));
 
   const s1 = sheet('التسوية', T, ['البيان', 'عدد البنود', 'المبلغ (ر.ع)'], [54, 14, 20]);
   const endB = 3 + nd.length;
@@ -331,13 +420,14 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button,tr[data-jump],input[data-id]'); if (!t || busy) return;
   if (t.dataset.past) { openPast(+t.dataset.past); return; }
   if (past >= 0 && (t.dataset.split || t.dataset.id)) return;
-  if (t.dataset.tab) { view.tab = t.dataset.tab; view.jump = ''; render(); return; }
+  if (t.dataset.tab) { view.tab = t.dataset.tab; view.jump = ''; view.q = ''; if (t.dataset.st !== undefined) view.st = t.dataset.st; render(); return; }
   if (t.dataset.jump) { const mach = /^فروق تسوية/.test(t.dataset.jump); view.tab = mach ? 'mach' : 'todo'; view.jump = mach ? '' : t.dataset.jump; render(); return; }
   if (t.dataset.id) { view.sel[t.checked ? 'add' : 'delete'](t.dataset.id); dock(); return; }
   if (t.dataset.open) { const i = +t.dataset.open; view.open[view.open.has(i) ? 'delete' : 'add'](i); const y = scrollY; render(); scrollTo(0, y); return; }
   if (t.dataset.split) { const ids = all(R.groups.find(g => g.id === +t.dataset.split)).map(r => r.id); drop(ids); S.draft.manual.open.push(...ids); view.open.clear(); redo('فُكّت المطابقة، والحركات الآن في «يحتاج إجراء»'); return; }
   switch (t.dataset.a) {
     case 'back': closePast(); break;
+    case 'allDays': view.from = view.to = ''; render(); break;
     case 'reload': location.reload(); break;
     case 'pick': pickFiles(); break;
     case 'begin': begin(); break;
@@ -357,6 +447,8 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'cut') cut = t.value;
   else if (t.id === 'q') { view.q = t.value; $('#mlist').innerHTML = matchList(); }
+  else if (t.id === 'mq') { view.q = t.value; $('#moves').innerHTML = moves(); }
+  else if (t.id === 'from' || t.id === 'to') { view[t.id] = /^20\d\d-/.test(t.value) ? t.value : ''; $('#moves').innerHTML = moves(); }
   else if (t.id === 'conf') { view.conf = t.value; $('#mlist').innerHTML = matchList(); }
   else if (t.id === 'jump') { view.jump = t.value; render(); }
   else if (t.dataset.note !== undefined && past < 0) { S.draft.notes[t.dataset.note] = t.value; save(); }
