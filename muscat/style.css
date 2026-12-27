@@ -171,3 +171,10 @@ nav.tabs{margin-top:0}.tabs button{font-size:16px;padding:10px 24px}
 @media (max-width:700px){.path b{font-size:15px}.path small{font-size:12px}}
 .source{background:var(--paper);border:1px solid var(--line);border-top:0;font-size:15px}.source summary{padding:12px 22px;font-weight:500}.source p{padding:0 22px 12px;color:var(--mute);max-width:80ch}.source td{padding-inline:22px;font-size:14.5px}
 .source .desc{min-width:0;max-width:none}.source p{overflow-wrap:anywhere}@media (max-width:700px){.source summary,.source p,.source td{padding-inline:14px}}
+.tap{cursor:pointer}.tap:hover,.moves .tap:hover td{background:var(--ground)}
+.why li.more{padding:0;border-top:0;background:var(--ground)}.why li.more>div{max-width:none;flex:1;padding:4px 22px 18px}
+.inner{overflow-x:auto;background:var(--paper);border:1px solid var(--line);margin-top:10px}.inner table{margin:0!important}.inner b{font-weight:600}
+.more p,.detail p{margin-top:8px;color:var(--mute);font-size:13.5px}
+.part{margin-top:14px}.part h4{display:flex;justify-content:space-between;gap:16px;margin:0;font-size:15.5px;font-weight:600}.part details{margin-top:4px}
+@media (max-width:700px){.why li.more>div{padding-inline:14px}.inner .desc{min-width:190px}}
+@media (max-width:700px){.inner .desc{min-width:0}.inner th,.inner td,.moves .detail .inner td{padding:7px 6px;font-size:12.5px}.inner .sub{font-size:11.5px}.inner .tag{padding:0 5px;font-size:11px}}

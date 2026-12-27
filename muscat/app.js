@@ -69,7 +69,7 @@ function suggest(d) {
 function pickFiles(extra) { const i = document.createElement('input'); i.type = 'file'; i.multiple = !extra; i.accept = extra || '.xls,.xlsx,.xlsm,.csv,.html,.htm'; i.onchange = () => (extra ? restore(i.files[0]) : take([...i.files])); i.click(); }
 
 function run() {
-  view.from = view.to = '';
+  view.from = view.to = ''; view.open.clear();
   const d = doc();
   R = E.reconcile({ bank: d.bank, book: d.book, cutoff: d.cutoff, prev: past >= 0 ? S.history[past - 1] || null : last(), manual: d.manual });
   view.sel.clear();
@@ -163,7 +163,7 @@ function story(g) {
   if (k && !b) return 'مسجلة في نتسويت يوم ' + day(k) + ' في السند ' + k.num + '، ولم تظهر في البنك.';
   return g.title + '.';
 }
-const advice = g => (g.type === 'charges' ? 'سجّل في نتسويت مصروف عمولات بنكية بمبلغ ' + money(Math.abs(g.effect)) : g.action || 'راجع الحركة');
+const advice = g => (g.type === 'charges' ? 'سجّل في نتسويت مصروف عمولات بنكية بمبلغ ' + money(Math.abs(g.effect)) + (p => (p.length > 1 ? '، منها ' + money(Math.abs(E.sum(p[0].rs))) + ' حتى ' + E.fmtDay(p[0].to) + ' و' + money(Math.abs(E.sum(p[1].rs))) + ' بعده' : ''))(feeParts(inCut(g.bank))) : g.action || 'راجع الحركة');
 const raw = g => { const b = g.bank[0], one = g.bank.length + g.book.length === 1; return g.type === 'charges' || g.type === 'machine' ? '' : one && b ? b.desc : ''; };
 
 function result() {
@@ -193,7 +193,7 @@ function paneHome() {
   const big = (a, b) => (a.type === 'charges') - (b.type === 'charges') || a.date - b.date, act = needs().filter(g => state(g) === 'act').sort(big), time = needs().filter(g => state(g) === 'time').sort(big);
   const diff = R.bankBal - R.bookBal, odd = carriedOpen() + drift(), known = proof() === 0 && Math.abs(odd) <= 50, small = rounding() + (known ? odd : 0), upto = D(R.cutoff);
   const c = {}; shown().forEach(g => { c[state(g)] = (c[state(g)] || 0) + 1; });
-  const item = g => '<li><div><b>' + esc(subject(g)) + '</b><p>' + esc(story(g)) + '</p>' + (raw(g) ? '<p class="raw" dir="auto">' + esc(raw(g)) + '</p>' : '') + (state(g) === 'act' ? '<p class="do">المطلوب: ' + esc(advice(g)) + '</p>' : '') + '</div><span class="num' + (g.effect < 0 ? ' neg' : '') + '">' + money(g.effect) + '</span></li>';
+  const item = g => '<li class="tap" data-open="' + g.id + '"><div><b>' + esc(subject(g)) + '</b><p>' + esc(story(g)) + '</p>' + (raw(g) ? '<p class="raw" dir="auto">' + esc(raw(g)) + '</p>' : '') + (state(g) === 'act' ? '<p class="do">المطلوب: ' + esc(advice(g)) + '</p>' : '') + toggle(g) + '</div><span class="num' + (g.effect < 0 ? ' neg' : '') + '">' + money(g.effect) + '</span></li>' + (view.open.has(g.id) ? '<li class="more"><div>' + inside(g) + '</div></li>' : '');
   const tot = gs => gs.reduce((s, g) => s + g.effect, 0);
   let h = '<section class="answer ' + (!known ? 'bad' : act.length ? 'part' : 'full') + '"><h2>' + (known ? 'الحساب مطابق حتى ' + upto + (act.length ? '، ما عدا ' + count(act.length, 'بنداً واحداً', 'بندين', 'بنود', 'بنداً') : '') : 'يوجد فرق غير معروف السبب: ' + M(odd || proof())) + '</h2>' +
     '<p>راجعنا كل حركة من ' + D(R.start) + ' إلى ' + upto + '.' + (R.first ? ' ما قبل ذلك لم نراجعه حركة حركة، لأن كشف البنك لا يشمله.' : '') + '</p>' +
@@ -237,7 +237,7 @@ function moveRows() {
     const late = rs.every(r => r.date > R.cutoff), ds = [...new Set(rs.map(r => r.date))].sort((a, b) => a - b);
     return M(E.sum(rs)) + '<span class="sub">' + (late ? 'بعد التاريخ، يوم ' : '') + D(ds[0]) + (ds.length > 1 ? ' إلى ' + D(ds[ds.length - 1]) : '') + (bank ? '' : rs.length === 1 ? '، السند ' + esc(rs[0].num) : '، ' + count(rs.length, 'سند', 'سندان', 'سندات', 'سنداً')) + '</span>';
   };
-  return '<div class="wrap"><table class="moves"><thead><tr><th>الحركة</th><th>في البنك</th><th>في نتسويت</th><th>النتيجة</th></tr></thead><tbody>' + gs.map(g => { const s = state(g), x = STATE[s]; return '<tr><td class="desc"><b>' + esc(subject(g)) + '</b>' + (raw(g) ? '<span class="sub" dir="auto">' + esc(raw(g)) + '</span>' : '') + (all(g).length > 1 ? '<br>' + toggle(g) : '') + '</td><td data-l="في البنك">' + side(g, 'bank') + '</td><td data-l="في نتسويت">' + side(g, 'book') + '</td><td data-l="النتيجة"><span class="tag ' + x[1] + '">' + x[0] + '</span>' + (s === 'act' ? '<span class="sub">' + esc(g.type === 'charges' && ranged() ? 'تُسجل ضمن عمولات الفترة كلها، ومجموعها ' + money(Math.abs(g.effect)) : advice(g)) + '</span>' : s === 'old' || s === 'look' ? '<span class="sub">' + esc(g.why) + '</span>' : '') + '</td></tr>' + detail(g, 4); }).join('') + '</tbody></table></div>';
+  return '<div class="wrap"><table class="moves"><thead><tr><th>الحركة</th><th>في البنك</th><th>في نتسويت</th><th>النتيجة</th></tr></thead><tbody>' + gs.map(g => { const s = state(g), x = STATE[s]; return '<tr class="tap" data-open="' + g.id + '"><td class="desc"><b>' + esc(subject(g)) + '</b>' + (raw(g) ? '<span class="sub" dir="auto">' + esc(raw(g)) + '</span>' : '') + '<br>' + toggle(g) + '</td><td data-l="في البنك">' + side(g, 'bank') + '</td><td data-l="في نتسويت">' + side(g, 'book') + '</td><td data-l="النتيجة"><span class="tag ' + x[1] + '">' + x[0] + '</span>' + (s === 'act' ? '<span class="sub">' + esc(g.type === 'charges' && ranged() ? 'تُسجل ضمن عمولات الفترة كلها، ومجموعها ' + money(Math.abs(g.effect)) : advice(g)) + '</span>' : s === 'old' || s === 'look' ? '<span class="sub">' + esc(g.why) + '</span>' : '') + '</td></tr>' + detail(g, 4); }).join('') + '</tbody></table></div>';
 }function paneSum() {
   const L = lines(), p = proof(), row = (t, v, s, jump) => '<tr' + (jump ? ' class="click" data-jump="' + esc(jump) + '"' : '') + '><td>' + t + (s ? '<span class="sub">' + s + '</span>' : '') + '</td><td class="num' + (v < 0 ? ' neg' : '') + '">' + money(v) + '</td></tr>';
   const plus = L.filter(l => l.v >= 0), minus = L.filter(l => l.v < 0);
@@ -265,9 +265,33 @@ const face = r => '<span class="tag ' + r.side + '">' + (r.side === 'bank' ? 'ا
 const words = r => (r.side === 'bank' ? esc(r.desc) : '<b>' + esc(r.num) + '</b> ' + esc(r.memo) + (r.payee ? '<span class="sub">' + esc(r.payee) + '</span>' : ''));
 const key = g => all(g)[0].id;
 const noteBox = g => '<input class="note" data-note="' + esc(key(g)) + '" value="' + esc((doc().notes || {})[key(g)] || '') + '"' + (past >= 0 ? ' readonly' : '') + ' placeholder="ملاحظة" aria-label="ملاحظة">';
-function rowsTable(rs) { return '<table><thead><tr><th>الطرف</th><th>التاريخ</th><th>البيان</th><th class="num">المبلغ</th></tr></thead><tbody>' + rs.map(r => '<tr><td>' + face(r) + '</td><td>' + D(r.date) + '</td><td class="desc">' + words(r) + '</td><td class="num">' + money(r.amt) + '</td></tr>').join('') + '</tbody></table>'; }
+/* اسم الخصم بلغة واضحة */
+function feeName(r) {
+  const id = r.tid || (r.desc.match(/POS-(\d+)/) || [])[1], at = id === E.VISA_TID ? 'ماكينة الفيزا' : id === E.LINK_TID ? 'روابط الدفع' : id ? 'ماكينة ' + id : '';
+  if (r.fee === 'commission') return 'عمولة ' + at;
+  if (r.fee === 'vat') return at ? 'ضريبة ' + at : 'ضريبة رسوم أخرى';
+  if (r.fee === 'atm') return 'رسوم سحب من الصراف';
+  if (r.fee === 'cheque') return 'رسوم شيك راجع';
+  return at ? 'رسوم خدمة ' + at : 'رسوم أخرى';
+}
+function rowsTable(rs) { return '<div class="inner"><table><thead><tr><th>الطرف</th><th>يوم الحركة</th><th>البيان</th><th class="num">المبلغ</th></tr></thead><tbody>' + rs.map(r => '<tr><td>' + face(r) + '</td><td>' + D(r.date) + (r.side === 'bank' && r.txn && r.txn !== r.date ? '<span class="sub">ظهرت في الكشف ' + D(r.txn) + '</span>' : '') + '</td><td class="desc">' + (r.cat === 'fee' ? '<b>' + feeName(r) + '</b><span class="sub" dir="auto">' + esc(r.desc) + '</span>' : words(r)) + '</td><td class="num' + (r.amt < 0 ? ' neg' : '') + '">' + money(r.amt) + '</td></tr>').join('') + '</tbody></table></div>'; }
+/* العمولات قبل آخر مطابقة وبعدها */
+function feeParts(rs) {
+  const p = R.prevCutoff; if (p == null) return [{ t: 'حتى ' + E.fmtDay(R.cutoff), to: R.cutoff, rs }];
+  return [{ t: 'حتى ' + E.fmtDay(p) + ' (قبل آخر مطابقة)', old: 1, to: p, rs: rs.filter(r => r.date <= p) }, { t: 'من ' + E.fmtDay(p + 1) + ' إلى ' + E.fmtDay(R.cutoff), to: R.cutoff, rs: rs.filter(r => r.date > p) }].filter(x => x.rs.length);
+}
+function feeDetail(rs) {
+  return feeParts(rs).map(x => {
+    const m = {}; x.rs.forEach(r => { const k = feeName(r); (m[k] = m[k] || { n: 0, v: 0 }).n++; m[k].v += r.amt; });
+    const late = x.rs.every(r => r.txn > x.to), rows = x.rs.slice().sort((a, b) => a.date - b.date);
+    return '<section class="part"><h4><span>عمولات لم تُسجل ' + x.t + '</span><span class="num">' + money(Math.abs(E.sum(x.rs))) + '</span></h4>' + (late ? '<p>خصمها البنك عن يوم ' + D(rows[rows.length - 1].date) + '، لكنها لم تظهر في الكشف إلا بعده.</p>' : '') +
+      (rows.length <= 8 ? rowsTable(rows) : '<div class="inner"><table><thead><tr><th>النوع</th><th>عدد الخصومات</th><th class="num">المبلغ</th></tr></thead><tbody>' + Object.entries(m).sort((a, b) => a[1].v - b[1].v).map(([k, v]) => '<tr><td>' + k + '</td><td class="num">' + v.n + '</td><td class="num">' + money(Math.abs(v.v)) + '</td></tr>').join('') + '<tr class="sum"><td>المجموع</td><td class="num">' + rows.length + '</td><td class="num">' + money(Math.abs(E.sum(rows))) + '</td></tr></tbody></table></div><details><summary>كل خصم على حدة (' + rows.length + ')</summary>' + rowsTable(rows) + '</details>') + '</section>';
+  }).join('');
+}
+const feeRows = g => (view.tab === 'list' && ranged() ? within(g.bank) : inCut(g.bank));
+const inside = g => (g.type === 'charges' ? feeDetail(feeRows(g)) : rowsTable(all(g)) + (g.bank.length && g.book.length && g.why ? '<p>كيف ربطناهما: ' + esc(g.why) + '</p>' : ''));
 const toggle = g => '<button class="link" data-open="' + g.id + '" aria-expanded="' + view.open.has(g.id) + '">' + (view.open.has(g.id) ? 'إخفاء' : 'التفاصيل') + '</button>';
-const detail = (g, n) => (view.open.has(g.id) ? '<tr class="detail"><td colspan="' + n + '">' + rowsTable(g.type === 'charges' ? (view.tab === 'list' && ranged() ? within(g.bank) : inCut(g.bank)) : all(g)) + '</td></tr>' : '');
+const detail = (g, n) => (view.open.has(g.id) ? '<tr class="detail"><td colspan="' + n + '">' + inside(g) + '</td></tr>' : '');
 
 function paneTodo() {
   const L = lines().filter(l => !view.jump || l.t === view.jump), lat = later().filter(g => g.type === 'open');
@@ -310,7 +334,7 @@ function matchList() {
 function journals() {
   const out = [], bankAc = 'بنك مسقط - ريال عماني', ch = R.groups.find(g => g.type === 'charges');
   const add = (date, dr, cr, v, memo) => { if (v < 0) { v = -v; [dr, cr] = [cr, dr]; } if (v) out.push({ date, dr, cr, v, memo }); };
-  if (ch) { const f = ch.bank.filter(r => r.date <= R.cutoff); if (f.length) add(R.cutoff, 'مصروف عمولات بنكية', bankAc, -E.sum(f), 'عمولات بنك مسقط وضريبتها ورسومها للفترة من ' + E.fmtDay(Math.min(...f.map(r => r.date))) + ' إلى ' + E.fmtDay(Math.max(...f.map(r => r.date)))); }
+  if (ch) { const f = ch.bank.filter(r => r.date <= R.cutoff); feeParts(f).forEach(x => add(x.to, 'مصروف عمولات بنكية', bankAc, -E.sum(x.rs), 'عمولات بنك مسقط وضريبتها ورسومها للفترة من ' + E.fmtDay(Math.min(...x.rs.map(r => r.date))) + ' إلى ' + E.fmtDay(Math.max(...x.rs.map(r => r.date))))); }
   needs().forEach(g => {
     const r = all(g)[0];
     if (g.type === 'open' && r.cat === 'massarah') add(r.date, bankAc, 'NS-10013 صندوق حجوزات تطبيق مسرة', r.amt, r.desc);
@@ -432,10 +456,11 @@ async function excel() {
 
 /* ---------- الأحداث ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button,tr[data-jump],input[data-id]'); if (!t || busy) return;
+  const t = e.target.closest('button,tr[data-jump],input,[data-open]'); if (!t || busy || (t.tagName === 'INPUT' && !t.dataset.id)) return;
+  if (t.classList.contains('tap') && String(getSelection())) return; // تحديد نص للنسخ لا يفتح التفاصيل
   if (t.dataset.past) { openPast(+t.dataset.past); return; }
   if (past >= 0 && (t.dataset.split || t.dataset.id)) return;
-  if (t.dataset.tab) { view.tab = t.dataset.tab; view.jump = ''; view.q = ''; if (t.dataset.st !== undefined) view.st = t.dataset.st; render(); return; }
+  if (t.dataset.tab) { if (t.dataset.tab !== view.tab) view.open.clear(); view.tab = t.dataset.tab; view.jump = ''; view.q = ''; if (t.dataset.st !== undefined) view.st = t.dataset.st; render(); return; }
   if (t.dataset.jump) { const mach = /^فروق تسوية/.test(t.dataset.jump); view.tab = mach ? 'mach' : 'todo'; view.jump = mach ? '' : t.dataset.jump; render(); return; }
   if (t.dataset.id) { view.sel[t.checked ? 'add' : 'delete'](t.dataset.id); dock(); return; }
   if (t.dataset.open) { const i = +t.dataset.open; view.open[view.open.has(i) ? 'delete' : 'add'](i); const y = scrollY; render(); scrollTo(0, y); return; }
