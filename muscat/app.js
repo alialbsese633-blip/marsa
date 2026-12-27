@@ -175,6 +175,20 @@ function result() {
     (acc ? '<nav class="subtabs">' + sub.map(t => '<button aria-pressed="' + (view.tab === t[0]) + '" data-tab="' + t[0] + '">' + t[1] + (t[2] !== undefined ? '<em>' + t[2] + '</em>' : '') + '</button>').join('') + '</nav>' : '') +
     '<div class="pane">' + ({ home: paneHome, list: paneList, sum: paneSum, todo: paneTodo, mach: paneMach, match: paneMatch, fees: paneFees, prior: panePrior }[view.tab])() + '</div>';
 }
+/* من أين جاء رصيد البنك: آخر سطر يخص التاريخ في الكشف، ناقص ما دخل بينه من أيام لاحقة */
+function source() {
+  const bk = doc().bank, rs = bk.rows, i = rs.reduce((p, r, n) => (r.date <= R.cutoff ? n : p), -1), end = rs[i], mix = i < 0 ? [] : rs.slice(0, i).filter(r => r.date > R.cutoff);
+  const line = (a, v, c) => '<tr' + (c ? ' class="sum"' : '') + '><td class="desc">' + a + '</td><td class="num">' + money(v) + '</td></tr>', what = r => '<span class="sub" dir="auto">' + esc(r.desc) + '</span>';
+  let body;
+  if (end && end.bal != null && end.bal - E.sum(mix) === R.bankBal) {
+    body = line('رصيد البنك بعد آخر حركة تخص ' + D(end.date) + what(end), end.bal) + (mix.length > 8 ? line('نستبعد ' + mix.length + ' حركة من أيام بعد ' + D(R.cutoff) + ' جاءت قبلها في الكشف', -E.sum(mix)) : mix.map(r => line('نستبعد حركة يوم ' + D(r.date) + ' لأنها جاءت قبلها في الكشف' + what(r), -r.amt)).join(''));
+  } else {
+    const c = inCut(rs), a = E.sum(c.filter(r => r.amt > 0)), b = E.sum(c.filter(r => r.amt < 0));
+    if (bk.open + a + b !== R.bankBal) return '';
+    body = line('الرصيد في بداية الكشف', bk.open) + line('كل ما دخل البنك حتى ' + D(R.cutoff), a) + line('كل ما خرج منه حتى ' + D(R.cutoff), b);
+  }
+  return '<details class="source"><summary>من أين جاء رصيد البنك ' + money(R.bankBal) + '؟</summary><p>من كشف البنك الذي رفعته' + (bk.file ? ' (<span dir="ltr">' + esc(bk.file) + '</span>)' : '') + '. نحسب كل حركة بيوم حدوثها، وليس بيوم ظهورها في الكشف.' + (mix.length ? ' لذلك لا يظهر هذا الرصيد كسطر جاهز في شاشة البنك.' : '') + '</p><table><tbody>' + body + line('رصيد البنك في ' + D(R.cutoff), R.bankBal, 1) + '</tbody></table></details>';
+}
 function paneHome() {
   const big = (a, b) => (a.type === 'charges') - (b.type === 'charges') || a.date - b.date, act = needs().filter(g => state(g) === 'act').sort(big), time = needs().filter(g => state(g) === 'time').sort(big);
   const diff = R.bankBal - R.bookBal, odd = carriedOpen() + drift(), known = proof() === 0 && Math.abs(odd) <= 50, small = rounding() + (known ? odd : 0), upto = D(R.cutoff);
@@ -186,6 +200,7 @@ function paneHome() {
     (past >= 0 ? '<p class="state">معتمدة ومحفوظة في مرسى</p>' : '<p class="state">لم تُعتمد بعد. إذا كانت النتيجة صحيحة فاضغط «اعتماد المطابقة» في الأعلى، فتُحفظ في مرسى.</p>') + '</section>';
   h += '<ol class="path"><li><small>' + (past >= 0 ? 'المطابقة التي قبلها' : 'آخر مطابقة معتمدة') + '</small><b>' + (R.first ? (past >= 0 ? 'لا توجد' : 'لا توجد بعد') : D(R.start - 1)) + '</b></li><li><small>' + (past >= 0 ? 'هذه المطابقة حتى' : 'وصلنا الآن إلى') + '</small><b>' + upto + '</b></li><li><small>الناقص في هذه الفترة</small><b>' + (act.length ? bnd(act.length) : 'لا شيء') + '</b></li></ol>';
   h += '<div class="bridge"><div class="end book"><small>الرصيد في نتسويت</small><b class="num">' + money(R.bookBal) + '</b></div><div class="mid"><small>الفرق بينهما</small><b class="num">' + money(diff) + '</b><span>' + (known ? (diff ? 'معروف سببه بالكامل، والتفصيل تحت' : 'لا يوجد فرق') : 'جزء منه غير معروف السبب') + '</span></div><div class="end bank"><small>الرصيد في البنك</small><b class="num">' + money(R.bankBal) + '</b></div></div>';
+  h += source();
   h += '<div class="why"><section><header><h3>الناقص والمطلوب منك</h3></header>' + (act.length ? '<ul>' + act.map(item).join('') + '</ul>' : '<p class="none">لا شيء. كل حركات البنك مسجلة في نتسويت.</p>') + '</section>' +
     '<section><header><h3>فرق وقت، لا يحتاج منك شيئاً</h3></header>' + (time.length ? '<ul>' + time.map(item).join('') + '</ul>' : '<p class="none">لا يوجد.</p>') + '</section>' +
     (small ? '<p class="rest"><span>كسور بسيطة، لأن البنك يحسب بثلاث خانات</span><span class="num">' + money(small) + '</span></p>' : '') +

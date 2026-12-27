@@ -169,3 +169,5 @@ nav.tabs{margin-top:0}.tabs button{font-size:16px;padding:10px 24px}
 .range{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}.range label{display:grid;gap:3px;font-weight:500}.range input{border:1px solid var(--line);border-radius:6px;padding:7px 12px;background:var(--paper)}
 .day{font-size:16px;margin-bottom:12px}.where h3+p{margin-bottom:10px}
 @media (max-width:700px){.path b{font-size:15px}.path small{font-size:12px}}
+.source{background:var(--paper);border:1px solid var(--line);border-top:0;font-size:15px}.source summary{padding:12px 22px;font-weight:500}.source p{padding:0 22px 12px;color:var(--mute);max-width:80ch}.source td{padding-inline:22px;font-size:14.5px}
+.source .desc{min-width:0;max-width:none}.source p{overflow-wrap:anywhere}@media (max-width:700px){.source summary,.source p,.source td{padding-inline:14px}}
