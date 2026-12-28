@@ -25,6 +25,8 @@ function model(E, R, doc, opt) {
   const addCo = (g, text, amt, ks, why) => co.push({ ref: vou(ks), text, amt, note: note(g) || why, done: ks.length > 0 });
   const addBk = (g, text, amt, bs, why) => bk.push({ ref: '', text, amt, note: note(g) || why, done: bs.length > 0 });
   const span = rs => { const lo = Math.min(...rs.map(r => r.date)), hi = Math.max(...rs.map(r => r.date)); return hi <= P || month(Math.max(lo, P + 1)) === month(hi) ? 'شهر ' + month(hi) + ' /' + ym(hi)[0] : 'من ' + dm(lo) + ' إلى ' + dm(hi); };
+  /* عمولات تخص أيام المدة السابقة ولم يظهرها البنك إلا بعد إقفالها */
+  const late = bs => { const o = first ? [] : bs.filter(b => b.date <= P); if (!o.length || o.length === bs.length) return ''; const lo = Math.min(...o.map(b => b.date)), hi = Math.max(...o.map(b => b.date)); return 'منها ' + (Math.abs(sum(o)) / 1000).toFixed(3) + (lo === hi ? ' عن يوم ' + dm(hi) : ' عن أيام سابقة حتى ' + dm(hi)); };
   const reach = (bs, amt) => (amt < 0 ? 'صُرف من البنك بتاريخ ' : 'أدخلت في البنك بتاريخ ') + dm(Math.max(...bs.map(b => b.txn)));
   const unknown = b => (b.carriedDiff ? 'فرق من مطابقة سابقة لم يُصحح' : b.amt > 0 ? 'غير معروف المصدر' : 'غير معروفة سبب الدفع');
   const waiting = (g, k) => (g.dup || /مكرر/.test(g.title || '') ? 'قد يكون مكرراً، يُراجع' : k.amt < 0 ? 'لم يُصرف من البنك بعد' : 'لم يظهر في البنك بعد');
@@ -34,7 +36,7 @@ function model(E, R, doc, opt) {
     if (g.type === 'prior' || (Math.abs(sum(bi) - sum(ki)) <= 50 && g.type !== 'open' && g.type !== 'charges')) return;
     if (!bi.length) { ki.forEach(k => addBk(g, k.memo, k.amt, bo, bo.length ? reach(bo, k.amt) : waiting(g, k))); return; }
     if (!ki.length) {
-      if (g.type === 'charges' || g.type === 'fee') addCo(g, 'عمولات بنكية ' + span(bi), sum(bi), ko, ko.length ? '' : 'لم تُسجل في نتسويت بعد');
+      if (g.type === 'charges' || g.type === 'fee') { addCo(g, 'عمولات بنكية ' + span(bi), sum(bi), ko, ko.length ? '' : 'لم تُسجل في نتسويت بعد'); const x = co[co.length - 1]; x.note = [x.note, late(bi)].filter(Boolean).join('، '); }
       else bi.forEach(b => addCo(g, b.desc, b.amt, ko, ko.length ? 'سُجل في نتسويت بتاريخ ' + dm(ko[0].date) : unknown(b)));
       return;
     }
@@ -121,9 +123,9 @@ function build(ExcelJS, E, m) {
   /* الملخص */
   const s = sheet('الملخص', [0, 10.6, 14.8, 81.2, 12.4, 51.7]), T5 = 'FFFBE2D5', f12 = font('Arial', 12), f12b = font('Arial', 12, true);
   s.mergeCells('B1:F2'); set(s, 'B1', 'ملخص مطابقة بنك مسقط الى تاريخ ' + p2(m.C), { font: f12b, fill: 'FFA6C9EC', al: al('center', 'middle'), box: true });
-  const long = (x, max) => { const q = String(x || ''); return q.length + (q.match(/[A-Za-z0-9]/g) || []).length * 0.35 > max; }; // الحرف اللاتيني أعرض من العربي
+  const rows = (x, max) => String(x || '').split(/\r?\n/).reduce((a, q) => a + Math.max(1, Math.ceil((q.length + (q.match(/[A-Za-z0-9]/g) || []).length * 0.35) / max)), 0); // الحرف اللاتيني أعرض من العربي
   let n = 3;
-  const line = (vals, o) => { o = o || {}; s.getRow(n).height = long(vals[2], 90) || long(vals[4], 58) ? 40 : 20; vals.forEach((x, j) => set(s, 'BCDEF'[j] + n, x, { font: o.bold || (o.head && j === 2) ? f12b : f12, fill: o.fill, fmt: j === 1 ? (x instanceof Date ? DAY : '') : j === 3 ? ACC : '', al: al('center', 'middle', j === 2 || j === 4), box: true })); return n++; };
+  const line = (vals, o) => { o = o || {}; s.getRow(n).height = 20 * Math.max(rows(vals[2], 90), rows(vals[4], 58)); vals.forEach((x, j) => set(s, 'BCDEF'[j] + n, x, { font: o.bold || (o.head && j === 2) ? f12b : f12, fill: o.fill, fmt: j === 1 ? (x instanceof Date ? DAY : '') : j === 3 ? ACC : '', al: al('center', 'middle', j === 2 || j === 4), box: true })); return n++; };
   const item = x => line(['', x.ref, x.text, v(x.amt), x.note], { fill: x.done ? OLD : SEE });
   line(['رقم المعالجة ', 'التاريخ', 'البيان', 'المبلغ ', 'المعالجة'], { bold: true });
   const c0 = line(['', date(m.C), 'رصيد الشركة', v(m.bookBal), ''], { head: true }); m.co.forEach(item); while (n < 9) line(['', '', '', '', '']);
