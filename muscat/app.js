@@ -291,7 +291,7 @@ function result() {
   const sub = [['sum', 'التسوية'], ['todo', 'البنود المفتوحة', n], ['mach', 'الماكينات'], ['match', 'المطابق', good().length], ['fees', 'العمولات والقيود'], ['prior', 'فترة سابقة', priors().length]];
   const on = t => (t === 'sum' ? acc : view.tab === t);
   return '<nav class="tabs" role="tablist">' + top.map(t => '<button role="tab" aria-selected="' + on(t[0]) + '" data-tab="' + t[0] + '" data-st="">' + t[1] + '</button>').join('') + '</nav>' +
-    (acc ? '<nav class="subtabs">' + sub.map(t => '<button aria-pressed="' + (view.tab === t[0]) + '" data-tab="' + t[0] + '">' + t[1] + (t[2] !== undefined ? '<em>' + t[2] + '</em>' : '') + '</button>').join('') + '</nav>' : '') +
+    (acc ? '<nav class="subtabs">' + sub.map(t => '<button aria-pressed="' + (view.tab === t[0]) + '" data-tab="' + t[0] + '">' + t[1] + (t[2] !== undefined ? '<em>' + t[2] + '</em>' : '') + '</button>').join('') + '<button data-a="xlsx2">تقرير تفصيلي إكسل</button></nav>' : '') +
     '<div class="pane">' + ({ home: paneHome, list: paneList, sum: paneSum, todo: paneTodo, mach: paneMach, match: paneMatch, fees: paneFees, prior: panePrior }[view.tab])() + '</div>';
 }
 /* من أين جاء رصيد البنك: آخر سطر يخص التاريخ في الكشف، ناقص ما دخل بينه من أيام لاحقة */
@@ -533,6 +533,19 @@ async function restore(f) {
 }
 
 /* ---------- تصدير إكسل ---------- */
+/* الملف المعتمد: بنفس نموذج رئيس الحسابات */
+async function form() {
+  await lib('muscat/lib/exceljs-4.4.0.min.js', 'ExcelJS');
+  const m = Sheet.model(E, R, doc(), { note: g => [(doc().notes || {})[key(g)], track(g).note].filter(Boolean).join('. ') });
+  return Sheet.build(ExcelJS, E, m).xlsx.writeBuffer();
+}
+async function give(t, make, file) {
+  t.disabled = true;
+  try { download(new Blob([await make()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), file); toast('صُدّر ملف الإكسل'); }
+  catch (x) { console.error(x); toast('تعذّر إنشاء ملف الإكسل'); }
+  t.disabled = false;
+}
+/* تقرير النظام التفصيلي */
 async function excel() {
   await lib('muscat/lib/exceljs-4.4.0.min.js', 'ExcelJS');
   const W = new ExcelJS.Workbook(), F = '#,##0.000;[Red]-#,##0.000;0.000', dt = d => new Date(d * 86400000), v = x => x / 1000, X = { teal: 'FF1F6562', co: 'FF17777A', soft: 'FFE3EFEE', line: 'FFD3E0DF' };
@@ -608,7 +621,8 @@ document.addEventListener('click', async e => {
     case 'begin': begin(); break;
     case 'new': S.draft.run = false; R = null; cut = E.iso(S.draft.cutoff); save(); render(); break;
     case 'print': view.tab = 'sum'; render(); window.print(); break;
-    case 'xlsx': t.disabled = true; try { download(new Blob([await excel()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'مطابقة بنك مسقط ' + E.iso(R.cutoff) + '.xlsx'); toast('صُدّر ملف الإكسل'); } catch (x) { console.error(x); toast('تعذّر إنشاء ملف الإكسل'); } t.disabled = false; break;
+    case 'xlsx': give(t, form, Sheet.name(E, R.cutoff)); break;
+    case 'xlsx2': give(t, excel, 'تقرير تفصيلي بنك مسقط ' + E.iso(R.cutoff) + '.xlsx'); break;
     case 'approve': approve(); break;
     case 'undo': undo(); break;
     case 'backup': backup(); break;
