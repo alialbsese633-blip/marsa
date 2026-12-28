@@ -320,6 +320,51 @@ body.rptOn{overflow:hidden}body.rptOn #rpt{display:block}
 .rp .scr{display:inline-block}.rp .prt{display:none}.rp input.scr,.rp select.scr{font:inherit;font-size:8.5pt;border:1px solid #bfcfcf;border-radius:5px;padding:2px 3px;background:#fff;max-width:100%}
 .rp-add{margin:6px 0 0;border:1px dashed #1a5d5b;background:none;color:#1a5d5b;border-radius:8px;padding:4px 12px;font:inherit;cursor:pointer}
 @media print{.rp .scr{display:none!important}.rp .prt{display:inline!important}.rp .ed:empty::before{content:''}.rp .ed:hover{background:none}}
+
+/* ===== وضع الاجتماع ===== */
+#mtg{display:none;position:fixed;inset:0;z-index:105;background:#eef3f3;overflow:auto}
+body.mgOn{overflow:hidden}body.mgOn #mtg{display:block}
+.mg-bar{position:sticky;top:0;z-index:3;background:#123f3e;color:#fff;padding:8px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mg-bar b{font-size:15px}.mg-bar .sp{flex:1}
+.mg-bar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:5px 8px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.mg-bar button.g{background:#c9a96e;border-color:#c9a96e;color:#123f3e;font-weight:700}
+.mg-in{max-width:860px;margin:0 auto;padding:10px 10px 90px}
+.mg-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 10px}
+.mg-sum div{background:#fff;border:1px solid #dfe9e8;border-radius:12px;padding:8px 4px;text-align:center}
+.mg-sum b{display:block;font-size:20px;color:#1a5d5b}.mg-sum span{font-size:11px;color:#5f6f6f}
+.mg-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;position:sticky;top:46px;background:#eef3f3;z-index:2}
+.mg-tabs button{flex:none;border:1px solid #cfdcdc;background:#fff;border-radius:20px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;color:#4a5a5a;cursor:pointer}
+.mg-tabs button.on{background:#1a5d5b;border-color:#1a5d5b;color:#fff}
+.mg-tabs button i{font-style:normal;opacity:.75;margin-right:4px}
+.mg-g{margin:14px 2px 6px;font-size:15px;font-weight:800;color:#1a5d5b;display:flex;align-items:center;gap:8px}
+.mg-g small{color:#7a8a8a;font-weight:600}.mg-g .sp{flex:1}
+.mg-g button{border:1px dashed #1a5d5b;background:none;color:#1a5d5b;border-radius:10px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
+.mg-c{background:#fff;border:1px solid #dfe9e8;border-right:5px solid #cfdcdc;border-radius:12px;padding:10px 12px;margin:0 0 9px;box-shadow:0 1px 3px rgba(16,60,59,.06)}
+.mg-c.late{border-right-color:#b3261e}.mg-c.wip{border-right-color:#c9a96e}.mg-c.done{border-right-color:#2e7d32;opacity:.78}
+.mg-t{display:flex;gap:8px;align-items:flex-start}
+.mg-t .ttl{flex:1;font-size:16px;font-weight:800;line-height:1.5;outline:none;border-radius:6px;padding:1px 3px}
+.mg-t .ttl:focus,.mg-c textarea:focus,.mg-c input:focus{background:#fffbe6;box-shadow:0 0 0 2px #c9a96e;outline:none}
+.mg-t .ttl:empty::before{content:'اكتب عنوان المهمة...';color:#aaa}
+.mg-badge{flex:none;font-size:11.5px;font-weight:800;border-radius:8px;padding:2px 8px;background:#fde8e6;color:#b3261e}
+.mg-badge.ok{background:#e4f3e6;color:#2e7d32}
+.mg-x{flex:none;border:0;background:none;color:#b3261e;font-size:18px;cursor:pointer;padding:0 4px}
+.mg-det{font-size:12.5px;color:#5f6f6f;margin:2px 4px 0}
+.mg-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.mg-row label{font-size:12px;color:#6a7a7a;min-width:46px}
+.mg-row input,.mg-c textarea{font:inherit;font-size:14px;border:1px solid #cfdcdc;border-radius:8px;padding:6px 8px;background:#fafcfc}
+.mg-row input[data-m=exec]{flex:1;min-width:150px}
+.mg-q button{border:1px solid #cfdcdc;background:#fff;border-radius:8px;padding:5px 9px;font:inherit;font-size:12.5px;cursor:pointer;color:#1a5d5b}
+.mg-q button:active{background:#e6f3f2}
+.mg-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.mg-st button{border:1px solid #cfdcdc;background:#f5f8f8;border-radius:10px;padding:9px 0;font:inherit;font-size:14px;font-weight:700;color:#5f6f6f;cursor:pointer}
+.mg-st button.on[data-s="لم يبدأ"]{background:#eceff0;border-color:#9aa;color:#333}
+.mg-st button.on[data-s="جارٍ"]{background:#fff3d6;border-color:#c9a96e;color:#8a5a00}
+.mg-st button.on[data-s="تم"]{background:#e4f3e6;border-color:#2e7d32;color:#2e7d32}
+.mg-c textarea{width:100%;margin-top:8px;min-height:44px;resize:vertical;box-sizing:border-box}
+.mg-lg{font-size:12px;color:#555;margin-top:6px;padding-top:5px;border-top:1px dashed #dfe9e8}
+.mg-emp{text-align:center;color:#7a8a8a;padding:30px 0}
+.mg-add{width:100%;margin-top:4px;border:2px dashed #1a5d5b;background:#fff;color:#1a5d5b;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer}
+@media print{#mtg{display:none!important}}
 .rp-hd{display:flex;align-items:center;gap:14px;border-bottom:2px solid #1a5d5b;padding-bottom:8px;margin-bottom:10px}
 .rp-hd img{height:58px}
 .rp-hd .t{flex:1}.rp-hd h1{font-size:17pt;margin:0;color:#1a5d5b}.rp-hd .s{font-size:10pt;color:#444}
@@ -396,6 +441,7 @@ body.rptOn{overflow:hidden}body.rptOn #rpt{display:block}
 <div id="toast"></div>
 <div id="deck"></div>
 <div id="rpt"></div>
+<div id="mtg"></div>
 <div id="mtm"></div>
 
 <script>
@@ -581,6 +627,7 @@ V.home=el=>{const ti=(TODAY.getDay()+6)%7,td=iso(TODAY),A=VIS(),hr=new Date().ge
  el.innerHTML=`<div class="hero"><div class="hi">${hr<12?'صباح الخير':'مساء الخير'}${nm?'، '+esc(nm):''}</div><div class="dt">${DAYN[ti]} ${fmt(TODAY)}</div>
  ${ti==OFF?'<div class="sch"><span>اليوم إجازة</span></div>':`<div class="sch">${SCHED[ti].map(x=>`<span>${esc(x)}</span>`).join('')}</div>`}
  <div class="prg"><div class="pb"><i style="width:${pct}%"></i></div><b>أنجزت ${done} من ${L.length}</b></div></div>
+ ${isAdmin()||(USER&&USER.role==='supervisor')?'<button class="addbig" id="goMtg" style="border-style:solid;background:#c9a96e;color:#123f3e;border-color:#c9a96e;margin-top:10px">🗂 بدء الاجتماع</button>':''}
  ${isAdmin()?'<button class="addbig" id="goMg" style="border-style:solid;background:#123f3e;color:#fff;border-color:#123f3e;margin-top:10px">📊 متابعة الإدارة – التقرير الأسبوعي</button>':''}
  ${ti===0&&isAdmin()?'<button class="addbig" id="goDeck" style="border-style:solid;background:#c9a96e;color:#123f3e;border-color:#c9a96e;margin-top:10px">📄 تجهيز تقرير اجتماع الاثنين</button><button class="addbig" id="goTm" style="border-style:solid">⏱ بدء مؤقت الاجتماع (45 دقيقة)</button>':''}
  ${(M=>M.length?`<h3 class="hd" style="color:#6a4fb3">📥 المهام الموجهة لك <small>(${M.length})</small></h3>${M.map(a=>tcard(a,true)).join('')}`:'')(USER?A.filter(a=>a.s!=='تم'&&toMe(a)):[])}
@@ -593,6 +640,7 @@ V.home=el=>{const ti=(TODAY.getDay()+6)%7,td=iso(TODAY),A=VIS(),hr=new Date().ge
  ${N.length?`<details class="nx"${nxOpen?' open':''}><summary>مهام ${dLabel(iso(nx))} <small>(${N.length})</small></summary>${N.map(a=>tcard(a)).join('')}</details>`:''}`;
  const rr=()=>V.home(el);bindCards(el,rr);
  {const RT=recurOn(td);el.querySelectorAll('[data-rc]').forEach(c=>c.onchange=()=>{const x=RT[+c.dataset.rc];x.r.done=x.r.done||{};if(c.checked)x.r.done[td]=1;else delete x.r.done[td];mark();rr()})}
+ const gM=el.querySelector('#goMtg');if(gM)gM.onclick=mgOpen;
  const gm=el.querySelector('#goMg');if(gm)gm.onclick=()=>go('mgmt');
  const gd=el.querySelector('#goDeck');if(gd)gd.onclick=()=>rptOpen();const gt=el.querySelector('#goTm');if(gt)gt.onclick=mtOpen;
  const ge=el.querySelector('#goEod');if(ge)ge.onclick=()=>go('eod');
@@ -801,6 +849,60 @@ function rptEdit(r){const act=id=>S.actions.find(a=>a.id===id);
   mark();const y=r.scrollTop;rptRender();r.scrollTop=y;toast('تم التعديل ✓')})}
 
 
+/* ===== وضع الاجتماع: بطاقات للنقاش وتعديل المهام ===== */
+const MG={f:null,nid:null};
+function mgOpen(){MG.f=MG.f||null;document.body.classList.add('mgOn');mgRender()}
+function mgClose(){document.body.classList.remove('mgOn');document.getElementById('mtg').innerHTML='';render()}
+function mgSet(a,v){if(a.to){a.to=v;if(a.date>v)a.date=v}else a.date=v}
+function mgRender(){const T=iso(TODAY),wk0=monday(TODAY),wkE=iso(addD(wk0,6)),nxE=iso(addD(wk0,13)),
+ A=S.actions.filter(a=>String(a.t||'').trim()||a.id===MG.nid),due=a=>a.to||a.date||'';
+ const F={late:a=>a.s!=='تم'&&due(a)&&due(a)<T,week:a=>a.s!=='تم'&&a.date>=T&&a.date<=wkE,next:a=>a.s!=='تم'&&a.date>wkE&&a.date<=nxE,
+  done:a=>a.s==='تم'&&((a.doneAt&&a.doneAt>Date.now()-8*864e5)||(a.date&&a.date>=iso(addD(wk0,-7)))),all:a=>true};
+ const cnt=k=>A.filter(F[k]).length;
+ if(!MG.f)MG.f=cnt('late')?'late':'week';
+ const tabs=[['late','⚠ متأخرة'],['week','هذا الأسبوع'],['next','الأسبوع القادم'],['done','✓ منجزة'],['all','الكل']];
+ let L=A.filter(F[MG.f]);if(MG.nid&&!L.some(a=>a.id===MG.nid)){const n=A.find(a=>a.id===MG.nid);if(n)L.push(n)}
+ const groups={};L.sort((x,y)=>String(due(x)).localeCompare(String(due(y)))).forEach(a=>(groups[a.b||'الإدارة العامة']=groups[a.b||'الإدارة العامة']||[]).push(a));
+ const order=[...ACT_B,...Object.keys(groups).filter(b=>!ACT_B.includes(b))].filter(b=>groups[b]);
+ const staff=[...new Set(S.staff.map(x=>x.name).filter(Boolean))];
+ const card=a=>{const d=due(a),dd=pd(d),late=a.s!=='تم'&&dd&&dayDiff(TODAY,dd)>0,n=late?dayDiff(TODAY,dd):0;
+  const cls=a.s==='تم'?'done':late?'late':a.s==='جارٍ'?'wip':'';
+  const lg=(a.log||[]).slice(-3).map(g=>`<div>• ${esc((g.by||'').split(' ')[0])}: ${esc(g.t)}</div>`).join('');
+  return `<div class="mg-c ${cls}" data-id="${esc(a.id)}"><div class="mg-t"><div class="ttl" contenteditable data-m="t">${esc(a.t||'')}</div>
+  ${a.s==='تم'?'<span class="mg-badge ok">منجزة</span>':late?`<span class="mg-badge">متأخرة ${n} يوم</span>`:''}<button class="mg-x" data-m="del" title="حذف">🗑</button></div>
+  ${a.d?`<div class="mg-det">${esc(a.d)}</div>`:''}
+  <div class="mg-row"><label>المنفّذ</label><input data-m="exec" list="mgst" value="${esc((a.exec||[]).join('، '))}" placeholder="اكتب الأسماء وافصل بفاصلة"></div>
+  <div class="mg-row"><label>الموعد</label><b style="font-size:13.5px;min-width:96px">${d?dLabel(d):'بدون موعد'}</b><span class="mg-q"><button data-m="q" data-q="0">اليوم</button><button data-m="q" data-q="1">غداً</button><button data-m="q" data-q="7">بعد أسبوع</button></span><input type="date" data-m="due" value="${esc(d)}"></div>
+  <div class="mg-st">${[['لم يبدأ','لم تبدأ'],['جارٍ','جارية'],['تم','منجزة']].map(o=>`<button data-m="s" data-s="${o[0]}" class="${(a.s===o[0]||(o[0]==='لم يبدأ'&&a.s==='متأخر'))?'on':''}">${o[1]}</button>`).join('')}</div>
+  <textarea data-m="note" placeholder="ملاحظات الاجتماع...">${esc(a.note||'')}</textarea>${lg?`<div class="mg-lg">${lg}</div>`:''}</div>`};
+ const done=A.filter(a=>a.s==='تم').length;
+ document.getElementById('mtg').innerHTML=`<div class="mg-bar"><button id="mgX">✕ إغلاق</button><b>🗂 اجتماع ${dd2(TODAY)}</b><span class="sp"></span><button id="mgTm">⏱ مؤقت</button><button class="g" id="mgRp">📄 التقرير / PDF</button></div>
+ <div class="mg-in"><div class="mg-sum"><div><b>${A.length}</b><span>الإجمالي</span></div><div><b style="color:#2e7d32">${done}</b><span>منجزة</span></div><div><b style="color:#b3261e">${cnt('late')}</b><span>متأخرة</span></div><div><b>${cnt('week')}</b><span>هذا الأسبوع</span></div></div>
+ <div class="mg-tabs">${tabs.map(t=>`<button data-tab="${t[0]}" class="${MG.f===t[0]?'on':''}">${t[1]}<i>${cnt(t[0])}</i></button>`).join('')}</div>
+ ${order.length?order.map(b=>`<div class="mg-g">${esc(b)} <small>(${groups[b].length})</small><span class="sp"></span><button data-add="${esc(b)}">+ مهمة</button></div>${groups[b].map(card).join('')}`).join(''):'<div class="mg-emp">لا توجد مهام في هذا القسم ✓</div>'}
+ <button class="mg-add" id="mgAd">+ إضافة مهمة جديدة</button>
+ <datalist id="mgst">${staff.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>`;
+ const r=document.getElementById('mtg');r.querySelector('#mgX').onclick=mgClose;r.querySelector('#mgTm').onclick=mtOpen;r.querySelector('#mgRp').onclick=()=>{rptOpen()};
+ r.querySelector('#mgAd').onclick=()=>mgNew('الإدارة العامة');
+ if(!r._ed){r._ed=1;mgEdit(r)}
+ if(MG.nid){const t=r.querySelector(`.mg-c[data-id="${MG.nid}"] .ttl`);if(t){t.scrollIntoView({block:'center'});t.focus()}}
+}
+function mgNew(b){const a={id:uid(),b:b,t:'',d:'',who:'عبدالسلام حامد',exec:[],date:iso(TODAY),s:'لم يبدأ',kind:'جانبية',note:''};S.actions.push(a);MG.nid=a.id;mark();mgRender();MG.nid=null}
+function mgEdit(r){const act=e=>{const c=e.target.closest&&e.target.closest('.mg-c');return c?S.actions.find(a=>a.id===c.dataset.id):null};
+ const keep=fn=>{const y=r.scrollTop;fn();mgRender();r.scrollTop=y};
+ r.addEventListener('paste',e=>{if(e.target.isContentEditable){e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))}});
+ r.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.m==='t'){e.preventDefault();e.target.blur()}});
+ r.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.m,a=act(e);if(!a)return;
+  if(k==='t'){a.t=t.innerText.replace(/\u00a0/g,' ').trim()}else if(k==='note'){a.note=t.value}else if(k==='exec'){a.exec=t.value.split(/\s*[،,+]\s*/).filter(Boolean)}else return;mark()});
+ r.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.m==='due'){const a=act(e);if(a&&t.value){mgSet(a,t.value);mark();keep(()=>{})}}});
+ r.addEventListener('click',e=>{const b=e.target.closest('[data-m],[data-tab],[data-add]');if(!b)return;
+  if(b.dataset.tab){MG.f=b.dataset.tab;r.scrollTop=0;mgRender();return}
+  if(b.dataset.add){mgNew(b.dataset.add);return}
+  const a=act(e);if(!a)return;const k=b.dataset.m;
+  if(k==='s'){keep(()=>{a.s=b.dataset.s;if(a.s==='تم'){if(!a.doneAt)a.doneAt=Date.now()}else delete a.doneAt;delete a.lateO;mark()})}
+  else if(k==='q'){keep(()=>{let d=TODAY;const n=+b.dataset.q;d=n===1?nextWork(TODAY):addD(TODAY,n);if(((d.getDay()+6)%7)===OFF)d=addD(d,1);mgSet(a,iso(d));delete a.lateO;mark()})}
+  else if(k==='del'){if(confirm('حذف هذه المهمة نهائياً؟')){keep(()=>{S.actions.splice(S.actions.indexOf(a),1);mark()})}}})}
+
 /* ===== مؤقت الاجتماع (45 دقيقة افتراضياً) ===== */
 const MT={k:'ns-sup-mtimer',t:null};
 function mtGet(){try{return JSON.parse(localStorage.getItem(MT.k))||null}catch(e){return null}}
@@ -856,7 +958,7 @@ V.mgmt=el=>{const w0=mgWk||monday(TODAY),w1=addD(w0,6),a=iso(w0),b=iso(w1),t0=pd
  el.querySelector('#mgPr').onclick=()=>window.print()};
 
 /* ---- المزيد ---- */
-const MORE=[['recur','🔁','المهام الدورية','يومية وأسبوعية وشهرية مع تنبيه قبل يوم بالإيميل'],['mgmt','📊','متابعة الإدارة','المنجز والمتأخر والمؤجل وسجل الحركات'],['xo','📥','تصدير المهام غير المنجزة','ملف Excel للتعديل وإعادة الرفع'],['timer','⏱','مؤقت الاجتماع','45 دقيقة مع تنبيه قبل النهاية بـ10 دقائق'],['rpt','📄','تقرير الاجتماع الرسمي','صفحات PDF: كل مهمة، إنجازها، تأخيرها وملاحظاتها'],['deck','🎬','عرض اجتماع الاثنين','عرض تلقائي لما تم في الأسبوع'],['eod','🌙','تنبيهات نهاية اليوم','ملخص اليوم ورسائل التذكير الجاهزة'],['today','📝','التقرير اليومي المفصّل','الشقق، النظافة، الموظفين، الشكاوى'],['plan','🗓','اجتماع الاثنين والأهداف','ما طرحه المشرف وأهداف الأسبوع'],['msgs','✉','رسائل الموظفين','رسالة واتساب جاهزة لكل موظف'],['staff','👥','قائمة الموظفين','أسماء المنفذين وأرقامهم'],['tasks','📌','المهام الثابتة','مهام المشرف المتكررة والوقت'],['review','📊','التحليل والمتابعة','نسب الإنجاز والوقت'],['report','🖨','تقرير المدير PDF','تقرير أسبوعي جاهز للطباعة']];
+const MORE=[['mtg','🗂','بدء الاجتماع','شاشة بطاقات: الحالة والموعد والملاحظات والمنفّذ بلمسة'],['recur','🔁','المهام الدورية','يومية وأسبوعية وشهرية مع تنبيه قبل يوم بالإيميل'],['mgmt','📊','متابعة الإدارة','المنجز والمتأخر والمؤجل وسجل الحركات'],['xo','📥','تصدير المهام غير المنجزة','ملف Excel للتعديل وإعادة الرفع'],['timer','⏱','مؤقت الاجتماع','45 دقيقة مع تنبيه قبل النهاية بـ10 دقائق'],['rpt','📄','تقرير الاجتماع الرسمي','صفحات PDF: كل مهمة، إنجازها، تأخيرها وملاحظاتها'],['deck','🎬','عرض اجتماع الاثنين','عرض تلقائي لما تم في الأسبوع'],['eod','🌙','تنبيهات نهاية اليوم','ملخص اليوم ورسائل التذكير الجاهزة'],['today','📝','التقرير اليومي المفصّل','الشقق، النظافة، الموظفين، الشكاوى'],['plan','🗓','اجتماع الاثنين والأهداف','ما طرحه المشرف وأهداف الأسبوع'],['msgs','✉','رسائل الموظفين','رسالة واتساب جاهزة لكل موظف'],['staff','👥','قائمة الموظفين','أسماء المنفذين وأرقامهم'],['tasks','📌','المهام الثابتة','مهام المشرف المتكررة والوقت'],['review','📊','التحليل والمتابعة','نسب الإنجاز والوقت'],['report','🖨','تقرير المدير PDF','تقرير أسبوعي جاهز للطباعة']];
 V.more=el=>{el.innerHTML=`<div class="tiles">${MORE.filter(m=>allowed(m[0])).map(([k,ic,t,s])=>`<button class="tile" data-go="${k}"><i>${ic}</i><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
  el.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>go(x.dataset.go))};
 V.staff=el=>{const r=()=>{el.innerHTML=`<div class="card"><h2>قائمة الموظفين</h2><p class="hint">الأسماء التي تظهر في خانة المنفّذ. رقم الواتساب اختياري (مثال 96891234567) لفتح الرسالة مباشرة.</p>${listTable(S.staff,[{k:'name',label:'الاسم',w:'150px'},{k:'role',label:'العمل / البناية',w:'150px'},{k:'phone',label:'رقم الواتساب',w:'130px'}],'إضافة موظف')}</div>`;bindList(el,S.staff,()=>({name:'',role:'',phone:''}),r)};r()};
@@ -1010,7 +1112,7 @@ const myNames=()=>!USER?[]:USER.role==='admin'?[USER.name,'علي محسن']:[US
 const toMe=a=>execs(a).some(n=>myNames().includes(n));
 const canSee=a=>isAdmin()||(!!USER&&(toMe(a)||(!execs(a).length&&myNames().includes(a.who))));
 const VIS=()=>S.actions.filter(canSee);
-const allowed=t=>isAdmin()||['home','acts','week','timer'].includes(t)||(!!USER&&USER.role==='supervisor'&&['more','today','tasks','recur'].includes(t));
+const allowed=t=>isAdmin()||['home','acts','week','timer'].includes(t)||(!!USER&&USER.role==='supervisor'&&['more','today','tasks','recur','mtg'].includes(t));
 
 /* ===== دمج التعديلات عند عمل شخصين في نفس الوقت ===== */
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -1085,6 +1187,26 @@ if(!S.mig.includes('m0712')){const A='عبدالسلام حامد',AB='عبدا�
   ['w6',H,'تقرير من الصيانة عن كل مكتب واحتياجه','',[A],'2026-12-09'],
   ['w4',MZ,'تركيب لوحات ديكورية جدارية','',[MH,A],'2026-12-10']].forEach(x=>{if(!S.actions.some(a=>a.id===x[0]))S.actions.push({id:x[0],b:x[1],t:x[2],d:x[3],who:A,exec:x[4].slice(),date:x[5],s:'لم يبدأ',kind:'جانبية',note:'',mig:true})});
  S.mig.push('m0712');ch=true}
+if(!S.mig.includes('m2812')){const A='عبدالسلام حامد',Z='زهير',MN='منصف',H='الحصيلة',O='مكاتب الحصيلة - ',nd='مهمة مقترحة، عدّلها حسب الاحتياج';
+ const T=[
+ ['o1',H,O+'البحث عن أفضل 4 خيارات للباب الأمامي والمداخل','',[A],'2026-12-30'],
+ ['o2',H,O+'تحديد احتياج كل مكتب بعد تقارير الفحص والصيانة',nd,[A],'2027-01-03'],
+ ['o3',H,O+'اعتماد خيار الباب الأمامي والمداخل مع التسعير',nd,[A],'2027-01-04'],
+ ['o4',H,O+'الدهان وإصلاح الجدران والأسقف',nd,[A,Z],'2027-01-07'],
+ ['o5',H,O+'الكهرباء والإضاءة والتكييف',nd,[A],'2027-01-10'],
+ ['o6',H,O+'اللوحات واللافتات والأثاث',nd,[A],'2027-01-12'],
+ ['o7',H,O+'التنظيف النهائي والتصوير وإعلان الجاهزية للتأجير',nd,[A,'عبدالسلام البسيسي'],'2027-01-14'],
+ ['o8',H,'صيانة شقق الدور الأول 125 و127 و128','',[A],'2026-12-28','تم'],
+ ['o9',H,'صيانة شقق الدور الثاني 225 و226 و227 و228','',[A],'2027-01-04','لم يبدأ','2027-01-10'],
+ ['o10',H,'صيانة الكماليات لشقق الدور الثاني 225 و226 و227 و228','تنتهي اليوم',[A],'2026-12-28','جارٍ'],
+ ['o11',H,'البناية الأخرى: معالجة تسريب شقق 321 و221 و121','تحتاج 10 أيام عمل',[A],'2026-12-29','لم يبدأ','2027-01-09'],
+ ['o12',H,'دهان شقة 326 (الطابق الثالث)','يكملها زهير اليوم ضمن دهان الطابقين الثالث والأول',[Z],'2026-12-28','جارٍ'],
+ ['o13',H,'دهان شقتي الطابق الخامس 528 و525','',[Z],'2026-12-31'],
+ ['o14','الإدارة العامة','فرز وتنظيم المغسلة (التالف والشغال)','',[MN,A],'2026-12-30']];
+ T.forEach(x=>{if(S.actions.some(a=>a.id===x[0]))return;const a={id:x[0],b:x[1],t:x[2],d:x[3],who:A,exec:x[4].slice(),date:x[5],s:x[6]||'لم يبدأ',kind:'جانبية',note:'',mig:true};if(x[7])a.to=x[7];if(a.s==='تم')a.doneAt=new Date('2026-12-28T12:00:00+04:00').getTime();S.actions.push(a)});
+ [[Z,'مسؤول الدهان - الحصيلة'],[MN,'المغسلة']].forEach(x=>{if(!S.staff.some(s=>s.name===x[0]))S.staff.push({name:x[0],role:x[1],phone:''})});
+ S.actions.forEach(x=>{if(/تجديد لوحات/.test(x.t||'')&&!/السعادة/.test(x.t)&&(x.id==='a12'||x.b==='الوادي')&&x.s!=='تم'){x.t='تجديد لوحات الوادي والسعادة';x.d='';x.date='2026-12-28';x.to='2027-01-07'}});
+ S.mig.push('m2812');ch=true}
 
  if(S.mig.includes('m1611')){if(ch)LS.set('ns-sup-cache',JSON.stringify(S));return ch}
  const A='عبدالسلام حامد',W='وضاح عبدالرقيب',Al='علي محسن',M='محمد حامد';
