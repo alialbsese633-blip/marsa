@@ -193,3 +193,5 @@ nav.tabs{margin-top:0}.tabs button{font-size:16px;padding:10px 24px}
 .done{border-top:1px solid var(--line);background:var(--book-tint)}.done summary{padding:12px 22px}
 @media (max-width:700px){.follow label{flex:1 1 40%}.follow .wide,.follow .btn{flex:1 1 100%}.senders,.done summary{padding-inline:14px}.digest{padding:18px 16px}.digest h2{font-size:20px}.why li.tap{flex-wrap:wrap;gap:6px}.why li.tap>div{flex:1 1 100%}.why li.tap>.num{order:-1}}
 @media print{.follow,.senders,.answer .btn,.digest .row{display:none!important}}
+
+.log{padding:6px 4px 12px;max-width:900px}.log h4{font-weight:600;margin:12px 0 4px}.log ul{list-style:none;margin:0;padding:0}.log li{display:flex;justify-content:space-between;gap:20px;padding:8px 0;border-bottom:1px solid var(--line)}.log li>div{min-width:0;overflow-wrap:anywhere;white-space:normal}.log b{font-weight:600;margin-inline-end:10px}.log p{color:var(--mute);margin:2px 0}.past td>b{font-weight:600}.past .btn.small{white-space:nowrap;margin-bottom:4px}
