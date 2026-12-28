@@ -135,7 +135,7 @@ const kind = r => (KIND[r.cat] || ['مبلغ دخل البنك', 'مبلغ خر�
 function state(g) {
   if (g.type === 'prior') return 'old';
   if (isBal(g)) return g.conf === 'likely' ? 'look' : 'ok';
-  return g.timing || g.pending || g.title === 'شيك معلّق' ? 'time' : 'act';
+  return g.timing || g.pending || g.title === 'شيك معلّق' || feeNext(g) ? 'time' : 'act';
 }
 const STATE = { act: ['تحتاج تسجيلاً', 'bad'], time: ['فرق وقت فقط', 'warn'], look: ['مطابقة، ألقِ نظرة', 'warn'], ok: ['مطابقة', 'book'], old: ['تخص فترة أقدم', 'bank'] };
 const shown = () => R.groups.filter(g => !g.future);
@@ -152,6 +152,7 @@ function subject(g) {
 function story(g) {
   const b = g.bank[0], k = g.book[0], day = r => E.fmtDay(r.date), s = state(g);
   if (s === 'time') {
+    if (g.type === 'charges') return 'ظهرت في البنك بعد ' + E.fmtDay(R.cutoff) + '، فتدخل في عمولات الفترة التالية.';
     if (k && !b) return g.pending ? 'خصمه البنك قبل ' + E.fmtDay(R.cutoff + 1) + '، وسُجل في نتسويت يوم ' + day(k) + ' في السند ' + k.num + '.' : 'سُجل في نتسويت يوم ' + day(k) + '، ولم يصرفه البنك بعد.';
     if (k && b && k.date > R.cutoff && b.date <= R.cutoff) return (b.amt > 0 ? 'وصل البنك' : 'خرج من البنك') + ' يوم ' + day(b) + '، وسُجل في نتسويت يوم ' + day(k) + '.';
     if (k && b && b.date > R.cutoff) return 'سُجل في نتسويت يوم ' + day(k) + '، و' + (b.amt > 0 ? 'وصل البنك' : 'خرج من البنك') + ' يوم ' + day(b) + '.';
@@ -163,7 +164,12 @@ function story(g) {
   if (k && !b) return 'مسجلة في نتسويت يوم ' + day(k) + ' في السند ' + k.num + '، ولم تظهر في البنك.';
   return g.title + '.';
 }
-const advice = g => (g.type === 'charges' ? 'سجّل في نتسويت مصروف عمولات بنكية بمبلغ ' + money(Math.abs(g.effect)) + (p => (p.length > 1 ? '، منها ' + money(Math.abs(E.sum(p[0].rs))) + ' حتى ' + E.fmtDay(p[0].to) + ' و' + money(Math.abs(E.sum(p[1].rs))) + ' بعده' : ''))(feeParts(inCut(g.bank))) : g.action || 'راجع الحركة');
+const advice = g => {
+  if (g.type !== 'charges') return g.action || 'راجع الحركة';
+  if (feeNext(g)) return 'لا شيء الآن. تُسجل مع عمولات الفترة التالية';
+  const p = feeParts(inCut(g.bank)), of = x => money(Math.abs(E.sum(x.rs)));
+  return 'سجّل في نتسويت مصروف عمولات بنكية بمبلغ ' + money(Math.abs(g.effect)) + (p.length > 1 ? p.filter(x => x.k !== 'new').map(x => '، منها ' + of(x) + (x.k === 'slid' ? ' ظهرت في البنك بعد مطابقة ' : ' حتى ') + E.fmtDay(x.to)).join('') : '');
+};
 const raw = g => { const b = g.bank[0], one = g.bank.length + g.book.length === 1; return g.type === 'charges' || g.type === 'machine' ? '' : one && b ? b.desc : ''; };
 
 function result() {
@@ -275,11 +281,18 @@ function feeName(r) {
   return at ? 'رسوم خدمة ' + at : 'رسوم أخرى';
 }
 function rowsTable(rs) { return '<div class="inner"><table><thead><tr><th>الطرف</th><th>يوم الحركة</th><th>البيان</th><th class="num">المبلغ</th></tr></thead><tbody>' + rs.map(r => '<tr><td>' + face(r) + '</td><td>' + D(r.date) + (r.side === 'bank' && r.txn && r.txn !== r.date ? '<span class="sub">ظهرت في الكشف ' + D(r.txn) + '</span>' : '') + '</td><td class="desc">' + (r.cat === 'fee' ? '<b>' + feeName(r) + '</b><span class="sub" dir="auto">' + esc(r.desc) + '</span>' : words(r)) + '</td><td class="num' + (r.amt < 0 ? ' neg' : '') + '">' + money(r.amt) + '</td></tr>').join('') + '</tbody></table></div>'; }
-/* العمولات قبل آخر مطابقة وبعدها */
+/* العمولات: ما فات المطابقة السابقة، وما ظهر في البنك بعدها، وما يخص الفترة الجديدة */
 function feeParts(rs) {
   const p = R.prevCutoff; if (p == null) return [{ t: 'حتى ' + E.fmtDay(R.cutoff), to: R.cutoff, rs }];
-  return [{ t: 'حتى ' + E.fmtDay(p) + ' (قبل آخر مطابقة)', old: 1, to: p, rs: rs.filter(r => r.date <= p) }, { t: 'من ' + E.fmtDay(p + 1) + ' إلى ' + E.fmtDay(R.cutoff), to: R.cutoff, rs: rs.filter(r => r.date > p) }].filter(x => x.rs.length);
+  const seen = r => r.txn > p, P = E.fmtDay(p);
+  return [
+    { k: 'old', t: 'حتى ' + P + ' (قبل آخر مطابقة)', to: p, rs: rs.filter(r => r.date <= p && !seen(r)) },
+    { k: 'slid', t: 'وظهرت في البنك بعد مطابقة ' + P, to: p, rs: rs.filter(r => r.date <= p && seen(r)) },
+    { k: 'new', t: 'من ' + E.fmtDay(p + 1) + ' إلى ' + E.fmtDay(R.cutoff), to: R.cutoff, rs: rs.filter(r => r.date > p) }
+  ].filter(x => x.rs.length);
 }
+/* عمولات لم يظهرها البنك إلا بعد تاريخ الإقفال: تدخل في قيد الفترة التالية */
+const feeNext = g => g.type === 'charges' && inCut(g.bank).length > 0 && inCut(g.bank).every(r => r.txn > R.cutoff);
 function feeDetail(rs) {
   return feeParts(rs).map(x => {
     const m = {}; x.rs.forEach(r => { const k = feeName(r); (m[k] = m[k] || { n: 0, v: 0 }).n++; m[k].v += r.amt; });
@@ -302,7 +315,7 @@ function paneTodo() {
     h += '<tr class="sec"><td colspan="5">' + esc(l.t) + '</td><td class="num">' + money(l.v) + '</td></tr>';
     l.gs.sort((a, b) => a.date - b.date).forEach(g => {
       const one = all(g).length === 1, r = all(g)[0];
-      h += '<tr><td>' + (one ? box(r) : '') + '</td><td>' + D(g.date) + '</td><td class="desc">' + (one ? face(r) + ' ' + words(r) : g.type === 'machine' ? 'تسوية ' + esc(g.label) + ' ' + g.days.map(D).join(' و') + '<span class="sub">البنك ' + M(E.sum(g.bank)) + '، نتسويت ' + M(E.sum(g.book)) + ' في ' + g.book.length + ' سند</span>' + toggle(g) : g.type === 'charges' ? inCut(g.bank).length + ' خصم عمولة وضريبة ورسوم ' + toggle(g) : (g.bank[0] ? face(g.bank[0]) + ' ' + words(g.bank[0]) + '<br>' : '') + (g.book[0] ? face(g.book[0]) + ' ' + words(g.book[0]) : '') + (all(g).length > 2 ? '<br>' + toggle(g) : '')) + '</td><td class="desc">' + esc(g.action || g.why) + (one || g.type === 'charges' ? '' : '<br><button class="link" data-split="' + g.id + '">فك المطابقة</button>') + '</td><td>' + noteBox(g) + '</td><td class="num' + (g.effect < 0 ? ' neg' : '') + '">' + money(g.effect) + '</td></tr>' + detail(g, 6);
+      h += '<tr><td>' + (one ? box(r) : '') + '</td><td>' + D(g.date) + '</td><td class="desc">' + (one ? face(r) + ' ' + words(r) : g.type === 'machine' ? 'تسوية ' + esc(g.label) + ' ' + g.days.map(D).join(' و') + '<span class="sub">البنك ' + M(E.sum(g.bank)) + '، نتسويت ' + M(E.sum(g.book)) + ' في ' + g.book.length + ' سند</span>' + toggle(g) : g.type === 'charges' ? inCut(g.bank).length + ' خصم عمولة وضريبة ورسوم ' + toggle(g) : (g.bank[0] ? face(g.bank[0]) + ' ' + words(g.bank[0]) + '<br>' : '') + (g.book[0] ? face(g.book[0]) + ' ' + words(g.book[0]) : '') + (all(g).length > 2 ? '<br>' + toggle(g) : '')) + '</td><td class="desc">' + esc(g.type === 'charges' ? advice(g) : g.action || g.why) + (one || g.type === 'charges' ? '' : '<br><button class="link" data-split="' + g.id + '">فك المطابقة</button>') + '</td><td>' + noteBox(g) + '</td><td class="num' + (g.effect < 0 ? ' neg' : '') + '">' + money(g.effect) + '</td></tr>' + detail(g, 6);
     });
   });
   h += '</tbody></table></div>';
@@ -334,7 +347,12 @@ function matchList() {
 function journals() {
   const out = [], bankAc = 'بنك مسقط - ريال عماني', ch = R.groups.find(g => g.type === 'charges');
   const add = (date, dr, cr, v, memo) => { if (v < 0) { v = -v; [dr, cr] = [cr, dr]; } if (v) out.push({ date, dr, cr, v, memo }); };
-  if (ch) { const f = ch.bank.filter(r => r.date <= R.cutoff); feeParts(f).forEach(x => add(x.to, 'مصروف عمولات بنكية', bankAc, -E.sum(x.rs), 'عمولات بنك مسقط وضريبتها ورسومها للفترة من ' + E.fmtDay(Math.min(...x.rs.map(r => r.date))) + ' إلى ' + E.fmtDay(Math.max(...x.rs.map(r => r.date))))); }
+  if (ch && !feeNext(ch)) {
+    const p = feeParts(inCut(ch.bank)), slid = p.find(x => x.k === 'slid'), book = (rs, to, more) => add(to, 'مصروف عمولات بنكية', bankAc, -E.sum(rs), 'عمولات بنك مسقط وضريبتها ورسومها للفترة من ' + E.fmtDay(Math.min(...rs.map(r => r.date))) + ' إلى ' + E.fmtDay(Math.max(...rs.map(r => r.date))) + more);
+    p.filter(x => x.k === 'old').forEach(x => book(x.rs, x.to, ''));
+    const rest = p.filter(x => x.k !== 'old').flatMap(x => x.rs);
+    if (rest.length) book(rest, R.cutoff, slid && slid.rs.length < rest.length ? '، منها ' + money(-E.sum(slid.rs)) + ' ظهرت في البنك بعد مطابقة ' + E.fmtDay(slid.to) : '');
+  }
   needs().forEach(g => {
     const r = all(g)[0];
     if (g.type === 'open' && r.cat === 'massarah') add(r.date, bankAc, 'NS-10013 صندوق حجوزات تطبيق مسرة', r.amt, r.desc);
@@ -431,7 +449,7 @@ async function excel() {
 
   const s2 = sheet('بنود التسوية', T, ['النوع', 'التاريخ', 'البيان', 'مبلغ البنك', 'مبلغ نتسويت', 'الإجراء المقترح', 'الأثر', 'ملاحظة'], [28, 13, 62, 15, 15, 46, 15, 28]);
   const cutSum = rs => E.sum(rs.filter(r => r.date <= R.cutoff));
-  nd.forEach(([t, g]) => { const n = s2.rowCount + 1; s2.addRow([t, dt(g.date), say(g), v(cutSum(g.book) + g.effect), v(cutSum(g.book)), g.action || g.why, { formula: 'D' + n + '-E' + n, result: v(g.effect) }, (doc().notes || {})[key(g)] || '']); });
+  nd.forEach(([t, g]) => { const n = s2.rowCount + 1; s2.addRow([t, dt(g.date), say(g), v(cutSum(g.book) + g.effect), v(cutSum(g.book)), g.type === 'charges' ? advice(g) : g.action || g.why, { formula: 'D' + n + '-E' + n, result: v(g.effect) }, (doc().notes || {})[key(g)] || '']); });
   dress(s2, [4, 5, 7], [2]); s2.autoFilter = 'A3:H3';
 
   const s3 = sheet('الماكينات اليومية', T, ['الماكينة', 'النوع', 'من يوم', 'إلى يوم', 'البنك', 'نتسويت', 'عدد السندات', 'الفرق', 'النتيجة'], [17, 13, 13, 13, 15, 15, 12, 14, 58]);
