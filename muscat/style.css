@@ -178,3 +178,18 @@ nav.tabs{margin-top:0}.tabs button{font-size:16px;padding:10px 24px}
 .part{margin-top:14px}.part h4{display:flex;justify-content:space-between;gap:16px;margin:0;font-size:15.5px;font-weight:600}.part details{margin-top:4px}
 @media (max-width:700px){.why li.more>div{padding-inline:14px}.inner .desc{min-width:190px}}
 @media (max-width:700px){.inner .desc{min-width:0}.inner th,.inner td,.moves .detail .inner td{padding:7px 6px;font-size:12.5px}.inner .sub{font-size:11.5px}.inner .tag{padding:0 5px;font-size:11px}}
+/* متابعة الناقص والتنبيهات والملخص */
+.answer .btn{margin-top:12px}
+.why li.tap>div{flex:1;max-width:none}
+.follow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:12px 0 8px;cursor:default}
+.follow label{display:grid;gap:2px;font-size:12.5px;color:var(--mute);flex:0 1 190px}.follow .wide{flex:1 1 240px}
+.follow input,.follow select{width:100%;min-width:0;height:38px;border:1px solid var(--line);border-radius:6px;padding:5px 10px;background:var(--paper);color:var(--ink);font-size:14px}
+.follow .btn{height:38px;padding-block:0}.follow .tag{align-self:center}
+.senders{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 22px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}.senders .btn{color:var(--ink)}
+.alerts{margin:0 0 22px}.alerts h3{font-size:16px;font-weight:600;margin-bottom:6px}.alerts ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.alerts li{padding:9px 16px;background:var(--warn-tint)}.alerts li.bad{background:var(--bad-tint)}.alerts li b{display:block;font-weight:600;color:var(--warn)}.alerts li.bad b{color:var(--bad)}
+.digest{background:var(--paper);border:1px solid var(--line);padding:22px 26px;margin-bottom:38px}.digest h2{font-size:24px;font-weight:700;line-height:1.5}
+.digest>ul{margin:8px 0 18px;padding-inline-start:20px;font-size:15.5px}.digest .row{display:flex;gap:10px;flex-wrap:wrap}
+.done{border-top:1px solid var(--line);background:var(--book-tint)}.done summary{padding:12px 22px}
+@media (max-width:700px){.follow label{flex:1 1 40%}.follow .wide,.follow .btn{flex:1 1 100%}.senders,.done summary{padding-inline:14px}.digest{padding:18px 16px}.digest h2{font-size:20px}.why li.tap{flex-wrap:wrap;gap:6px}.why li.tap>div{flex:1 1 100%}.why li.tap>.num{order:-1}}
+@media print{.follow,.senders,.answer .btn,.digest .row{display:none!important}}

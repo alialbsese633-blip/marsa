@@ -9,7 +9,7 @@ const D = d => '<span class="num">' + E.fmtDay(d) + '</span>';
 const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? n + ' ' + few : n + ' ' + many;
 
 /* ---------- التخزين: قاعدة مرسى ---------- */
-let S = { history: [], draft: null }, user = null, past = -1, stop = null, busy = false;
+let S = { history: [], draft: null, track: {} }, user = null, past = -1, stop = null, busy = false;
 let R = null, view = { tab: 'home', st: '', from: '', to: '', sel: new Set(), q: '', conf: '', open: new Set(), jump: '' };
 let timer = null, dirty = false, saving = Promise.resolve(), tries = 0;
 const pill = (c, s) => { const e = $('#sync'); e.className = 'sync ' + c; e.textContent = s; };
@@ -22,7 +22,7 @@ function flush() {
     catch (e) { dirty = true; pill('bad', e.message); if (e.code === 'net' || e.code === 'auth') { tries++; clearTimeout(timer); timer = setTimeout(flush, Math.min(30000, 4000 * tries)); } }
   });
 }
-addEventListener('beforeunload', e => { if (dirty || busy) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (dirty || busy || waiting.size) { e.preventDefault(); e.returnValue = ''; } });
 const doc = () => (past >= 0 ? S.history[past].draft : S.draft);
 const lib = (src, name) => (window[name] ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); }));
 const last = () => S.history[S.history.length - 1] || null;
@@ -101,6 +101,117 @@ const carriedOpen = () => (R.first ? R.unexplained : R.openDiff);
 /* برهان مستقل: نجمع كل سطر من جديد ونقارنه برصيد البنك */
 const proof = () => R.bankBal - (R.bookBal + lines().reduce((s, l) => s + l.v, 0) + rounding() + R.unexplained);
 
+/* ---------- متابعة الناقص ----------
+   نحفظ ما يكتبه الناس فقط (المسؤول والحالة والرد). البند نفسه يُحسب من المطابقة، فلا يُغلق إلا إذا سُجّل فعلاً في نتسويت */
+const today = () => E.fromIso(E.iso(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000)));
+const days = n => count(n, 'يوم واحد', 'يومين', 'أيام', 'يوماً');
+const latest = () => past < 0 || past === S.history.length - 1; // لا نتابع بنود مطابقة قديمة بعدها مطابقة أحدث
+const STEP = { new: 'لم نبدأ', sent: 'أُرسل وننتظر الرد', ready: 'وصل الرد، جاهز للتسجيل' };
+/* مفتاح ثابت للبند ينتقل معه من مطابقة إلى التي بعدها */
+const tkey = g => (g.type === 'charges' ? 'fee|' + inCut(g.bank).map(r => r.id).sort()[0] : all(g)[0].id.replace(/^(d:)+/, ''));
+const track = g => S.track[tkey(g)] || {};
+const due = () => needs().filter(g => state(g) === 'act');
+function suggested(g) { const b = g.bank[0]; return b && g.type === 'open' && !b.carriedDiff && b.amt > 0 && b.cat !== 'massarah' ? 'الاستقبال' : 'المحاسب'; }
+const owner = g => track(g).who || suggested(g);
+const since = g => (g.type === 'charges' ? 0 : Math.max(0, today() - (g.type === 'fee' ? g.book[0].date : g.date)));
+let waiting = new Set(), trackTimer = null;
+function follow(g, change) {
+  const k = tkey(g), t = S.track[k] = Object.assign({ who: '', st: 'new', note: '' }, S.track[k], change);
+  t.k = k; t.snap = { date: g.date, amt: g.effect, name: subject(g) };
+  waiting.add(k); pill('', 'جارٍ الحفظ في مرسى'); clearTimeout(trackTimer); trackTimer = setTimeout(sendTrack, 700);
+}
+async function sendTrack() {
+  const ks = [...waiting]; waiting.clear(); if (!ks.length) return;
+  try { await Store.saveTrack(ks.map(k => S.track[k])); if (!waiting.size) pill('good', 'حُفظت المتابعة في مرسى'); }
+  catch (e) { ks.forEach(k => waiting.add(k)); pill('bad', 'لم تُحفظ المتابعة. ' + e.message); if (e.code === 'net' || e.code === 'auth') { clearTimeout(trackTimer); trackTimer = setTimeout(sendTrack, 8000); } }
+}
+const byG = id => R.groups.find(g => g.id === +id);
+function followBox(g) {
+  if (!latest()) return '';
+  const t = track(g), n = since(g), id = ' data-g="' + g.id + '"';
+  return '<div class="follow"><label>المسؤول<input list="people" data-f="who"' + id + ' value="' + esc(owner(g)) + '"></label><label>الحالة<select data-f="st"' + id + '>' + Object.keys(STEP).map(s => '<option value="' + s + '"' + ((t.st || 'new') === s ? ' selected' : '') + '>' + STEP[s] + '</option>').join('') + '</select></label><label class="wide">الرد أو الملاحظة<input data-f="note"' + id + ' value="' + esc(t.note || '') + '" placeholder="مثال: إيجار شقة 328"></label><button class="btn" data-send="' + g.id + '">أرسل للمسؤول</button>' + (n > 7 ? '<span class="tag bad">مضى عليه ' + days(n) + '</span>' : '') + '</div>';
+}
+/* رسالة جاهزة للمسؤول: ماذا حدث وما المطلوب */
+function tell(g) {
+  const what = g.type === 'charges' ? 'عمولات البنك حتى ' + E.fmtDay(R.cutoff) + ': ' + money(Math.abs(g.effect)) + ' ريال، غير مسجلة في نتسويت.' : g.type === 'open' && g.bank.length && !g.bank[0].carriedDiff ? kind(g.bank[0]) + ' ' + money(Math.abs(g.effect)) + ' ريال يوم ' + E.fmtDay(g.date) + '. المبلغ غير مسجل في نتسويت.' : subject(g) + ': الفرق ' + money(Math.abs(g.effect)) + ' ريال. ' + story(g);
+  return what + (raw(g) ? '\nفي كشف البنك: ' + raw(g) : '') + '\nالمطلوب: ' + advice(g) + '.';
+}
+const letter = (who, gs) => 'السلام عليكم' + (who ? '، إلى ' + who : '') + '\nمتابعة حساب بنك مسقط\n\n' + gs.map((g, i) => (gs.length > 1 ? i + 1 + ') ' : '') + tell(g)).join('\n\n');
+async function share(text) {
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) { toast('تعذّر نسخ الرسالة'); return false; } }
+  toast('نُسخت الرسالة. الصقها في واتساب أو البريد'); return true;
+}
+async function send(gs, who) {
+  if (!gs.length || !await share(letter(who, gs))) return;
+  gs.forEach(g => { if ((track(g).st || 'new') === 'new') follow(g, { who, st: 'sent' }); });
+  const y = scrollY; render(); scrollTo(0, y);
+}
+function senders() {
+  const m = {}; due().forEach(g => { (m[owner(g)] = m[owner(g)] || []).push(g); });
+  const L = Object.entries(m).filter(x => x[1].length > 1); if (!latest() || !L.length) return '';
+  return '<div class="senders"><span>رسالة واحدة بكل البنود:</span>' + L.map(([w, gs]) => '<button class="btn small" data-who="' + esc(w) + '">' + esc(w) + ' (' + gs.length + ')</button>').join('') + '</div>';
+}
+/* بنود كانت ناقصة في المطابقة السابقة واكتملت الآن */
+function closed() {
+  if (R.prevCutoff == null) return [];
+  return good().filter(g => all(g).some(r => r.carried && !r.pin && r.date <= R.prevCutoff));
+}
+
+/* ---------- تنبيهات ---------- */
+function alerts() {
+  const out = [], D1 = E.fmtDay, A = due(), sumAbs = gs => money(Math.abs(gs.reduce((s, g) => s + g.effect, 0)));
+  const ob = A.filter(g => g.type === 'open' && g.bank.length && !g.bank[0].carriedDiff), n = (k, a, b, c, d) => count(k, a, b, c, d);
+  const card = ob.filter(g => g.bank[0].amt < 0 && ['card', 'atm'].includes(g.bank[0].cat));
+  if (card.length) out.push(['bad', n(card.length, 'مبلغ واحد خرج', 'مبلغان خرجا', 'مبالغ خرجت', 'مبلغاً خرجت') + ' بالبطاقة أو من الصراف بدون سند، المجموع ' + sumAbs(card), 'اسأل من استخدم البطاقة، واطلب الفاتورة. لا تُسجل ضمن عمولات البنك.']);
+  /* قيد عمولات أكبر أو أصغر مما خصمه البنك */
+  const ch = R.groups.find(g => g.type === 'charges' && inCut(g.bank).length), bankFee = ch ? -E.sum(inCut(ch.bank)) : 0;
+  A.filter(g => g.type === 'fee' || (g.type === 'open' && g.book[0] && g.book[0].kind === 'fee' && ch)).forEach(g => {
+    const k = g.book[0], b = g.type === 'fee' ? -E.sum(g.bank) : bankFee, d = -k.amt - b; if (Math.abs(d) <= E.TOL) return;
+    out.push(['bad', 'قيد العمولات ' + k.num + ' مبلغه ' + money(-k.amt) + '، وما خصمه البنك ' + money(b), 'الفرق ' + money(Math.abs(d)) + '. ' + (d > 0 ? 'اسأل المحاسب ما الذي أدخله في القيد غير العمولات.' : 'توجد عمولات لم تدخل في القيد.')]);
+  });
+  const dup = A.filter(g => g.title === 'قيد مكرر');
+  if (dup.length) out.push(['bad', n(dup.length, 'سند واحد قد يكون مكرراً', 'سندان قد يكونان مكررين', 'سندات قد تكون مكررة', 'سنداً قد تكون مكررة') + ': ' + dup.slice(0, 4).map(g => g.book[0].num).join('، '), 'قارن السندين قبل عكس أي واحد منهما.']);
+  const late = A.filter(g => since(g) > 7);
+  if (late.length) out.push(['warn', n(late.length, 'بند واحد ناقص', 'بندان ناقصان', 'بنود ناقصة', 'بنداً ناقصاً') + ' من أكثر من أسبوع', 'أقدمها من ' + days(Math.max(...late.map(since))) + '.']);
+  const chg = R.warnings.filter(w => w.kind === 'changed').length;
+  if (chg) out.push(['bad', n(chg, 'قيد واحد تغيّر', 'قيدان تغيّرا', 'قيود تغيّرت', 'قيداً تغيّرت') + ' في نتسويت بعد اعتماد المطابقة', 'اسأل من عدّلها أو حذفها. القائمة في «تفاصيل المحاسب».']);
+  R.warnings.filter(w => w.kind === 'tid' || w.kind === 'fee').slice(0, 3).forEach(w => out.push(['warn', w.text, '']));
+  return out;
+}
+const alertBox = L => (L.length ? '<section class="alerts"><h3>انتبه</h3><ul>' + L.map(a => '<li class="' + a[0] + '"><b>' + esc(a[1]) + '</b>' + (a[2] ? '<span>' + esc(a[2]) + '</span>' : '') + '</li>').join('') + '</ul></section>' : '');
+
+/* ---------- الملخص ---------- */
+function digest() {
+  const A = due(), fee = A.filter(g => g.type === 'charges'), rest = A.filter(g => g.type !== 'charges'), plus = rest.filter(g => g.bank.length && g.effect > 0), minus = rest.filter(g => g.bank.length && g.effect < 0), other = rest.filter(g => !g.bank.length), tot = gs => Math.abs(gs.reduce((s, g) => s + g.effect, 0));
+  const odd = carriedOpen() + drift(), known = proof() === 0 && Math.abs(odd) <= 50, old = rest.length ? Math.max(...rest.map(since)) : 0, gap = today() - R.cutoff;
+  const head = known ? (rest.length ? 'الحساب مطابق حتى ' + E.fmtDay(R.cutoff) + '، ما عدا ' + count(rest.length, 'حركة واحدة ناقصة', 'حركتين ناقصتين', 'حركات ناقصة', 'حركة ناقصة') : 'الحساب مطابق حتى ' + E.fmtDay(R.cutoff) + '، ولا توجد حركات ناقصة') : 'يوجد فرق غير معروف السبب حتى ' + E.fmtDay(R.cutoff) + ': ' + money(odd || proof());
+  const L = ['الرصيد في البنك ' + money(R.bankBal) + ' ريال'];
+  if (plus.length) L.push('وصل البنك ولم يُسجل: ' + bnd(plus.length) + '، المجموع ' + money(tot(plus)) + ' ريال');
+  if (minus.length) L.push('خرج من البنك ولم يُسجل: ' + bnd(minus.length) + '، المجموع ' + money(tot(minus)) + ' ريال');
+  if (other.length) L.push('مسجل في نتسويت ولم يظهر في البنك: ' + bnd(other.length));
+  if (old) L.push('أقدم حركة ناقصة من ' + days(old));
+  if (fee.length) L.push('عمولات بنك تنتظر التسجيل: ' + money(tot(fee)) + ' ريال');
+  const ready = A.filter(g => track(g).st === 'ready').length, sent = A.filter(g => track(g).st === 'sent').length;
+  if (sent || ready) L.push('المتابعة: ' + [sent && sent + ' ننتظر الرد', ready && ready + ' جاهز للتسجيل'].filter(Boolean).join('، '));
+  if (gap > 7) L.push('مضى على هذا التاريخ ' + days(gap) + '. حان وقت مطابقة جديدة');
+  return { head, L, al: alerts(), n: A.length, ok: known && !rest.length };
+}
+const digestText = d => 'ملخص بنك مسقط\n' + d.head + '.\n\n' + d.L.map(x => '- ' + x).join('\n') + (d.al.length ? '\n\nانتبه:\n' + d.al.map(a => '- ' + a[1]).join('\n') : '') + (past < 0 ? '\n\nهذه نتيجة أولية لم تُعتمد بعد.' : '');
+/* ملخص آخر مطابقة معتمدة في الصفحة الأولى، دون فتحها */
+function onLast(work) {
+  const l = last(); if (!l || !l.draft || !l.draft.bank) return null;
+  const keep = [R, past];
+  try { past = S.history.length - 1; const d = l.draft; if (lastRun.l !== l) lastRun = { l, R: E.reconcile({ bank: d.bank, book: d.book, cutoff: d.cutoff, prev: S.history[past - 1] || null, manual: d.manual }) }; R = lastRun.R; return work(); }
+  catch (e) { console.error(e); return null; }
+  finally { [R, past] = keep; }
+}
+let lastRun = {};
+function digestCard() {
+  const d = onLast(digest); if (!d) return '';
+  return '<section class="digest ' + (d.ok ? 'full' : 'part') + '"><h2>' + esc(d.head) + '</h2><ul>' + d.L.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' + alertBox(d.al) + '<div class="row"><button class="btn main" data-past="' + (S.history.length - 1) + '">' + (d.n ? 'افتح الناقص وتابعه' : 'افتح المطابقة') + '</button><button class="btn" data-a="digest">أرسل الملخص</button></div></section>';
+}
 /* ---------- الشاشات ---------- */
 function render() {
   if (stop) { $('#acts').innerHTML = ''; $('#where').textContent = ''; app.innerHTML = '<div class="empty"><p>' + esc(stop.message) + '</p><p class="gap">' + (stop.code === 'auth' || stop.code === 'role' ? '<a class="btn main" href="./">الصفحة الرئيسية لمرسى</a>' : '<button class="btn main" data-a="reload">إعادة المحاولة</button>') + '</p></div>'; return; }
@@ -110,14 +221,13 @@ function render() {
     ? '<button class="btn" data-a="new">تغيير التاريخ أو الملفات</button><button class="btn" data-a="print">طباعة</button><button class="btn" data-a="xlsx">تصدير إكسل</button><button class="btn main" data-a="approve">اعتماد المطابقة</button>'
     : (S.history.length ? '' : '<button class="btn" data-a="restore">استيراد نسخة من النظام السابق</button>') + '<button class="btn" data-a="backup"' + (S.history.length ? '' : ' disabled') + '>نسخة احتياطية</button>';
   $('#where').textContent = past >= 0 ? 'مطابقة معتمدة حتى ' + E.fmtDay(R.cutoff) + '، للعرض فقط' : live ? 'مطابقة حتى ' + E.fmtDay(R.cutoff) : last() ? 'آخر مطابقة معتمدة: ' + E.fmtDay(last().cutoff) : 'أول مطابقة';
-  app.innerHTML = live ? result() : start();
+  app.innerHTML = (live ? result() : start()) + '<datalist id="people">' + [...new Set(['الاستقبال', 'المحاسب', 'رئيس الحسابات'].concat(Object.values(S.track).map(x => x.who).filter(Boolean)))].map(w => '<option value="' + esc(w) + '">').join('') + '</datalist>';
   dock();
 }
 function start() {
   const d = S.draft || {}, l = last();
-  const today = () => E.fromIso(E.iso(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000)));
   const face = (k, title, how) => '<button class="face ' + k + '" data-a="pick"><b>' + title + '</b><span>' + how + '</span>' + (d[k] ? '<span class="got">' + esc(d[k].file) + '<br>' + d[k].rows.length + ' حركة، من ' + D(Math.min(...d[k].rows.map(r => k === 'bank' ? r.txn : r.date))) + ' إلى ' + D(Math.max(...d[k].rows.map(r => k === 'bank' ? r.txn : r.date))) + '</span>' : '') + '</button>';
-  let h = '<section class="start"><h2>' + (l ? 'آخر مطابقة حتى ' + E.fmtDay(l.cutoff) : 'ارفع الملفين لبدء أول مطابقة') + '</h2><p class="lead">' + (l ? 'مضى عليها ' + count(Math.max(0, today() - l.cutoff), 'يوم واحد', 'يومان', 'أيام', 'يوماً') + '، ورُحّل منها ' + count(l.summary.open, 'بند واحد', 'بندان', 'بنود', 'بنداً') + '. للمطابقة التالية صدّر الملفين من ' + E.fmtDay(l.cutoff + 1) + ' حتى اليوم، ولا يضر أن يشملا أياماً أقدم. ' : '') + 'اسحب الملفين معاً إلى أي مكان في الصفحة، والنظام يعرف كل ملف من محتواه.</p><div class="faces">' +
+  let h = digestCard() + '<section class="start"><h2>' + (l ? 'مطابقة جديدة بعد ' + E.fmtDay(l.cutoff) : 'ارفع الملفين لبدء أول مطابقة') + '</h2><p class="lead">' + (l ? 'مضى عليها ' + count(Math.max(0, today() - l.cutoff), 'يوم واحد', 'يومان', 'أيام', 'يوماً') + '، ورُحّل منها ' + count(l.summary.open, 'بند واحد', 'بندان', 'بنود', 'بنداً') + '. للمطابقة التالية صدّر الملفين من ' + E.fmtDay(l.cutoff + 1) + ' حتى اليوم، ولا يضر أن يشملا أياماً أقدم. ' : '') + 'اسحب الملفين معاً إلى أي مكان في الصفحة، والنظام يعرف كل ملف من محتواه.</p><div class="faces">' +
     face('book', 'سجل نتسويت', 'تقرير Register لحساب بنك مسقط، مصدّر إلى إكسل') + face('bank', 'كشف بنك مسقط', 'كشف My Transactions من موقع البنك، مصدّر إلى إكسل') + '</div>';
   if (error) h += '<div class="err" role="alert">' + esc(error) + '</div>';
   if (d.bank && d.book) h += '<div class="go"><label>المطابقة حتى تاريخ<input type="date" id="cut" value="' + cut + '"></label><button class="btn main" data-a="begin">ابدأ المطابقة</button><span class="hint">اخترنا آخر يوم مكتمل. تسوية الفيزا تظهر في كشف البنك في اليوم التالي، لذلك صدّر الكشف حتى يوم أو يومين بعد الإقفال.</span></div>';
@@ -143,6 +253,7 @@ const shown = () => R.groups.filter(g => !g.future);
 function subject(g) {
   const b = g.bank[0], k = g.book[0];
   if (g.type === 'charges') return 'عمولات ورسوم خصمها البنك';
+  if (g.type === 'open' && b && b.carriedDiff) return 'فرق باقٍ من مطابقة سابقة';
   if (g.type === 'machine') return (g.label === 'فيزا' ? 'مبيعات ماكينة الفيزا' : 'روابط الدفع') + ' ليوم ' + g.days.map(E.fmtDay).join(' و');
   if (k) { const who = (k.payee || '').replace(/^(CUS|VEN|EMP)\d+\s*/, ''); return who && !/^موردين/.test(who) ? who : k.memo || 'سند ' + k.num; }
   if (b && b.cat === 'fee') return 'عمولة أو رسوم بنكية';
@@ -160,11 +271,13 @@ function story(g) {
   }
   if (g.type === 'charges') return 'خصمها البنك حتى ' + E.fmtDay(R.cutoff) + ' ولم تُسجل في نتسويت.';
   if (g.type === 'machine') return 'في البنك ' + money(E.sum(g.bank)) + '، والمسجل في نتسويت ' + money(E.sum(g.book)) + '.';
+  if (b && !k && b.carriedDiff) return (b.amt > 0 ? 'البنك أكثر من نتسويت' : 'نتسويت أكثر من البنك') + ' منذ ' + day(b) + '.';
   if (b && !k) return (b.amt > 0 ? 'وصل البنك' : 'خرج من البنك') + ' يوم ' + day(b) + '، وغير مسجل في نتسويت.';
   if (k && !b) return 'مسجلة في نتسويت يوم ' + day(k) + ' في السند ' + k.num + '، ولم تظهر في البنك.';
   return g.title + '.';
 }
 const advice = g => {
+  if (g.type === 'open' && g.bank[0] && g.bank[0].carriedDiff) return g.effect > 0 ? 'ابحث عن السند الناقص وسجّله في نتسويت' : 'ابحث عن السند الزائد أو المكرر وصححه في نتسويت';
   if (g.type !== 'charges') return g.action || 'راجع الحركة';
   if (feeNext(g)) return 'لا شيء الآن. تُسجل مع عمولات الفترة التالية';
   const p = feeParts(inCut(g.bank)), of = x => money(Math.abs(E.sum(x.rs)));
@@ -198,16 +311,16 @@ function source() {
 function paneHome() {
   const big = (a, b) => (a.type === 'charges') - (b.type === 'charges') || a.date - b.date, act = needs().filter(g => state(g) === 'act').sort(big), time = needs().filter(g => state(g) === 'time').sort(big);
   const diff = R.bankBal - R.bookBal, odd = carriedOpen() + drift(), known = proof() === 0 && Math.abs(odd) <= 50, small = rounding() + (known ? odd : 0), upto = D(R.cutoff);
-  const c = {}; shown().forEach(g => { c[state(g)] = (c[state(g)] || 0) + 1; });
-  const item = g => '<li class="tap" data-open="' + g.id + '"><div><b>' + esc(subject(g)) + '</b><p>' + esc(story(g)) + '</p>' + (raw(g) ? '<p class="raw" dir="auto">' + esc(raw(g)) + '</p>' : '') + (state(g) === 'act' ? '<p class="do">المطلوب: ' + esc(advice(g)) + '</p>' : '') + toggle(g) + '</div><span class="num' + (g.effect < 0 ? ' neg' : '') + '">' + money(g.effect) + '</span></li>' + (view.open.has(g.id) ? '<li class="more"><div>' + inside(g) + '</div></li>' : '');
+  const c = {}, done = closed(); shown().forEach(g => { c[state(g)] = (c[state(g)] || 0) + 1; });
+  const item = g => '<li class="tap" data-open="' + g.id + '"><div><b>' + esc(subject(g)) + '</b><p>' + esc(story(g)) + '</p>' + (raw(g) ? '<p class="raw" dir="auto">' + esc(raw(g)) + '</p>' : '') + (state(g) === 'act' ? '<p class="do">المطلوب: ' + esc(advice(g)) + '</p>' + followBox(g) : '') + toggle(g) + '</div><span class="num' + (g.effect < 0 ? ' neg' : '') + '">' + money(g.effect) + '</span></li>' + (view.open.has(g.id) ? '<li class="more"><div>' + inside(g) + '</div></li>' : '');
   const tot = gs => gs.reduce((s, g) => s + g.effect, 0);
   let h = '<section class="answer ' + (!known ? 'bad' : act.length ? 'part' : 'full') + '"><h2>' + (known ? 'الحساب مطابق حتى ' + upto + (act.length ? '، ما عدا ' + count(act.length, 'بنداً واحداً', 'بندين', 'بنود', 'بنداً') : '') : 'يوجد فرق غير معروف السبب: ' + M(odd || proof())) + '</h2>' +
     '<p>راجعنا كل حركة من ' + D(R.start) + ' إلى ' + upto + '.' + (R.first ? ' ما قبل ذلك لم نراجعه حركة حركة، لأن كشف البنك لا يشمله.' : '') + '</p>' +
-    (past >= 0 ? '<p class="state">معتمدة ومحفوظة في مرسى</p>' : '<p class="state">لم تُعتمد بعد. إذا كانت النتيجة صحيحة فاضغط «اعتماد المطابقة» في الأعلى، فتُحفظ في مرسى.</p>') + '</section>';
+    (past >= 0 ? '<p class="state">معتمدة ومحفوظة في مرسى</p>' : '<p class="state">لم تُعتمد بعد. إذا كانت النتيجة صحيحة فاضغط «اعتماد المطابقة» في الأعلى، فتُحفظ في مرسى.</p>') + (latest() ? '<button class="btn" data-a="digest">أرسل الملخص</button>' : '') + '</section>' + (latest() ? alertBox(alerts()) : '');
   h += '<ol class="path"><li><small>' + (past >= 0 ? 'المطابقة التي قبلها' : 'آخر مطابقة معتمدة') + '</small><b>' + (R.first ? (past >= 0 ? 'لا توجد' : 'لا توجد بعد') : D(R.start - 1)) + '</b></li><li><small>' + (past >= 0 ? 'هذه المطابقة حتى' : 'وصلنا الآن إلى') + '</small><b>' + upto + '</b></li><li><small>الناقص في هذه الفترة</small><b>' + (act.length ? bnd(act.length) : 'لا شيء') + '</b></li></ol>';
   h += '<div class="bridge"><div class="end book"><small>الرصيد في نتسويت</small><b class="num">' + money(R.bookBal) + '</b></div><div class="mid"><small>الفرق بينهما</small><b class="num">' + money(diff) + '</b><span>' + (known ? (diff ? 'معروف سببه بالكامل، والتفصيل تحت' : 'لا يوجد فرق') : 'جزء منه غير معروف السبب') + '</span></div><div class="end bank"><small>الرصيد في البنك</small><b class="num">' + money(R.bankBal) + '</b></div></div>';
   h += source();
-  h += '<div class="why"><section><header><h3>الناقص والمطلوب منك</h3></header>' + (act.length ? '<ul>' + act.map(item).join('') + '</ul>' : '<p class="none">لا شيء. كل حركات البنك مسجلة في نتسويت.</p>') + '</section>' +
+  h += '<div class="why"><section><header><h3>الناقص والمطلوب منك</h3></header>' + (act.length ? senders() + '<ul>' + act.map(item).join('') + '</ul>' : '<p class="none">لا شيء. كل حركات البنك مسجلة في نتسويت.</p>') + (done.length ? '<details class="done"><summary>' + count(done.length, 'بند واحد كان ناقصاً واكتمل', 'بندان كانا ناقصين واكتملا', 'بنود كانت ناقصة واكتملت', 'بنداً كانت ناقصة واكتملت') + '</summary><ul>' + done.map(g => '<li><div><b>' + esc(subject(g)) + '</b><p>' + (g.book[0] ? 'سُجل في السند ' + esc(g.book[0].num) + ' يوم ' + D(g.book[0].date) : esc(g.why)) + '</p></div><span class="num">' + money(E.sum(g.bank.length ? g.bank : g.book)) + '</span></li>').join('') + '</ul></details>' : '') + '</section>' +
     '<section><header><h3>فرق وقت، لا يحتاج منك شيئاً</h3></header>' + (time.length ? '<ul>' + time.map(item).join('') + '</ul>' : '<p class="none">لا يوجد.</p>') + '</section>' +
     (small ? '<p class="rest"><span>كسور بسيطة، لأن البنك يحسب بثلاث خانات</span><span class="num">' + money(small) + '</span></p>' : '') +
     (!known ? '<p class="rest"><span>فرق غير معروف السبب، يراجعه المحاسب في «تفاصيل المحاسب»</span><span class="num neg">' + money(odd) + '</span></p>' : '') +
@@ -447,10 +560,10 @@ async function excel() {
   dress(s1, [3]); [4, e + 1, e + 2, e + 3].forEach(n => s1.getRow(n).eachCell({ includeEmpty: true }, c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: X.soft } }; }));
   s1.addRow([]); s1.addRow([]); s1.addRow(['أعدّه: ........................', '', 'اعتمده: ........................']).font = { name: 'Arial', size: 10 };
 
-  const s2 = sheet('بنود التسوية', T, ['النوع', 'التاريخ', 'البيان', 'مبلغ البنك', 'مبلغ نتسويت', 'الإجراء المقترح', 'الأثر', 'ملاحظة'], [28, 13, 62, 15, 15, 46, 15, 28]);
+  const s2 = sheet('بنود التسوية', T, ['النوع', 'التاريخ', 'البيان', 'مبلغ البنك', 'مبلغ نتسويت', 'الإجراء المقترح', 'الأثر', 'المسؤول', 'المتابعة', 'ملاحظة'], [28, 13, 62, 15, 15, 46, 15, 16, 24, 28]);
   const cutSum = rs => E.sum(rs.filter(r => r.date <= R.cutoff));
-  nd.forEach(([t, g]) => { const n = s2.rowCount + 1; s2.addRow([t, dt(g.date), say(g), v(cutSum(g.book) + g.effect), v(cutSum(g.book)), g.type === 'charges' ? advice(g) : g.action || g.why, { formula: 'D' + n + '-E' + n, result: v(g.effect) }, (doc().notes || {})[key(g)] || '']); });
-  dress(s2, [4, 5, 7], [2]); s2.autoFilter = 'A3:H3';
+  nd.forEach(([t, g]) => { const n = s2.rowCount + 1; s2.addRow([t, dt(g.date), say(g), v(cutSum(g.book) + g.effect), v(cutSum(g.book)), g.type === 'charges' ? advice(g) : g.action || g.why, { formula: 'D' + n + '-E' + n, result: v(g.effect) }, state(g) === 'act' && latest() ? owner(g) : '', state(g) === 'act' && latest() ? STEP[track(g).st || 'new'] : '', [(doc().notes || {})[key(g)], track(g).note].filter(Boolean).join('. ')]); });
+  dress(s2, [4, 5, 7], [2]); s2.autoFilter = 'A3:J3';
 
   const s3 = sheet('الماكينات اليومية', T, ['الماكينة', 'النوع', 'من يوم', 'إلى يوم', 'البنك', 'نتسويت', 'عدد السندات', 'الفرق', 'النتيجة'], [17, 13, 13, 13, 15, 15, 12, 14, 58]);
   R.groups.filter(g => g.type === 'machine' && !g.future).sort((a, b) => a.tid < b.tid ? 1 : a.tid > b.tid ? -1 : a.days[0] - b.days[0]).forEach(g => { const n = s3.rowCount + 1; s3.addRow([g.tid, g.label, dt(g.days[0]), dt(g.days[g.days.length - 1]), v(E.sum(g.bank)), v(E.sum(g.book)), g.book.length, { formula: 'E' + n + '-F' + n, result: v(g.diff) }, Math.abs(g.diff) <= E.TOL ? g.why : g.title + '. ' + g.action]); });
@@ -474,6 +587,7 @@ async function excel() {
 
 /* ---------- الأحداث ---------- */
 document.addEventListener('click', async e => {
+  if (e.target.closest('.follow') && !e.target.closest('button')) return;
   const t = e.target.closest('button,tr[data-jump],input,[data-open]'); if (!t || busy || (t.tagName === 'INPUT' && !t.dataset.id)) return;
   if (t.classList.contains('tap') && String(getSelection())) return; // تحديد نص للنسخ لا يفتح التفاصيل
   if (t.dataset.past) { openPast(+t.dataset.past); return; }
@@ -483,7 +597,10 @@ document.addEventListener('click', async e => {
   if (t.dataset.id) { view.sel[t.checked ? 'add' : 'delete'](t.dataset.id); dock(); return; }
   if (t.dataset.open) { const i = +t.dataset.open; view.open[view.open.has(i) ? 'delete' : 'add'](i); const y = scrollY; render(); scrollTo(0, y); return; }
   if (t.dataset.split) { const ids = all(R.groups.find(g => g.id === +t.dataset.split)).map(r => r.id); drop(ids); S.draft.manual.open.push(...ids); view.open.clear(); redo('فُكّت المطابقة، والحركات الآن في «يحتاج إجراء»'); return; }
+  if (t.dataset.send) { const g = byG(t.dataset.send); send([g], owner(g)); return; }
+  if (t.dataset.who) { send(due().filter(g => owner(g) === t.dataset.who), t.dataset.who); return; }
   switch (t.dataset.a) {
+    case 'digest': { const d = R ? digestText(digest()) : onLast(() => digestText(digest())); if (d) share(d); break; }
     case 'back': closePast(); break;
     case 'allDays': view.from = view.to = ''; render(); break;
     case 'reload': location.reload(); break;
@@ -511,13 +628,18 @@ document.addEventListener('input', e => {
   else if (t.id === 'jump') { view.jump = t.value; render(); }
   else if (t.dataset.note !== undefined && past < 0) { S.draft.notes[t.dataset.note] = t.value; save(); }
 });
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset.f || !R) return;
+  const g = byG(t.dataset.g), v = t.value.trim(); follow(g, { who: owner(g), [t.dataset.f]: v });
+  if (t.dataset.f === 'who') { const y = scrollY, at = document.activeElement && document.activeElement.dataset; const f = at && at.f, id = at && at.g; render(); scrollTo(0, y); if (f && id) { const n = $('[data-f="' + f + '"][data-g="' + id + '"]'); if (n) n.focus(); } }
+});
 ['dragover', 'dragleave', 'drop'].forEach(n => document.addEventListener(n, e => {
   e.preventDefault(); const on = n === 'dragover'; document.querySelectorAll('.face').forEach(f => f.classList.toggle('over', on));
   if (n === 'drop' && e.dataTransfer.files.length && !(S.draft && S.draft.run) && past < 0 && !stop && !busy) take([...e.dataTransfer.files]);
 }));
 
 Store.open().then(s => {
-  user = s.user; S = { history: s.history, draft: s.draft }; const d = S.draft, l = last();
+  user = s.user; S = { history: s.history, draft: s.draft, track: s.track || {} }; const d = S.draft, l = last();
   if (d && d.run && l && d.cutoff <= l.cutoff) d.run = false;
   if (d && d.run) run(); else if (d && d.bank && d.book) cut = E.iso(suggest(d));
   pill('', S.draft ? 'لديك مسودة لم تُعتمد بعد' : 'متصل بمرسى');

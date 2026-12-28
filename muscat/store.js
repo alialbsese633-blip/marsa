@@ -1,9 +1,10 @@
 /* حفظ مطابقة بنك مسقط في قاعدة مرسى (نفس خادم الموارد البشرية ونفس الدخول).
    المفاتيح pay:RCMBA<تاريخ> لكل مطابقة معتمدة و pay:RCMBD<مستخدم> لمسودة كل مستخدم، بصلاحيات المالية نفسها.
+   و pay:RCMBT<بصمة> لمتابعة كل بند ناقص (المسؤول والحالة والرد)، سجل لكل بند حتى لا يمسح مستخدم كتابة آخر.
    شكل السجل وتقسيمه مطابق لما تتوقعه hr.html لسجلات pay:RC… (الحد 28000 حرف للجزء)، فلا تغيّره هناك أو هنا وحده. */
 (function (root) {
 'use strict';
-const PIECE = 28000, A = 'RCMBA', DR = 'RCMBD', API = String((root.HR_CONFIG || {}).API_URL || '').trim();
+const PIECE = 28000, A = 'RCMBA', DR = 'RCMBD', TR = 'RCMBT', API = String((root.HR_CONFIG || {}).API_URL || '').trim();
 const fail = (code, msg) => Object.assign(new Error(msg), { code });
 const token = () => { try { return localStorage.getItem('marsa_token'); } catch (e) { return null; } };
 let user = null, keys = new Set(), known = '';
@@ -56,6 +57,9 @@ async function pull() {
   return { docs, recs, sign: recs.map(r => r.id + '@' + r.at).join('|') };
 }
 const draftId = () => DR + Array.from(String(user.u || user.empId || 'x')).map(c => (/[A-Za-z0-9]/.test(c) ? c : '-' + c.charCodeAt(0).toString(16))).join('').slice(0, 40);
+/* بصمة قصيرة ثابتة لمفتاح البند */
+function print(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0'); }
+function tracks(docs) { const o = {}; Object.keys(docs).filter(k => k.startsWith('pay:' + TR)).forEach(k => { const r = record(docs, k.slice(4)); if (r && r.k) o[r.k] = { k: r.k, who: r.who, st: r.st, note: r.note, snap: r.snap, at: r.at, by: r.by }; }); return o; }
 const stale = () => fail('stale', 'اعتمد أو ألغى مستخدم آخر مطابقة بعد فتحك للصفحة. أعد تحميل الصفحة ثم أكمل');
 
 const Store = {
@@ -66,10 +70,15 @@ const Store = {
     if (user.must) throw fail('auth', 'غيّر كلمة المرور من صفحة مرسى الرئيسية أولاً');
     if (['hr', 'gm', 'acc'].indexOf(user.role) < 0) throw fail('role', 'هذا القسم للحسابات والإدارة فقط');
     const p = await pull(), d = record(p.docs, draftId()); known = p.sign;
-    return { user, history: await Promise.all(p.recs.map(r => unpack(r.z))), draft: d && d.z ? await unpack(d.z) : null };
+    return { user, history: await Promise.all(p.recs.map(r => unpack(r.z))), draft: d && d.z ? await unpack(d.z) : null, track: tracks(p.docs) };
   },
   async saveDraft(d) {
     await push(d ? puts({ id: draftId(), kind: 'muscatd', at: new Date().toISOString(), by: user.name || '', z: await pack(d) }) : dels(draftId()));
+  },
+  async saveTrack(list) {
+    const at = new Date().toISOString(), by = user.name || '';
+    await push(list.flatMap(t => puts({ id: TR + print(t.k), kind: 'muscatt', at, by, k: t.k, who: String(t.who || '').slice(0, 80), st: t.st, note: String(t.note || '').slice(0, 1000), snap: t.snap })));
+    list.forEach(t => { t.at = at; t.by = by; });
   },
   /* يُقرأ السجل من القاعدة بعد الحفظ، ولا نعدّه محفوظاً إلا إذا رجع كاملاً */
   async approve(st, cutIso) {
