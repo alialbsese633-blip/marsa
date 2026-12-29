@@ -393,9 +393,16 @@ public class OneicService extends AccessibilityService {
 
         if (step == S_WAIT) {
             if (balMode) { step = S_BAL; balSince = System.currentTimeMillis(); balScrolls = 0; balNoNew = 0; balProceed = 0; return; }
-            // left the recharge screen → summary page reached
-            if (!onRecharge) { finish("سداد: جاهز ✓ راجع الملخص ثم اضغط استمرار للدفع"); return; }
-            if (++contTries > 10) finish("سداد: اضغط استمرار");
+            // وصلنا مرحلة الدفع (ملخص أو نافذة طرق الدفع): نقف هنا، والدفع بيد المستخدم
+            if (!onRecharge || isPayPage(root) || isPayPopup(root)) { finish("سداد: جاهز ✓ راجع المبلغ والعداد ثم ادفع بنفسك"); return; }
+            // أول ضغطة على Proceed قد لا تُسجَّل: ننتظر ثم نعيدها (ضغط برمجي ثم لمس)، ما دمنا في صفحة العدادات
+            if (System.currentTimeMillis() - lastAction < 5000) return;
+            if (++contTries > 3) { dump(root); finish("سداد: العدادات والمبلغ جاهزة — اضغط Proceed بنفسك"); return; }
+            AccessibilityNodeInfo again = find(root, CONTINUE);
+            if (again == null) return;
+            log("أعيد Proceed — محاولة " + contTries);
+            if (contTries % 2 == 0 || !pressOnly(again, false)) tap(again);
+            acted();
         }
     }
 
