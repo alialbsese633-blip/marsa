@@ -34,6 +34,7 @@ public class OneicService extends AccessibilityService {
     static List<String> jobMeters = null;
     static String jobAmount = null;
     static long jobStart = 0;
+    String lastSig = "";
     static final long BASE_TIMEOUT_MS = 30000;
 
     // ---------- labels (EN + AR) ----------
@@ -149,10 +150,15 @@ public class OneicService extends AccessibilityService {
         goHome();
         if (waterAcc != null) { runWater(); return; }
         if (jobMeters == null) return;
+        // الشحن: المهلة تُحسب من آخر تقدم لا من البداية، وإلا انقطع قبل الوصول للدفع
+        if (!balMode) {
+            String sig = step + "/" + idx + "/" + probeIdx + "/" + lastVal;
+            if (!sig.equals(lastSig)) { lastSig = sig; jobStart = System.currentTimeMillis(); }
+        }
         long timeout = BASE_TIMEOUT_MS + jobMeters.size() * 6000L + (balMode ? 60000L + jobMeters.size() * 5000L : 0L);
         if (System.currentTimeMillis() - jobStart > timeout) {
             finish(step == S_NAV ? "سداد: ما قدرت أوصل لإعادة الشحن — كمّل يدوياً"
-                    : "سداد: وقفت عند العداد " + (idx + 1) + " — كمّل يدوياً وراجع قبل الاستمرار");
+                    : (step == S_ADD ? "سداد: وقفت عند إضافة العداد " + (idx + 1) : step == S_SELECT ? "سداد: وقفت عند تحديد العدادات" : step == S_AMOUNT ? "سداد: وقفت عند ضبط المبلغ" : "سداد: وقفت قبل شاشة الدفع") + " — كمّل يدوياً وراجع قبل الاستمرار");
             return;
         }
         AccessibilityNodeInfo root = getRootInActiveWindow();
@@ -305,14 +311,13 @@ public class OneicService extends AccessibilityService {
             if (!onRecharge) return;
             if (selTries == 0) { dump(root); log("حفظت شاشة العدادات"); }
             if (selTries++ > 60) { log("تحديد: وصلت الحد"); step = S_AMOUNT; return; }
-            int count = selectedCount(root);
+            int count = Math.max(0, selectedCount(root));
             if (probeList == null) {
                 probeList = new ArrayList<>();
                 boolean allJob = true;
                 for (AccessibilityNodeInfo c : allChips(root, meterField)) { String v = meterOf(c); if (v != null) { probeList.add(v); if (!jobMeters.contains(norm(v))) allJob = false; } }
                 log("كروت: " + probeList + " — المحدد " + count);
                 if (allJob && count == probeList.size()) { log("التحديد صحيح"); step = S_AMOUNT; return; }
-                if (count < 0) { log("ما لقيت عدد المحدد — أكمل"); step = S_AMOUNT; return; }
                 probeIdx = 0; probePhase = 0;
             }
             if (probeIdx >= probeList.size()) { log("التحديد خلص — المحدد " + count); step = S_AMOUNT; return; }
