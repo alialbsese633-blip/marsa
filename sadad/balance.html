@@ -100,8 +100,9 @@ summary{pointer-events:none;list-style:none}summary::-webkit-details-marker{disp
   <h2 data-en="Recharge low meters">شحن العدادات المنخفضة</h2>
   <div class="mut" id="chi"></div>
   <div class="row" style="margin:8px 0"><span data-en="Amount per meter (OMR)">المبلغ لكل عداد (ر.ع)</span><input id="chamt" type="number" min="1" step="1" value="5" style="width:80px;padding:8px;border:1px solid var(--line);border-radius:8px"></div>
+  <div class="row"><button class="s g" id="chsel" style="display:none"></button></div>
   <div class="units" id="chl"></div>
-  <div class="row"><button id="chgo" data-en="Recharge low meters">اشحن المنخفضة</button></div>
+  <div class="row"><button id="chgo">اشحن المحدد</button></div>
   <div id="chpend" style="display:none;margin-top:10px"><div class="mut" id="chpt"></div><div class="row"><button id="chdone" data-en="Paid ✓">تم الدفع ✓</button><button class="g" id="chno" data-en="Not paid">لم أدفع</button></div></div>
   <div class="row"><button class="g" id="chall" style="display:none" data-en="I recharged them all ✓">عبّيتها كلها ✓</button><button class="g" id="chundo" style="display:none" data-en="Undo last change">تراجع عن آخر تعديل</button></div>
   <div class="mut" id="chm" style="margin-top:8px" data-en="The app adds the meters and amount and stops at the summary; you pay yourself. After paying, press “Paid”.">التطبيق يجهّز العدادات والمبلغ ويتوقف عند الملخص، وأنت تدفع بنفسك. بعد الدفع اضغط «تم الدفع».</div>
@@ -324,12 +325,18 @@ $('stop').onclick=()=>{if(!RUN)return;RUN.stop=true;try{A.stopBalance&&A.stopBal
 /* ===== شحن العدادات المنخفضة (يجهّز ONEIC ويتوقف عند الملخص؛ الدفع بيد المستخدم) ===== */
 let CH=null;
 const lowUnits=()=>uniq(units(BK).filter(u=>{const l=level(D.m[u.meter]);return l==='v'||l==='l'}));
-function renderCh(){const L=lowUnits();
+/* لا يُشحن إلا ما حدده المستخدم */
+const SEL=new Set(),picked=()=>lowUnits().filter(u=>SEL.has(u.meter));
+function renderCh(){const L=lowUnits(),n=picked().length;
  $('chi').textContent=L.length?(T('عدادات ≤ '+CFG.low+' ريال (','Meters ≤ '+CFG.low+' OMR (')+L.length+'): '+L.map(u=>u.lab).join(T('، ',', '))):T('لا توجد عدادات منخفضة الآن.','No low meters now.');
- $('chgo').disabled=!L.length||!!CH;$('chall').style.display=L.length>1&&!CH?'':'none';$('chundo').style.display=UNDO&&UNDO.k===BK&&!CH?'':'none';
+ $('chgo').disabled=!n||!!CH;$('chgo').textContent=T('اشحن المحدد','Recharge selected')+' ('+n+')';
+ $('chsel').style.display=L.length&&!CH?'':'none';$('chsel').textContent=n===L.length?T('إلغاء التحديد','Clear selection'):T('تحديد الكل','Select all');$('chall').style.display=L.length>1&&!CH?'':'none';$('chundo').style.display=UNDO&&UNDO.k===BK&&!CH?'':'none';
  const box=$('chl');box.innerHTML='';if(!CH)L.forEach(u=>{const m=D.m[u.meter],e=document.createElement('div');e.className='unit '+level(m);
   const b=document.createElement('b');b.textContent=u.lab;const s=document.createElement('strong');s.textContent=fmt3(m.b);const n=document.createElement('small');n.textContent=u.no;
-  const x=document.createElement('button');x.className='s g';x.textContent=T('عبّيته ✓','Recharged ✓');x.onclick=()=>markPaid([u]);e.append(b,s,n,x);box.append(e)})}
+  const x=document.createElement('button');x.className='s g';x.textContent=T('عبّيته ✓','Recharged ✓');x.onclick=()=>markPaid([u]);
+  const c=document.createElement('label'),k=document.createElement('input');k.type='checkbox';k.checked=SEL.has(u.meter);k.style.cssText='width:22px;height:22px;vertical-align:middle;margin-inline-end:6px';
+  k.onchange=()=>{k.checked?SEL.add(u.meter):SEL.delete(u.meter);renderCh()};c.style.display='block';c.append(k,T('اشحنه','Recharge'));e.append(b,s,n,c,x);box.append(e)})}
+$('chsel').onclick=()=>{const L=lowUnits(),all=picked().length===L.length;L.forEach(u=>all?SEL.delete(u.meter):SEL.add(u.meter));renderCh()};
 /* تعديل الحالة لمن عبّى من خارج سداد أو من ONEIC مباشرة: يوقف الإشعارات ويُفحص الرصيد غداً للتأكد */
 let UNDO=null;
 function record(us,amt){const t=Date.now();UNDO={k:BK,s:JSON.stringify(D)};
@@ -348,9 +355,9 @@ $('chgo').onclick=()=>{
  if(!(A&&A.startBatch&&A.autoReady)){$('chm').textContent=T('الشحن التلقائي يعمل داخل تطبيق سداد على أندرويد فقط.','Automatic recharge works only inside the Sadad Android app.');return}
  if(!A.autoReady()){$('needSvc').style.display='';return}
  const amt=+$('chamt').value;if(!(amt>0)){$('chm').textContent=T('أدخل مبلغًا صحيحًا.','Enter a valid amount.');return}
- const L=lowUnits();if(!L.length)return;
- if(!confirm(T('تجهيز شحن '+L.length+' عداد بمبلغ '+amt+' ر.ع لكل عداد؟\nالتطبيق يتوقف عند الملخص وتدفع أنت.','Prepare recharge of '+L.length+' meter(s), '+amt+' OMR each?\nThe app stops at the summary and you pay.')))return;
- CH={q:L.slice(),amt,cur:[]};renderCh();nextCh()};
+ const L=picked();if(!L.length)return;
+ if(!confirm(T('تجهيز شحن '+L.length+' عداد ('+L.map(u=>u.lab).join('، ')+') بمبلغ '+amt+' ر.ع لكل عداد؟\nالتطبيق يتوقف عند الملخص وتدفع أنت.','Prepare recharge of '+L.length+' meter(s), '+amt+' OMR each?\nThe app stops at the summary and you pay.')))return;
+ CH={q:L.slice(),amt,cur:[]};SEL.clear();renderCh();nextCh()};
 $('chdone').onclick=()=>{if(!CH)return;record(CH.cur,CH.amt);
  if(CH.q.length){renderAll();nextCh();return}
  CH=null;$('chpend').style.display='none';renderAll();drawBranches();
