@@ -306,7 +306,7 @@ function poll(){
  let s;try{s=JSON.parse(A.balanceState())}catch(e){return}
  if((s.seq||0)<=RUN.seq0){if(Date.now()-RUN.t>25000)endScan('لم يبدأ فحص ONEIC');return}
  absorb(s.rows||[]);
- if(s.running)return;
+ if(s.running){if(!RUN.stop){const g=Object.keys(RUN.got).length;say(T('قُرئ '+g+' من '+RUN.U.length+(s.stage?' — '+s.stage:'')+' …','Read '+g+' of '+RUN.U.length+' …'))}return}
  postpaid(s.post||[]);
  if(s.max)lsSet('bal_max',s.max);
  endScan(s.note||'')}
