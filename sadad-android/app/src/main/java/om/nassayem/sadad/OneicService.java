@@ -35,6 +35,7 @@ public class OneicService extends AccessibilityService {
     static String jobAmount = null;
     static long jobStart = 0;
     String lastSig = "";
+    boolean probeUnsure = false;   // كرت لم يستجب للمسة، فلا نعتمد على العدد وحده
     static final long BASE_TIMEOUT_MS = 30000;
 
     // ---------- labels (EN + AR) ----------
@@ -190,6 +191,10 @@ public class OneicService extends AccessibilityService {
                 if (yes != null && find(root, DELETE) == null && find(root, INFO) == null && find(root, ADD) == null) { log("تأكيد الحذف"); if (!click(yes)) tap(yes); acted(); return; }
             }
         }
+        if (!balMode) {
+            AccessibilityNodeInfo cls = find(root, CLOSE);
+            if (cls != null && find(root, DELETE) != null) { log("نافذة Information — أغلقها (Close)"); if (!click(cls)) tap(cls); acted(); return; }
+        }
         AccessibilityNodeInfo addBtn = find(root, ADD);
         AccessibilityNodeInfo meterField = meterField(root);
         boolean onRecharge = addBtn != null && meterField != null;
@@ -315,7 +320,9 @@ public class OneicService extends AccessibilityService {
             if (probeList == null) {
                 probeList = new ArrayList<>();
                 boolean allJob = true;
-                for (AccessibilityNodeInfo c : allChips(root, meterField)) { String v = meterOf(c); if (v != null) { probeList.add(v); if (!jobMeters.contains(norm(v))) allJob = false; } }
+                int others = 0;
+                for (AccessibilityNodeInfo c : allChips(root, meterField)) { String v = meterOf(c); if (v == null) continue; if (jobMeters.contains(norm(v))) probeList.add(v); else { probeList.add(others++, v); allJob = false; } }
+                probeUnsure = false;
                 log("كروت: " + probeList + " — المحدد " + count);
                 if (allJob && count == probeList.size()) { log("التحديد صحيح"); step = S_AMOUNT; return; }
                 probeIdx = 0; probePhase = 0;
@@ -325,6 +332,8 @@ public class OneicService extends AccessibilityService {
             AccessibilityNodeInfo c = chip(root, m, meterField);
             if (c == null) { probeIdx++; probePhase = 0; return; }
             boolean want = jobMeters.contains(norm(m));
+            // انتهينا من غير المطلوبة والعدد مطابق: المختار محدد، فلا نلمسه
+            if (want && probePhase == 0 && !probeUnsure && count == new java.util.HashSet<>(jobMeters).size()) { log("العداد المختار محدد — لا ألمسه"); step = S_AMOUNT; return; }
             if (probePhase == 0) {
                 countBefore = count;
                 c.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
@@ -332,7 +341,7 @@ public class OneicService extends AccessibilityService {
                 probePhase = 1; acted();
                 return;
             }
-            if (count == countBefore) { if (probePhase++ > 4) { probeIdx++; probePhase = 0; } return; }
+            if (count == countBefore) { if (probePhase++ > 4) { probeUnsure = true; probeIdx++; probePhase = 0; } return; }
             boolean nowOn = count > countBefore;
             log(m + (nowOn ? " صار محدد" : " صار غير محدد") + (want ? " (مطلوب)" : " (مو مطلوب)"));
             if (nowOn != want) { if (!tap(c)) click(c); acted(); }
