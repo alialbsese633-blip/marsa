@@ -423,7 +423,7 @@ public class OneicService extends AccessibilityService {
         balTotal = all.size();
         balQueue = new ArrayList<>(all.size() > balMax ? all.subList(balMax, all.size()) : new ArrayList<String>());
         jobMeters = new ArrayList<>(all.subList(0, Math.min(balMax, all.size())));
-        balSkip.clear(); balPost.clear(); balSplit.clear(); balSplits = 0; balBad = 0; balTry = 0; relaunch = 0;
+        balSkip.clear(); balPost.clear(); postRetried.clear(); balSplit.clear(); balSplits = 0; balBad = 0; balTry = 0; relaunch = 0;
         balDone = false; balOk = false; balNote = ""; balLeft = new ArrayList<>(); balSeq++;
         synchronized (balRes) { balRes.clear(); }
         balMode = true;
@@ -496,6 +496,7 @@ public class OneicService extends AccessibilityService {
     static final List<String> balPost = java.util.Collections.synchronizedList(new ArrayList<String>());   // حسابات آجلة لا تُشحن
     static final List<List<String>> balSplit = new ArrayList<>();
     static int balSplits = 0;
+    static final java.util.Set<String> postRetried = new java.util.HashSet<>(); // دفعات أُعيدت للتأكد من رسالة الآجل
     long postAt = 0, popSince = 0; String popAt = "";
 
     /** ONEIC يرفض الدفعة كلها إذا فيها حساب واحد آجل (Postpaid): نقسمها نصفين حتى نعرفه ونستثنيه ونقرأ الباقي. */
@@ -643,7 +644,13 @@ public class OneicService extends AccessibilityService {
         List<AccessibilityNodeInfo> l = new ArrayList<>();
         all(root, l);
         if (postAt == 0) for (AccessibilityNodeInfo n : l) if (n.isVisibleToUser() && isPostpaid(label(n)) && label(n).matches("(?is).*(top.?up|can.?not|لا يمكن).*")) { postAt = now; break; }
-        if (postAt > 0) { postAt = 0; splitBatch(true); return; }
+        if (postAt > 0) {
+            postAt = 0;
+            // لا نصدّق الرفض من أول مرة: الدفعة الأولى والحساب المنفرد يُعاد كل منهما مرة قبل الحكم
+            if ((jobMeters.size() == 1 || balSplit.isEmpty()) && postRetried.add(jobMeters.toString())) { log("رسالة آجل — أعيد المحاولة للتأكد: " + jobMeters); toBack(true); }
+            else splitBatch(true);
+            return;
+        }
         if (!isPayPage(root)) {
             if (isPayPopup(root)) {
                 AccessibilityNodeInfo card = cardOption(root);

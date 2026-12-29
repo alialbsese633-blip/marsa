@@ -298,7 +298,10 @@ function absorb(rows){const now=Date.now(),by={};rows.forEach(r=>by[r[0]]=r);let
 /* حسابات آجلة (Postpaid): لا رصيد لها ولا تُشحن، فتُستثنى تلقائياً ولا تعطل الدفعات القادمة */
 const ppOf=k=>{try{return JSON.parse(lsGet('bp_'+k))||[]}catch(e){return []}};
 function postpaid(a){RUN.post=RUN.U.filter(u=>a.includes(u.no)||a.includes(u.meter));if(!RUN.post.length)return;const L=RUN.post.map(u=>u.label);
- lsSet('bp_'+BK,JSON.stringify([...new Set(ppOf(BK).concat(L))]));lsSet('bx_'+BK,JSON.stringify([...new Set(exOf(BK).concat(L))]))}
+}
+/* تصحيح لمرة واحدة: إرجاع أي شقة استُثنيت تلقائياً سابقاً بسبب رسالة الآجل */
+if(!lsGet('bp_fix')){try{Object.keys(localStorage).filter(k=>k.startsWith('bp_')&&k!=='bp_fix').forEach(k=>{const b=k.slice(3),p=ppOf(b);
+ lsSet('bx_'+b,JSON.stringify((JSON.parse(lsGet('bx_'+b))||[]).filter(l=>!p.includes(l))));lsSet(k,'[]')})}catch(e){}lsSet('bp_fix','1')}
 function poll(){
  let s;try{s=JSON.parse(A.balanceState())}catch(e){return}
  if((s.seq||0)<=RUN.seq0){if(Date.now()-RUN.t>25000)endScan('لم يبدأ فحص ONEIC');return}
@@ -311,7 +314,7 @@ function endScan(note){clearInterval(RUN.poll);const pp=RUN.post||[],f=RUN.U.fil
  $('stop').style.display='none';$('full').disabled=false;renderAll();drawBranches();
  const nt=note?' — '+NOTE(note):'',ls=f.map(u=>u.lab).join(T('، ',', '));
  if(!dueUnits().length)FILT='all',renderTable();
- const pt=pp.length?T(' حسابات آجلة (Postpaid) استُثنيت: ',' Postpaid accounts skipped: ')+pp.map(u=>u.lab).join(T('، ',', '))+'.':'';
+ const pt=pp.length?T(' أونيك رفض شحنها بحجة أنها آجلة، راجع رقم الحساب: ',' ONEIC refused these as postpaid, check the account number: ')+pp.map(u=>u.lab).join(T('، ',', '))+'.':'';
  say((f.length?T('انتهى. تعذّر قراءة '+f.length+' عداد ('+ls+')'+nt+'. اضغط «فحص المطلوب الآن» لإعادة المحاولة لها.','Finished. Could not read '+f.length+' meter(s) ('+ls+')'+nt+'. Press “Check due now” to retry them.'):T('انتهى الفحص ✓ كل العدادات قُرئت.','Check finished ✓ all meters were read.'))+pt)}
 $('go').onclick=()=>startScan(dueUnits());
 $('full').onclick=()=>{if(confirm(T('فحص شامل لكل عدادات البناية الآن؟','Check all meters of this building now?')))startScan(units(BK))};
